@@ -35,6 +35,7 @@ namespace PictoArcher.Game
         [SerializeField] CardSelectView _cardSelect;
         [SerializeField] UiIconVisual _icons;
         [SerializeField] ControlGuideView _controlGuideView;
+        [SerializeField] DamageNumberSettings _damageNumberSettings;
 
         GameContext _context;
         PauseKeyInput _pauseKey;
@@ -51,6 +52,7 @@ namespace PictoArcher.Game
         RunSystem _runSystem;
         HudSystem _hudSystem;
         ControlGuideSystem _controlGuide;
+        DamageNumberSystem _damageNumbers;
         bool _leaving;
 
         public override void Init(GameContext context)
@@ -75,6 +77,7 @@ namespace PictoArcher.Game
             _runSystem = new RunSystem(_run, _waves, _player);
             _hudSystem = new HudSystem(_hud, _hudStatus, _headHpPrefab, _player, _player, _runSystem, _enemySystem, _levelUp, _skills, _icons, _context.Weapon);
             _controlGuide = new ControlGuideSystem(_controlGuideView, _icons, _player);
+            _damageNumbers = new DamageNumberSystem(_enemySystem, _damageNumberSettings);
             _runSystem.RestStarted += HandleRestStarted;
             _obstacles.ShowImmediately(_run.WaveFor(_run.StartWave).ObstacleLayout);
             _runSystem.Begin();
@@ -104,6 +107,7 @@ namespace PictoArcher.Game
             _context.Clock.Paused = _levelUp.IsChoosing;
             _hudSystem.Tick(deltaTime);
             _controlGuide.Tick(deltaTime);
+            _damageNumbers.Tick(deltaTime);
             if (_runSystem.IsOver && !_leaving) _leaving = _context.FinishRun(NewResult());
         }
 
@@ -133,6 +137,7 @@ namespace PictoArcher.Game
         public override void Dispose()
         {
             // 作った順の逆に片付ける。
+            _damageNumbers.Dispose();
             _hudSystem.Dispose();
             _runSystem.RestStarted -= HandleRestStarted;
             _runSystem.Dispose();
