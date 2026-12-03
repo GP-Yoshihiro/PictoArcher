@@ -23,7 +23,7 @@ namespace PictoArcher.Game
         {
             if (_clock.Tick(deltaTime))
             {
-                attacks.HitTarget(_definition.InstantKill ? int.MaxValue : _definition.BigDamage, DamageKind.Direct);
+                attacks.HitTarget(_definition.InstantKill ? int.MaxValue : _definition.BigDamage, DamageKind.Timeout);
                 attacks.Vanish();
                 return Vector2.zero;
             }

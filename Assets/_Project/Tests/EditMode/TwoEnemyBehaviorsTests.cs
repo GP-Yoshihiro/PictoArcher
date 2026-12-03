@@ -98,6 +98,7 @@ namespace PictoArcher.Tests.EditMode
             Run(behavior, port, Vector2.zero, new Vector2(30f, 0f), 1f);
             Assert.AreEqual(1, port.TargetHits.Count);
             Assert.AreEqual(int.MaxValue, port.TargetHits[0].damage, "初期値は即死");
+            Assert.AreEqual(DamageKind.Timeout, port.TargetHits[0].kind, "無敵時間でも当たる種類で当てる");
             Assert.AreEqual(1, port.Vanished);
         }
 

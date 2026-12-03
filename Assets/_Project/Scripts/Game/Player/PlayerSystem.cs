@@ -148,7 +148,8 @@ namespace PictoArcher.Game
 
         public void TakeHit(Damage damage)
         {
-            if (IsDead || !_invulnerability.TryHit(_now)) return;
+            if (IsDead) return;
+            if (!damage.IgnoresInvulnerability && !_invulnerability.TryHit(_now)) return;
             int dealt = _health.ApplyDamage(damage.Amount);
             Damaged?.Invoke(dealt);
             if (!_health.IsDead) return;
