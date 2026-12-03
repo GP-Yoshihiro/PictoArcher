@@ -26,6 +26,9 @@ namespace PictoArcher.Game
         /// <summary>強化を1段階取ったときに届く（強化と、届いた段階。上限なしの回復は 0）。</summary>
         public event Action<SkillId, int> SkillTaken;
 
+        /// <summary>「経験値の取得率」強化。拾った経験値にかける（SkillEffectSystem が倍率を書く）。</summary>
+        public ExperienceBoost ExperienceBoost { get; } = new ExperienceBoost();
+
         public LevelUpSystem(LevelUpSettings settings, SkillCatalog catalog, CardSelectView view, IPlayerStatus player, Random random,
             IReadOnlyList<SkillId> excludedSkills = null)
         {
@@ -81,7 +84,7 @@ namespace PictoArcher.Game
         public void Collect(PickupKind kind, int amount)
         {
             if (kind == PickupKind.Coin) _pickedCoins += amount;
-            else _choices.AddLevels(_levels.Add(amount));
+            else _choices.AddLevels(_levels.Add(ExperienceBoost.Apply(amount)));
         }
 
         public void Tick(float deltaTime)

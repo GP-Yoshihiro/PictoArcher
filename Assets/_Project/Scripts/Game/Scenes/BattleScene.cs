@@ -51,6 +51,9 @@ namespace PictoArcher.Game
         PickupSystem _pickups;
         LevelUpSystem _levelUp;
         SkillEffectSystem _skillEffects;
+        ElementEffectSystem _elements;
+        DeathEffectSystem _deathEffects;
+        OrbiterSystem _orbiter;
         RunSystem _runSystem;
         HudSystem _hudSystem;
         ControlGuideSystem _controlGuide;
@@ -76,6 +79,9 @@ namespace PictoArcher.Game
             _waves.Cleared += HandleWaveCleared;
             _levelUp = new LevelUpSystem(_levelUpSettings, _skills, _cardSelect, _player, new System.Random(), weapon.ExcludedSkills);
             _skillEffects = new SkillEffectSystem(_skills, _levelUp, _player, _shots.Traits);
+            _elements = new ElementEffectSystem(_shots, _enemies, _skills);
+            _deathEffects = new DeathEffectSystem(_skills, _levelUp, _enemySystem, _enemies, _shots);
+            _orbiter = new OrbiterSystem(_skills, _levelUp, _player, _enemies, _shots, _shotEffectPrefab);
             _pickups.Collected += HandleCollected;
             // デバッグ設定は有効で、開発ビルドかエディタのときだけ（本番では無視）
             var debug = _debugSettings != null && _debugSettings.IsActive ? _debugSettings : null;
@@ -107,6 +113,8 @@ namespace PictoArcher.Game
                 _waves.Tick(deltaTime);
                 _pickups.Tick(deltaTime);
                 _shots.Tick(deltaTime);
+                _orbiter.Tick(deltaTime);
+                _deathEffects.Tick(deltaTime);
                 _enemyShots.Tick(deltaTime);
                 _runSystem.Tick(deltaTime);
             }
@@ -154,6 +162,9 @@ namespace PictoArcher.Game
             _runSystem.RestStarted -= HandleRestStarted;
             _runSystem.Dispose();
             _pickups.Collected -= HandleCollected;
+            _orbiter.Dispose();
+            _deathEffects.Dispose();
+            _elements.Dispose();
             _skillEffects.Dispose();
             _levelUp.Dispose();
             _context.Clock.Paused = false;

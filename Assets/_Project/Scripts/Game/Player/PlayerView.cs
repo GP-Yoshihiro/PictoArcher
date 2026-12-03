@@ -25,6 +25,9 @@ namespace PictoArcher.Game
 
         public void SetVelocity(Vector2 velocity) => _rigidbody.linearVelocity = velocity;
 
+        /// <summary>体を当たりごと倍率 scale にする（縮小の強化）。</summary>
+        public void SetBodyScale(float scale) => transform.localScale = new Vector3(scale, scale, 1f);
+
         public void SetVisible(bool visible) => _sprite.enabled = visible;
 
         public void SetTint(Color color) => _sprite.color = color;

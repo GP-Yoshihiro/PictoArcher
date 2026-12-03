@@ -49,6 +49,9 @@ namespace PictoArcher.Game
             _effectPrefab = effectPrefab;
         }
 
+        /// <summary>弾・爆発・光線が敵に当たるたびに届く（当たった敵と、与えたダメージ）。属性と雷の System が受ける。</summary>
+        public event Action<IEnemyTarget, int> EnemyHit;
+
         /// <summary>これから撃つ弾に付く性質（攻撃力・大きさ・すり抜け・跳ね返り）。強化の System が書き換える。</summary>
         public ShotTraits Traits { get; }
 
@@ -79,14 +82,18 @@ namespace PictoArcher.Game
             var active = _enemies.Active;
             for (int i = 0; i < active.Count; i++)
             {
-                if (active[i].IsAlive && BeamHit.Hits(origin, unit, reach, hitRadius, active[i].Position)) _struck.Add(active[i]);
+                if (active[i].IsAlive && BeamHit.Hits(origin, unit, reach, hitRadius * Traits.AreaScale, active[i].Position)) _struck.Add(active[i]);
             }
             int scaled = Traits.ScaleDamage(damage);
-            for (int i = 0; i < _struck.Count; i++) _struck[i].TakeHit(new Damage(scaled));
+            for (int i = 0; i < _struck.Count; i++)
+            {
+                _struck[i].TakeHit(new Damage(scaled));
+                EnemyHit?.Invoke(_struck[i], scaled);
+            }
 
             // 絵は縦長なので、上向きを光線の向きにそろえる
             float degrees = Mathf.Atan2(unit.y, unit.x) * Mathf.Rad2Deg - 90f;
-            ShowEffect(origin + unit * (reach * 0.5f), degrees, new Vector2(visualWidth, reach), visual, showSeconds);
+            ShowEffect(origin + unit * (reach * 0.5f), degrees, new Vector2(visualWidth * Traits.AreaScale, reach), visual, showSeconds);
         }
 
         void Launch(Vector2 origin, Vector2 direction, float speed, int damage, float lifetime, SpriteVisual visual,
@@ -95,10 +102,11 @@ namespace PictoArcher.Game
             var view = UnityEngine.Object.Instantiate(_prefab);
             view.Launch(origin, direction.normalized * speed, visual);
             view.ScaleBy(Traits.SizeScale);
+            if (!explodes) view.ScaleBody(Traits.AreaScale);
             _flying.Add(new Flying
             {
                 View = view, Remaining = lifetime, Damage = Traits.ScaleDamage(damage), Life = Traits.NewLife(),
-                Explodes = explodes, BlastRadius = blastRadius, BlastVisual = blastVisual, BlastShowSeconds = blastShowSeconds,
+                Explodes = explodes, BlastRadius = blastRadius * Traits.AreaScale, BlastVisual = blastVisual, BlastShowSeconds = blastShowSeconds,
             });
         }
 
@@ -157,6 +165,7 @@ namespace PictoArcher.Game
                     return true;
                 }
                 enemy.TakeHit(new Damage(flying.Damage));
+                EnemyHit?.Invoke(enemy, flying.Damage);
                 switch (flying.Life.OnEnemyHit())
                 {
                     case ShotFate.Stop:
@@ -187,10 +196,18 @@ namespace PictoArcher.Game
             var center = flying.View.Position;
             _enemies.FindWithin(center, flying.BlastRadius, _struck);
             if (direct != null && !_struck.Contains(direct)) _struck.Add(direct);
-            for (int i = 0; i < _struck.Count; i++) _struck[i].TakeHit(new Damage(flying.Damage));
+            for (int i = 0; i < _struck.Count; i++)
+            {
+                _struck[i].TakeHit(new Damage(flying.Damage));
+                EnemyHit?.Invoke(_struck[i], flying.Damage);
+            }
             float diameter = flying.BlastRadius * 2f;
             ShowEffect(center, 0f, new Vector2(diameter, diameter), flying.BlastVisual, flying.BlastShowSeconds);
         }
+
+        /// <summary>強化の見た目（雷の線、死亡時の爆発など）を seconds の間出す。当たりは持たない。</summary>
+        public void PlayEffect(Vector2 position, float degrees, Vector2 size, SpriteVisual visual, float seconds)
+            => ShowEffect(position, degrees, size, visual, seconds);
 
         // 見た目だけを seconds の間出す。コマは seconds の間に1回だけ流す
         void ShowEffect(Vector2 position, float degrees, Vector2 size, SpriteVisual visual, float seconds)
