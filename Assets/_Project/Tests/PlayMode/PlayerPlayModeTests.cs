@@ -37,6 +37,15 @@ namespace PictoArcher.Tests.PlayMode
             public void ApplyStatus(StatusEffect effect) { }
         }
 
+        sealed class DamageRecordingEnemy : IEnemyTarget
+        {
+            public Vector2 Position { get; set; }
+            public bool IsAlive => true;
+            public int Total;
+            public void TakeHit(Damage damage) => Total += damage.Amount;
+            public void ApplyStatus(StatusEffect effect) { }
+        }
+
         static PlayerProjectileView ShotPrefab => AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Projectiles/PlayerShot.prefab").GetComponent<PlayerProjectileView>();
         static PlayerView PlayerPrefab => AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Player/Player.prefab").GetComponent<PlayerView>();
         static PlayerStats Stats => AssetDatabase.LoadAssetAtPath<PlayerStats>("Assets/_Project/Data/Player/PlayerStats.asset");
@@ -230,6 +239,164 @@ namespace PictoArcher.Tests.PlayMode
             Assert.Greater(near.Hits, 0, "近い的に当たる");
             Assert.AreEqual(0, far.Hits, "遠い的は狙わない");
             player.Dispose();
+            shots.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator Player_FiresOneShotPerLoadoutDirection()
+        {
+            var registry = new EnemyRegistry();
+            var shots = NewShots(registry);
+            var player = new PlayerSystem(PlayerPrefab, Vector2.zero, Stats, GunVisual, Gun, new FakeInput(), registry, shots);
+            player.Loadout.FrontStacks = 2;
+            player.Loadout.FrontSpacing = 0.5f;
+            player.Loadout.SideStacks = 1;
+            AddEnemy(registry, new Vector2(0f, 9f));
+
+            player.Tick(Step);
+            Assert.AreEqual(5, shots.Count, "前に3発と左右に2発");
+            player.Dispose();
+            shots.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Player_MultiShot_FiresTheRestAfterTheInterval()
+        {
+            var registry = new EnemyRegistry();
+            var shots = NewShots(registry);
+            var player = new PlayerSystem(PlayerPrefab, Vector2.zero, Stats, GunVisual, Gun, new FakeInput(), registry, shots);
+            player.Loadout.MultiStacks = 1;
+            player.Loadout.MultiInterval = 0.1f;
+            AddEnemy(registry, new Vector2(0f, 9f));
+
+            player.Tick(Step);
+            Assert.AreEqual(1, shots.Count, "まず1発");
+            for (int i = 0; i < 6; i++) player.Tick(Step);
+            Assert.AreEqual(2, shots.Count, "間隔のあとにもう1発");
+            player.Dispose();
+            shots.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Player_Heal_AndMaxHpUp_ChangeTheHealth()
+        {
+            var registry = new EnemyRegistry();
+            var shots = NewShots(registry);
+            var player = new PlayerSystem(PlayerPrefab, Vector2.zero, Stats, GunVisual, Gun, new FakeInput(), registry, shots);
+            player.TakeHit(new Damage(30));
+            Assert.AreEqual(20, player.Heal(20, 0.3f));
+            Assert.AreEqual(Stats.MaxHp - 10, player.Hp);
+            player.IncreaseMaxHp(25);
+            Assert.AreEqual(Stats.MaxHp + 25, player.MaxHp);
+            Assert.AreEqual(Stats.MaxHp + 15, player.Hp, "最大HPアップは同じ量だけ回復もする");
+            player.Dispose();
+            shots.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_Pierce_GoesThroughEnemies()
+        {
+            var registry = new EnemyRegistry();
+            var shots = NewShots(registry);
+            shots.Traits.Pierce = 1;
+            var first = AddEnemy(registry, new Vector2(3f, 0f));
+            var second = AddEnemy(registry, new Vector2(6f, 0f));
+
+            shots.Fire(Vector2.zero, Vector2.right, 14f, 10, 3f, ShotVisual);
+            for (int i = 0; i < 60 && second.Hits == 0; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                shots.Tick(Step);
+            }
+
+            Assert.AreEqual(1, first.Hits);
+            Assert.AreEqual(1, second.Hits, "すり抜けて後ろの敵にも当たる");
+            shots.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_WallBounce_FliesOnInsteadOfVanishing()
+        {
+            var registry = new EnemyRegistry();
+            var shots = NewShots(registry);
+            shots.Traits.WallBounces = 1;
+            Block(Layers.Wall, new Vector2(3f, 0f));
+
+            shots.Fire(Vector2.zero, Vector2.right, 14f, 10, 3f, ShotVisual);
+            for (int i = 0; i < 40; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                shots.Tick(Step);
+            }
+
+            Assert.AreEqual(1, shots.Count, "1回跳ね返って、まだ飛んでいる");
+            shots.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_EnemyBounce_JumpsToAnotherNearbyEnemy()
+        {
+            var registry = new EnemyRegistry();
+            var shots = NewShots(registry);
+            shots.Traits.EnemyBounces = 1;
+            shots.Traits.EnemyBounceRange = 6f;
+            var first = AddEnemy(registry, new Vector2(3f, 0f));
+            var second = AddEnemy(registry, new Vector2(3f, 4f));
+
+            shots.Fire(Vector2.zero, Vector2.right, 14f, 10, 3f, ShotVisual);
+            for (int i = 0; i < 60 && second.Hits == 0; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                shots.Tick(Step);
+            }
+
+            Assert.AreEqual(1, first.Hits);
+            Assert.AreEqual(1, second.Hits, "近くの別の敵へ跳ねる");
+            shots.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_EnemyBounce_VanishesWhenNoOneIsInRange()
+        {
+            var registry = new EnemyRegistry();
+            var shots = NewShots(registry);
+            shots.Traits.EnemyBounces = 1;
+            shots.Traits.EnemyBounceRange = 2f;
+            AddEnemy(registry, new Vector2(3f, 0f));
+            var far = AddEnemy(registry, new Vector2(3f, 8f));
+
+            shots.Fire(Vector2.zero, Vector2.right, 14f, 10, 3f, ShotVisual);
+            for (int i = 0; i < 40; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                shots.Tick(Step);
+            }
+
+            Assert.AreEqual(0, shots.Count, "範囲に別の敵がいなければ消える");
+            Assert.AreEqual(0, far.Hits);
+            shots.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_AttackUp_ScalesTheDamage()
+        {
+            var registry = new EnemyRegistry();
+            var shots = NewShots(registry);
+            shots.Traits.DamageMultiplier = 1.5f;
+            var damaged = new DamageRecordingEnemy { Position = new Vector2(3f, 0f) };
+            registry.Register(damaged, Block(Layers.Enemy, damaged.Position));
+
+            shots.Fire(Vector2.zero, Vector2.right, 14f, 10, 3f, ShotVisual);
+            for (int i = 0; i < 40 && damaged.Total == 0; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                shots.Tick(Step);
+            }
+
+            Assert.AreEqual(15, damaged.Total);
             shots.Dispose();
         }
 

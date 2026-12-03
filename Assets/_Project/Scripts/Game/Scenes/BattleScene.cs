@@ -50,6 +50,7 @@ namespace PictoArcher.Game
         WaveSpawnSystem _waves;
         PickupSystem _pickups;
         LevelUpSystem _levelUp;
+        SkillEffectSystem _skillEffects;
         RunSystem _runSystem;
         HudSystem _hudSystem;
         ControlGuideSystem _controlGuide;
@@ -74,6 +75,7 @@ namespace PictoArcher.Game
             _pickups = new PickupSystem(_pickupPrefab, _pickupSettings, _enemySystem, _player);
             _waves.Cleared += HandleWaveCleared;
             _levelUp = new LevelUpSystem(_levelUpSettings, _skills, _cardSelect, _player, new System.Random(), weapon.ExcludedSkills);
+            _skillEffects = new SkillEffectSystem(_skills, _levelUp, _player, _shots.Traits);
             _pickups.Collected += HandleCollected;
             // デバッグ設定は有効で、開発ビルドかエディタのときだけ（本番では無視）
             var debug = _debugSettings != null && _debugSettings.IsActive ? _debugSettings : null;
@@ -152,6 +154,7 @@ namespace PictoArcher.Game
             _runSystem.RestStarted -= HandleRestStarted;
             _runSystem.Dispose();
             _pickups.Collected -= HandleCollected;
+            _skillEffects.Dispose();
             _levelUp.Dispose();
             _context.Clock.Paused = false;
             _waves.Cleared -= HandleWaveCleared;

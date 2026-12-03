@@ -7,7 +7,7 @@ namespace PictoArcher.Game
     /// <summary>
     /// 拾った経験値でレベルを上げ、上がるたびにカードを出して1枚選ばせる（設計書 §6「レベルアップ」・§9）。
     /// 選んでいる間は IsChoosing が true。シーンはその間 時間を止め、戦いの System を回さない。
-    /// 強化の効果そのものは SkillTaken を受ける側（19・20）が入れる。コインのカードはここでコインを足す。
+    /// 強化の効果そのものは SkillTaken を受ける側（SkillEffectSystem など）が入れる。コインのカードはここでコインを足す。
     /// HUD が読む IRunStatus（★n、経験値バー、コイン）もここが持つ。
     /// </summary>
     public sealed class LevelUpSystem : ITickable, IDisposable, IRunStatus

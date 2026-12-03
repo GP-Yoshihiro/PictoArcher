@@ -173,10 +173,10 @@ namespace PictoArcher.Tests.EditMode
             Assert.IsNotNull(launcher.ProjectileVisual);
             Assert.IsNotNull(launcher.BlastVisual);
 
-            // レーザーは全部貫くので、貫通は候補から外す（設計書 §4）
-            CollectionAssert.AreEqual(new[] { SkillId.Pierce }, laser.ExcludedSkills);
+            // レーザーは全部貫く。レーザーとランチャーは弾が消えず・爆発するので、貫通と跳ね返りは候補から外す（設計書 §4）
+            CollectionAssert.AreEqual(new[] { SkillId.WallBounce, SkillId.EnemyBounce, SkillId.Pierce }, laser.ExcludedSkills);
             Assert.AreEqual(0, gun.ExcludedSkills.Count);
-            Assert.AreEqual(0, launcher.ExcludedSkills.Count);
+            CollectionAssert.AreEqual(new[] { SkillId.WallBounce, SkillId.EnemyBounce, SkillId.Pierce }, launcher.ExcludedSkills);
 
             Assert.IsInstanceOf<GunWeapon>(gun.Create());
             Assert.IsInstanceOf<LaserWeapon>(laser.Create());

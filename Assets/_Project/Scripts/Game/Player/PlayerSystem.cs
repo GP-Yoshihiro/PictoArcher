@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PictoArcher.Core;
 using UnityEngine;
 
@@ -20,7 +21,12 @@ namespace PictoArcher.Game
         readonly HitInvulnerability _invulnerability;
         readonly FireTimer _fireTimer;
         readonly CharacterSpriteAnimator _animator;
+        readonly VolleyQueue _volley = new VolleyQueue();
+        readonly List<ShotSpec> _specs = new List<ShotSpec>();
         float _now;
+        float _moveSpeedMultiplier = 1f;
+        float _flashRemaining;
+        float _flashSeconds;
 
         /// <summary>被弾して HP が減ったとき（減った量）。</summary>
         public event Action<int> Damaged;
@@ -43,6 +49,9 @@ namespace PictoArcher.Game
             _animator = new CharacterSpriteAnimator(_view.Sprite, visual);
         }
 
+        /// <summary>「弾が増える」強化の段階と並べ方。強化の System が書き換える。</summary>
+        public ShotLoadout Loadout { get; } = new ShotLoadout();
+
         public Vector2 Position => _view.Position;
         public bool IsAlive => !_health.IsDead;
         public int Hp => _health.Current;
@@ -63,14 +72,15 @@ namespace PictoArcher.Game
 
             Vector2 move = Vector2.ClampMagnitude(_input.ReadMove(_stats.DragRadiusPixels), 1f);
             bool moving = move.sqrMagnitude > 0f;
-            _view.SetVelocity(move * _stats.MoveSpeed);
+            _view.SetVelocity(move * (_stats.MoveSpeed * _moveSpeedMultiplier));
             if (move.x < 0f) _animator.SetFacingLeft(true);
             else if (move.x > 0f) _animator.SetFacingLeft(false);
 
             bool hasTarget = _enemies.TryFindNearest(Position, out var target);
+            FireDueVolley(deltaTime);
             if (_fireTimer.Tick(deltaTime, hasTarget, moving))
             {
-                _weapon.Fire(Position, AimDirection(target.Position - Position), _shots);
+                FireVolley(AimDirection(target.Position - Position));
                 _animator.Play(CharacterPose.Attack);
             }
             else if (_animator.Pose != CharacterPose.Attack || _animator.IsFinished)
@@ -80,6 +90,57 @@ namespace PictoArcher.Game
             _animator.Tick(deltaTime);
 
             _view.SetVisible(!IsInvulnerable || Mathf.Repeat(_now, _view.BlinkSeconds * 2f) >= _view.BlinkSeconds);
+            TickFlash(deltaTime);
+        }
+
+        /// <summary>HP を amount 回復する（回復の強化）。緑に flashSeconds の間光る。回復した量を返す。</summary>
+        public int Heal(int amount, float flashSeconds)
+        {
+            int healed = _health.Heal(amount);
+            if (healed > 0 && flashSeconds > 0f)
+            {
+                _flashSeconds = flashSeconds;
+                _flashRemaining = flashSeconds;
+            }
+            return healed;
+        }
+
+        /// <summary>最大HPを amount 増やし、同じ量だけ回復する（最大HPアップ）。</summary>
+        public void IncreaseMaxHp(int amount) => _health.IncreaseMax(amount);
+
+        /// <summary>移動の速さの倍率（移動速度の強化。1 が元の速さ）。</summary>
+        public void SetMoveSpeedMultiplier(float multiplier) => _moveSpeedMultiplier = Mathf.Max(multiplier, 0f);
+
+        /// <summary>撃つ速さの倍率（攻撃速度の強化。1 が武器の元の間隔、2 なら間隔が半分）。</summary>
+        public void SetFireRateMultiplier(float multiplier) => _fireTimer.Interval = _weapon.FireInterval / Mathf.Max(multiplier, 0.01f);
+
+        // 今の強化で決まる弾の並びで撃つ。待ちのない弾はその場で、続けて撃つ弾は待ちに入れる
+        void FireVolley(Vector2 aim)
+        {
+            Loadout.Build(aim, _specs);
+            for (int i = 0; i < _specs.Count; i++)
+            {
+                var spec = _specs[i];
+                if (spec.Delay <= 0f) _weapon.Fire(Position + spec.Offset, spec.Direction, _shots);
+                else _volley.Add(spec);
+            }
+        }
+
+        // マルチショットで待っていた弾のうち、時間が来たものを今の位置から撃つ
+        void FireDueVolley(float deltaTime)
+        {
+            if (_volley.Count == 0) return;
+            _volley.Tick(deltaTime, _specs);
+            for (int i = 0; i < _specs.Count; i++) _weapon.Fire(Position + _specs[i].Offset, _specs[i].Direction, _shots);
+        }
+
+        // 回復したあとしばらく、体を緑に光らせて白へ戻す
+        void TickFlash(float deltaTime)
+        {
+            if (_flashRemaining <= 0f) return;
+            _flashRemaining = Mathf.Max(_flashRemaining - deltaTime, 0f);
+            float ratio = _flashSeconds > 0f ? _flashRemaining / _flashSeconds : 0f;
+            _view.SetTint(Color.Lerp(Color.white, Color.green, ratio));
         }
 
         public void TakeHit(Damage damage)
