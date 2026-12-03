@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 916005332a7594af3b975ef8be1b5239, type: 3}
+  m_Name: CountdownBehavior
+  m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.CountdownBehaviorDefinition
+  _timeLimitSeconds: 20
+  _warningSeconds: 3
+  _instantKill: 1
+  _bigDamage: 50
+  _flashBlinksPerSecond: 2
+  _flashMaxAlpha: 0.55
+  _viewPrefab: {fileID: 102, guid: 9e033738f2367408188b65e4ad33d627, type: 3}

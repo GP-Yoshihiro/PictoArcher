@@ -30,6 +30,12 @@ namespace PictoArcher.Game
         /// <summary>体の色をかける（白でそのまま）。次に変えるまで残る。赤・緑・黄・青・紫は使わない。</summary>
         void SetTint(Color color);
 
+        /// <summary>頭の上に ⏱ と seconds（残り秒数）、画面の縁に flashAlpha（0 なら出さない）の赤い点滅を出す。prefab は敵ごとに1つ作って使い回す。倒れると消える。</summary>
+        void ShowCountdown(CountdownView prefab, int seconds, float flashAlpha);
+
+        /// <summary>自分を消す（時間切れのあと、攻撃を出し終えた敵が使う）。倒れたのと同じ扱いで、予兆や表示も片付く。</summary>
+        void Vanish();
+
         /// <summary>体を光らせる（攻撃の前ぶれ）。amount が 0 で体の色のまま、1 で color。予兆と同じく、その Tick に出さなければ消える。</summary>
         void ShowGlow(Color color, float amount);
     }
