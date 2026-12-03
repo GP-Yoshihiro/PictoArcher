@@ -36,6 +36,7 @@ namespace PictoArcher.Game
         readonly SplitTracker _splitTracker;
         readonly float _moveSpeed;
         readonly IChaseRoute _route;
+        readonly EnemyHazardSystem _hazards;
         readonly float _bodyRadius;
         bool _deathRaised;
         readonly StatusTracker _status = new StatusTracker();
@@ -44,7 +45,7 @@ namespace PictoArcher.Game
         float _pullRemaining;
 
         public EnemyUnit(EnemyDefinition definition, EnemyView view, ITarget player, IHittable playerBody,
-            AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null)
+            AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null, EnemyHazardSystem hazards = null)
         {
             if (definition.Behavior == null) throw new ArgumentException(definition.name + " に動きと攻撃（Behavior）が入っていません。", nameof(definition));
             if (definition.MoveSpeed < 0f) throw new ArgumentOutOfRangeException(nameof(definition), definition.name + " の速度が負です。");
@@ -268,6 +269,16 @@ namespace PictoArcher.Game
         public void Summon(EnemyDefinition enemy, Vector2 position, float seconds)
         {
             if (IsAlive) SummonRequested?.Invoke(this, enemy, position, seconds);
+        }
+
+        public void PlaceHazard(in HazardRequest request)
+        {
+            if (IsAlive && _hazards != null) _hazards.Place(request);
+        }
+
+        public void HitTarget(int damage, DamageKind kind)
+        {
+            if (IsAlive && _player.IsAlive) _playerBody.TakeHit(new Damage(damage, kind));
         }
 
         public void SetTint(Color color) => _tint = color;

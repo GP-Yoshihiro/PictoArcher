@@ -26,5 +26,8 @@ namespace PictoArcher.Game
         }
 
         public void SetFrame(Sprite sprite) => _sprite.sprite = sprite;
+
+        /// <summary>絵に色をかける（白でそのまま）。</summary>
+        public void SetColor(Color color) => _sprite.color = color;
     }
 }

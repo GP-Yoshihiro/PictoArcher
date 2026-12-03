@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using PictoArcher.Core;
 using PictoArcher.Game;
 using UnityEditor;
 using UnityEngine;
@@ -18,6 +19,8 @@ namespace PictoArcher.Tests.EditMode
             public void Shoot(EnemyProjectileDefinition projectile, Vector2 direction) { }
             public void SelfDestruct(float radius, int damage) { }
             public void Summon(EnemyDefinition enemy, Vector2 position, float seconds) => Summons.Add((enemy, position, seconds));
+            public void PlaceHazard(in HazardRequest request) { }
+            public void HitTarget(int damage, DamageKind kind) { }
             public void SetTint(Color color) { }
             public void ShowGlow(Color color, float amount) { }
         }

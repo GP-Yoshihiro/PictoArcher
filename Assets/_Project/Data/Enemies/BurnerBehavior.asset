@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ac0963f1a9bb4b6e90ffe0cd98f6fff, type: 3}
+  m_Name: BurnerBehavior
+  m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.BurnerBehaviorDefinition
+  _triggerRange: 7
+  _interval: 3
+  _windupSeconds: 0.8
+  _flameRadius: 1.8
+  _burnSeconds: 4
+  _damageInterval: 0.5
+  _flameDamage: 4
+  _flamePrefab: {fileID: 3339747287856388269, guid: 87de5378ca680453ba51ffbd6217f9e8, type: 3}
+  _flameVisual: {fileID: 11400000, guid: b93ca749b9e9c4009b4d7cb42863c792, type: 2}
+  _flameColor: {r: 1, g: 0.55, b: 0.1, a: 0.6}

@@ -31,6 +31,7 @@ namespace PictoArcher.Game
         readonly ITarget _player;
         readonly IHittable _playerBody;
         readonly IChaseRoute _route;
+        readonly EnemyHazardSystem _hazards;
         readonly List<Pending> _pending = new List<Pending>();
         readonly List<EnemyUnit> _units = new List<EnemyUnit>();
         readonly List<KeyValuePair<EnemyUnit, int>> _splits = new List<KeyValuePair<EnemyUnit, int>>();
@@ -48,6 +49,7 @@ namespace PictoArcher.Game
             _player = player;
             _playerBody = playerBody;
             _route = route;
+            _hazards = new EnemyHazardSystem(attackTelegraphPrefab, player, playerBody);
         }
 
         public event Action<DamageReport> Damaged;
@@ -85,6 +87,7 @@ namespace PictoArcher.Game
             SpawnSplitChildren();
             TickPending(deltaTime);
             TickUnits(deltaTime);
+            _hazards.Tick(deltaTime);
         }
 
         void TickPending(float deltaTime)
@@ -112,7 +115,7 @@ namespace PictoArcher.Game
             {
                 var view = instance.GetComponent<EnemyView>();
                 view.Init(position);
-                unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route);
+                unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards);
             }
             catch
             {
@@ -254,6 +257,7 @@ namespace PictoArcher.Game
             _deferredDeaths.Clear();
             for (int i = 0; i < _units.Count; i++) Release(_units[i]);
             _units.Clear();
+            _hazards.Dispose();
         }
     }
 }
