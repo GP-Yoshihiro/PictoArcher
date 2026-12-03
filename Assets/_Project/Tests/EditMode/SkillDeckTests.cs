@@ -160,5 +160,39 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(3, deck.MaxStacksOf(5));
             Assert.Throws<ArgumentException>(() => deck.MaxStacksOf(6));
         }
+
+        [Test]
+        public void TakeUpTo_StopsAtTheLimit_AndReturnsHowManyWereTaken()
+        {
+            var deck = NewDeck();
+            Assert.AreEqual(2, deck.TakeUpTo(1, 5));
+            Assert.AreEqual(2, deck.StackOf(1));
+            Assert.AreEqual(0, deck.TakeUpTo(1, 1));
+        }
+
+        [Test]
+        public void TakeUpTo_TakesTheWholeCount_WhenUnlimited()
+        {
+            var deck = NewDeck();
+            Assert.AreEqual(4, deck.TakeUpTo(0, 4));
+            Assert.AreEqual(4, deck.StackOf(0));
+        }
+
+        [Test]
+        public void TakeUpTo_TakesNothing_ForZeroOrNegativeCount()
+        {
+            var deck = NewDeck();
+            Assert.AreEqual(0, deck.TakeUpTo(4, 0));
+            Assert.AreEqual(0, deck.TakeUpTo(4, -3));
+            Assert.AreEqual(0, deck.StackOf(4));
+        }
+
+        [Test]
+        public void Contains_IsFalseForAnIdNotInTheCandidates()
+        {
+            var deck = NewDeck();
+            Assert.IsTrue(deck.Contains(2));
+            Assert.IsFalse(deck.Contains(99));
+        }
     }
 }

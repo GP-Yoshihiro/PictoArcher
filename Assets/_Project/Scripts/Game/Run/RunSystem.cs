@@ -16,13 +16,14 @@ namespace PictoArcher.Game
         bool _ended;
         float _endTimer;
 
-        public RunSystem(RunDefinition definition, WaveSpawnSystem spawner, IPlayerStatus player)
+        /// <param name="startWave">0 なら definition の始めるウェーブ。デバッグで変えるときだけ渡す。</param>
+        public RunSystem(RunDefinition definition, WaveSpawnSystem spawner, IPlayerStatus player, int startWave = 0)
         {
             if (definition.Waves.Count == 0) throw new ArgumentException("RunDefinition にウェーブが1つもない", nameof(definition));
             _definition = definition;
             _spawner = spawner;
             _player = player;
-            _sequence = new WaveSequence(definition.StartWave, definition.RestSeconds);
+            _sequence = new WaveSequence(startWave > 0 ? startWave : definition.StartWave, definition.RestSeconds);
             _sequence.WaveStarted += HandleWaveStarted;
             _sequence.Completed += HandleCompleted;
             _spawner.Cleared += HandleCleared;

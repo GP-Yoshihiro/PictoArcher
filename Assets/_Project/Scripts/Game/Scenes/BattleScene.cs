@@ -36,6 +36,7 @@ namespace PictoArcher.Game
         [SerializeField] UiIconVisual _icons;
         [SerializeField] ControlGuideView _controlGuideView;
         [SerializeField] DamageNumberSettings _damageNumberSettings;
+        [SerializeField, Tooltip("デバッグ用の始め方。空か無効なら使わない")] DebugRunSettings _debugSettings;
 
         GameContext _context;
         PauseKeyInput _pauseKey;
@@ -74,12 +75,16 @@ namespace PictoArcher.Game
             _waves.Cleared += HandleWaveCleared;
             _levelUp = new LevelUpSystem(_levelUpSettings, _skills, _cardSelect, _player, new System.Random(), weapon.ExcludedSkills);
             _pickups.Collected += HandleCollected;
-            _runSystem = new RunSystem(_run, _waves, _player);
+            // デバッグ設定は有効で、開発ビルドかエディタのときだけ（本番では無視）
+            var debug = _debugSettings != null && _debugSettings.IsActive ? _debugSettings : null;
+            int startWave = debug != null ? debug.StartWave : _run.StartWave;
+            _runSystem = new RunSystem(_run, _waves, _player, startWave);
             _hudSystem = new HudSystem(_hud, _hudStatus, _headHpPrefab, _player, _player, _runSystem, _enemySystem, _levelUp, _skills, _icons, _context.Weapon);
             _controlGuide = new ControlGuideSystem(_controlGuideView, _icons, _player);
             _damageNumbers = new DamageNumberSystem(_enemySystem, _damageNumberSettings);
             _runSystem.RestStarted += HandleRestStarted;
-            _obstacles.ShowImmediately(_run.WaveFor(_run.StartWave).ObstacleLayout);
+            _obstacles.ShowImmediately(_run.WaveFor(startWave).ObstacleLayout);
+            if (debug != null) GrantDebugSkills(debug);
             _runSystem.Begin();
         }
 
@@ -109,6 +114,11 @@ namespace PictoArcher.Game
             _controlGuide.Tick(deltaTime);
             _damageNumbers.Tick(deltaTime);
             if (_runSystem.IsOver && !_leaving) _leaving = _context.FinishRun(NewResult());
+        }
+
+        void GrantDebugSkills(DebugRunSettings debug)
+        {
+            for (int i = 0; i < debug.Skills.Count; i++) _levelUp.Grant(debug.Skills[i].Skill, debug.Skills[i].Stacks);
         }
 
         // クリアしたときは、全滅で吸い寄せ中のコインも足す（拾い終わる前に結果へ移るため）。
