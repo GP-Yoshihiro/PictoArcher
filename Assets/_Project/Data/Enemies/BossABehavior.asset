@@ -27,3 +27,14 @@ MonoBehaviour:
     y: -10.5
     width: 12
     height: 21
+  _areaFromTier: 1
+  _areaWindupSeconds: 1.2
+  _areaRadius: 2.5
+  _areaDamage: 20
+  _areaSeconds: 0.25
+  _areaPrefab: {fileID: 3339747287856388269, guid: 87de5378ca680453ba51ffbd6217f9e8, type: 3}
+  _areaVisual: {fileID: 11400000, guid: b93ca749b9e9c4009b4d7cb42863c792, type: 2}
+  _areaColor: {r: 1, g: 0.6, b: 0.15, a: 0.85}
+  _fasterFromTier: 2
+  _intervalShrinkPerTier: 0.2
+  _minIntervalShare: 0.5

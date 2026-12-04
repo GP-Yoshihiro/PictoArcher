@@ -5,16 +5,17 @@ namespace PictoArcher.Game
     /// <summary>敵の動く部品が Tick で受け取る、いまの状況。</summary>
     public readonly struct EnemyContext
     {
-        public EnemyContext(Vector2 position, Vector2 targetPosition, float moveSpeed, float hpRatio = 1f)
-            : this(position, targetPosition, targetPosition, moveSpeed, hpRatio) { }
+        public EnemyContext(Vector2 position, Vector2 targetPosition, float moveSpeed, float hpRatio = 1f, int tier = 0)
+            : this(position, targetPosition, targetPosition, moveSpeed, hpRatio, tier) { }
 
-        public EnemyContext(Vector2 position, Vector2 targetPosition, Vector2 chasePoint, float moveSpeed, float hpRatio = 1f)
+        public EnemyContext(Vector2 position, Vector2 targetPosition, Vector2 chasePoint, float moveSpeed, float hpRatio = 1f, int tier = 0)
         {
             Position = position;
             TargetPosition = targetPosition;
             ChasePoint = chasePoint;
             MoveSpeed = moveSpeed;
             HpRatio = hpRatio;
+            Tier = tier;
         }
 
         /// <summary>この敵の足元の位置。</summary>
@@ -27,5 +28,7 @@ namespace PictoArcher.Game
         public float MoveSpeed { get; }
         /// <summary>今の HP ÷ 最大の HP（1 が満タン）。ボスが半分を切ったら変わるときに使う。</summary>
         public float HpRatio { get; }
+        /// <summary>何回目の登場か（0 が最初）。ボスが登場のたびに攻撃を足すときに使う。</summary>
+        public int Tier { get; }
     }
 }
