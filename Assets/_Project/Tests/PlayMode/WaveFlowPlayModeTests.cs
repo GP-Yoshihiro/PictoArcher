@@ -326,6 +326,18 @@ namespace PictoArcher.Tests.PlayMode
             var fill = (RectTransform)typeof(HudView).GetField("_bossFill", flags).GetValue(hud);
             Assert.IsFalse(bar.activeSelf, "ボスがいない間は隠す");
             var battle = Object.FindAnyObjectByType<BattleScene>();
+            // 照明：シーンの Global Light 2D と FieldVisual がつながっていて、ウェーブ1の照明になっている
+            var fieldLight = (UnityEngine.Rendering.Universal.Light2D)typeof(BattleScene).GetField("_fieldLight", flags).GetValue(battle);
+            var fieldVisual = (FieldVisual)typeof(BattleScene).GetField("_fieldVisual", flags).GetValue(battle);
+            Assert.IsNotNull(fieldLight, "BattleScene に照明がつながっている");
+            Assert.IsNotNull(fieldVisual, "BattleScene に照明の表がつながっている");
+            Assert.AreEqual(UnityEngine.Rendering.Universal.Light2D.LightType.Global, fieldLight.lightType, "フィールド全体の照明");
+            Assert.AreEqual(fieldVisual.LightingFor(1), fieldLight.color, "ウェーブ1の照明");
+            // ウェーブ10 を倒して休みに入ったとき（RestStarted(11)）に、休みの間でウェーブ11の照明へ変わる
+            typeof(BattleScene).GetMethod("HandleRestStarted", flags).Invoke(battle, new object[] { 11 });
+            var lighting11 = fieldVisual.LightingFor(11);
+            for (float t = 0f; t < 4f && !SameColor(lighting11, fieldLight.color); t += Time.unscaledDeltaTime) yield return null;
+            Assert.IsTrue(SameColor(lighting11, fieldLight.color), "休みの間にウェーブ11の照明になる: " + fieldLight.color);
             var enemies = (EnemySystem)typeof(BattleScene).GetField("_enemySystem", flags).GetValue(battle);
             IEnemyTarget boss = null;
             System.Action<IEnemyTarget> spawned = e => { if (((EnemyUnit)e).Definition.ShowsBossBar) boss = e; };
@@ -392,6 +404,9 @@ namespace PictoArcher.Tests.PlayMode
             Assert.IsFalse(BattleField<GameContext>(battle, "_context").TutorialDone, "途中で死んだら、次もチュートリアルから");
             Assert.IsFalse(new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Load().TutorialDone);
         }
+
+        static bool SameColor(Color a, Color b) =>
+            Mathf.Abs(a.r - b.r) < 1e-3f && Mathf.Abs(a.g - b.g) < 1e-3f && Mathf.Abs(a.b - b.b) < 1e-3f;
 
         static T BattleField<T>(BattleScene battle, string field) where T : class =>
             typeof(BattleScene).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(battle) as T;

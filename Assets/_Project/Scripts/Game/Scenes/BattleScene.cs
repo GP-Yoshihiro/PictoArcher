@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace PictoArcher.Game
 {
@@ -29,6 +30,8 @@ namespace PictoArcher.Game
         [SerializeField] ObstacleSwitchSettings _obstacleSettings;
         [SerializeField] EnemyPathSettings _enemyPathSettings;
         [SerializeField, Tooltip("フィールドの Obstacles の子")] Transform _obstacleRoot;
+        [SerializeField, Tooltip("フィールド全体の照明（Global Light 2D）。10 ウェーブごとに色と強さを変える")] Light2D _fieldLight;
+        [SerializeField, Tooltip("照明の色・明滅の表")] FieldVisual _fieldVisual;
         [SerializeField] PickupView _pickupPrefab;
         [SerializeField] PickupSettings _pickupSettings;
         [SerializeField] LevelUpSettings _levelUpSettings;
@@ -48,6 +51,7 @@ namespace PictoArcher.Game
         PlayerProjectileSystem _shots;
         PlayerSystem _player;
         ObstacleSystem _obstacles;
+        FieldLightingSystem _lighting;
         EnemyPathSystem _enemyPath;
         EnemyProjectileSystem _enemyShots;
         EnemySystem _enemySystem;
@@ -76,6 +80,7 @@ namespace PictoArcher.Game
             _shots = new PlayerProjectileSystem(_enemies, _shotPrefab, _shotEffectPrefab);
             _player = new PlayerSystem(_playerPrefab, _run.PlayerStart, _playerStats, _playerVisual.For(weapon.Id), weapon.Create(), new PlayerMoveInput(), _enemies, _shots);
             _obstacles = new ObstacleSystem(_obstaclePrefab, _obstacleRoot, _obstacleSettings, _player);
+            _lighting = new FieldLightingSystem(_fieldLight, _fieldVisual);
             _enemyShots = new EnemyProjectileSystem(_player);
             _enemyPath = new EnemyPathSystem(_enemyPathSettings, _obstacles, _player);
             _enemySystem = new EnemySystem(_enemies, _telegraphPrefab, _telegraphSettings, _attackTelegraphPrefab, _enemyShots, _player, _player, _enemyPath);
@@ -106,6 +111,7 @@ namespace PictoArcher.Game
             _runSystem.RestStarted += HandleRestStarted;
             // ウェーブ0（チュートリアル）はウェーブ1の並びで戦う
             _obstacles.ShowImmediately(_run.WaveFor(System.Math.Max(startWave, FirstWave)).ObstacleLayout);
+            _lighting.ShowImmediately(System.Math.Max(startWave, FirstWave));
             if (debug != null) GrantDebugSkills(debug);
             _runSystem.Begin();
         }
@@ -122,6 +128,7 @@ namespace PictoArcher.Game
             {
                 _player.Tick(deltaTime);
                 _obstacles.Tick(deltaTime);
+                _lighting.Tick(deltaTime);
                 _enemyPath.Tick(deltaTime);
                 _enemySystem.Tick(deltaTime);
                 _waves.Tick(deltaTime);
@@ -168,8 +175,12 @@ namespace PictoArcher.Game
 
         void HandleCollected(PickupKind kind, int amount) => _levelUp.Collect(kind, amount);
 
-        // 休みに入ったら、次のウェーブの障害物の並びへ切り替える（空なら今のまま）。
-        void HandleRestStarted(int nextWave) => _obstacles.SwitchTo(_run.WaveFor(nextWave).ObstacleLayout);
+        // 休みに入ったら、障害物の並び（空なら今のまま）と照明を次のウェーブのものへ切り替える
+        void HandleRestStarted(int nextWave)
+        {
+            _obstacles.SwitchTo(_run.WaveFor(nextWave).ObstacleLayout);
+            _lighting.ChangeTo(nextWave);
+        }
 
         public override void OnOverlayClosed(OverlayId id, int result)
         {
