@@ -1256,6 +1256,7 @@ MonoBehaviour:
   _icons: {fileID: 11400000, guid: e5f055d8abf004865993a63bf1c94263, type: 2}
   _controlGuideView: {fileID: 1731406203}
   _damageNumberSettings: {fileID: 11400000, guid: 8be50a4e9d76a417d9e8bbcd161fc490, type: 2}
+  _debugSettings: {fileID: 11400000, guid: 818a6bfe800dd4f4989808d671705bc3, type: 2}
 --- !u!4 &1537391863
 Transform:
   m_ObjectHideFlags: 0

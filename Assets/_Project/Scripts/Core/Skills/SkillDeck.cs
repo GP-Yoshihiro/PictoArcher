@@ -45,6 +45,21 @@ namespace PictoArcher.Core
             return ++_stacks[i];
         }
 
+        public bool Contains(int id) => _indexOf.ContainsKey(id);
+
+        /// <summary>最大 count 段階まで重ねる（上限があればそこで止める）。実際に重ねた段階の数を返す。デバッグで最初から取っておくときに使う。</summary>
+        public int TakeUpTo(int id, int count)
+        {
+            int i = IndexOf(id);
+            int taken = 0;
+            while (taken < count && !IsMaxedAt(i))
+            {
+                _stacks[i]++;
+                taken++;
+            }
+            return taken;
+        }
+
         /// <summary>
         /// 抽選に出る（重みがある）上限つきの強化が、まだ1つでも残っているか。
         /// false なら、カードは回復とコインに置き換える（設計書 §6「レベルアップ」）。

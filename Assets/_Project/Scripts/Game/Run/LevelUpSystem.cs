@@ -16,6 +16,7 @@ namespace PictoArcher.Game
         readonly CardSelectView _view;
         readonly IPlayerStatus _player;
         readonly ExperienceLevels _levels;
+        readonly SkillDeck _deck;
         readonly LevelUpChoices _choices;
         readonly List<SkillId> _taken = new List<SkillId>();
         readonly List<int> _takenCounts = new List<int>();
@@ -32,8 +33,8 @@ namespace PictoArcher.Game
             _view = view;
             _player = player;
             _levels = new ExperienceLevels(settings.FirstLevelExperience, settings.ExperiencePerLevel);
-            var deck = new SkillDeck(catalog.BuildCandidates(excludedSkills), random);
-            _choices = new LevelUpChoices(deck, (int)SkillId.Heal, Math.Min(settings.CardCount, view.Capacity));
+            _deck = new SkillDeck(catalog.BuildCandidates(excludedSkills), random);
+            _choices = new LevelUpChoices(_deck, (int)SkillId.Heal, Math.Min(settings.CardCount, view.Capacity));
             _view.Init();
         }
 
@@ -51,6 +52,29 @@ namespace PictoArcher.Game
         {
             int index = _taken.IndexOf(id);
             return index < 0 ? 0 : _takenCounts[index];
+        }
+
+        /// <summary>
+        /// カードを選ばずに強化を最大 count 段階取る（デバッグ用）。上限と、武器に合わず候補にない強化・回復は無視する。
+        /// 1段階ごとに SkillTaken を出す。
+        /// </summary>
+        public void Grant(SkillId id, int count)
+        {
+            if (id == SkillId.Heal || !_deck.Contains((int)id)) return;
+            int taken = _deck.TakeUpTo((int)id, count);
+            if (taken == 0) return;
+            int stack = _deck.StackOf((int)id);
+            int index = _taken.IndexOf(id);
+            if (index < 0)
+            {
+                _taken.Add(id);
+                _takenCounts.Add(taken);
+            }
+            else
+            {
+                _takenCounts[index] += taken;
+            }
+            for (int s = stack - taken + 1; s <= stack; s++) SkillTaken?.Invoke(id, s);
         }
 
         /// <summary>拾ったものを数える。シーンが PickupSystem.Collected から渡す。</summary>
