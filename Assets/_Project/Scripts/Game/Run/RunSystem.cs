@@ -5,6 +5,7 @@ namespace PictoArcher.Game
 {
     /// <summary>
     /// 1回のプレイの進行。ウェーブを順に始め（WaveSequence）、全滅したら休んで次へ。
+    /// チュートリアルを渡されたときはウェーブ0から始め、ウェーブ0はチュートリアルに任せる（終わったら全滅と同じに扱う）。
     /// プレイヤーが死ぬか 50 ウェーブを全部クリアしたら止め、少し待ってから IsOver を true にする（結果の画面へ移るのはシーン）。
     /// </summary>
     public sealed class RunSystem : ITickable, IDisposable, IWaveStatus
@@ -13,27 +14,33 @@ namespace PictoArcher.Game
         readonly WaveSpawnSystem _spawner;
         readonly IPlayerStatus _player;
         readonly WaveSequence _sequence;
+        readonly TutorialSystem _tutorial;
         bool _ended;
         float _endTimer;
+        // 時間を数えるのはウェーブ1が始まってから（チュートリアルとそのあとの休みは記録に入れない）
+        bool _counting;
 
         /// <param name="startWave">0 なら definition の始めるウェーブ。デバッグで変えるときだけ渡す。</param>
-        public RunSystem(RunDefinition definition, WaveSpawnSystem spawner, IPlayerStatus player, int startWave = 0)
+        /// <param name="tutorial">渡すとウェーブ0（チュートリアル）から始める（startWave は使わない）。</param>
+        public RunSystem(RunDefinition definition, WaveSpawnSystem spawner, IPlayerStatus player, int startWave = 0, TutorialSystem tutorial = null)
         {
             if (definition.Waves.Count == 0) throw new ArgumentException("RunDefinition にウェーブが1つもない", nameof(definition));
             _definition = definition;
             _spawner = spawner;
             _player = player;
-            _sequence = new WaveSequence(startWave > 0 ? startWave : definition.StartWave, definition.RestSeconds);
+            _tutorial = tutorial;
+            _sequence = new WaveSequence(tutorial != null ? 0 : startWave > 0 ? startWave : definition.StartWave, definition.RestSeconds);
             _sequence.WaveStarted += HandleWaveStarted;
             _sequence.Completed += HandleCompleted;
             _spawner.Cleared += HandleCleared;
+            if (_tutorial != null) _tutorial.Cleared += HandleCleared;
         }
 
         public int CurrentWave => _sequence.CurrentWave;
         public int TotalWaves => WaveLayout.TotalWaves;
         public bool IsCleared { get; private set; }
         public bool IsOver => _ended && _endTimer >= _definition.EndDelaySeconds;
-        /// <summary>始めてから終わる（死ぬか 50 ウェーブ目をクリアする）までの Tick の合計。一時停止中は Tick が止まるので数えない。</summary>
+        /// <summary>ウェーブ1が始まってから終わる（死ぬか 50 ウェーブ目をクリアする）までの Tick の合計。一時停止中は Tick が止まるので数えない。</summary>
         public float ElapsedSeconds { get; private set; }
 
         /// <summary>ウェーブを全滅させて休みに入った。引数は次に始まるウェーブの番号（障害物の切り替えに使う）。</summary>
@@ -54,18 +61,29 @@ namespace PictoArcher.Game
                 _endTimer += deltaTime;
                 return;
             }
-            ElapsedSeconds += deltaTime;
             _sequence.Tick(deltaTime);
+            if (_counting) ElapsedSeconds += deltaTime;
         }
 
         public void Dispose()
         {
+            if (_tutorial != null) _tutorial.Cleared -= HandleCleared;
             _spawner.Cleared -= HandleCleared;
             _sequence.Completed -= HandleCompleted;
             _sequence.WaveStarted -= HandleWaveStarted;
         }
 
-        void HandleWaveStarted(int wave) => _spawner.Begin(_definition.WaveFor(wave));
+        void HandleWaveStarted(int wave)
+        {
+            // ウェーブ0から始めるのは tutorial を渡されたときだけ（コンストラクター）なので、ここで _tutorial は null でない
+            if (wave == 0)
+            {
+                _tutorial.Begin();
+                return;
+            }
+            _counting = true;
+            _spawner.Begin(_definition.WaveFor(wave));
+        }
 
         void HandleCleared()
         {

@@ -21,6 +21,7 @@ namespace PictoArcher.Tests.PlayMode
         ControlGuideView _view;
         FakeTarget _player;
         ControlGuideSystem _system;
+        UiIconVisual _icons;
 
         [SetUp]
         public void SetUp()
@@ -28,9 +29,9 @@ namespace PictoArcher.Tests.PlayMode
             _canvas = new GameObject("Canvas", typeof(Canvas));
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/UI/ControlGuide.prefab");
             _view = Object.Instantiate(prefab, _canvas.transform).GetComponent<ControlGuideView>();
-            var icons = AssetDatabase.LoadAssetAtPath<UiIconVisual>("Assets/_Project/Data/Visuals/UiIconVisual.asset");
+            _icons = AssetDatabase.LoadAssetAtPath<UiIconVisual>("Assets/_Project/Data/Visuals/UiIconVisual.asset");
             _player = new FakeTarget();
-            _system = new ControlGuideSystem(_view, icons, _player);
+            _system = new ControlGuideSystem(_view, _icons, _player, true);
         }
 
         [TearDown]
@@ -62,6 +63,16 @@ namespace PictoArcher.Tests.PlayMode
             _player.Position = Vector2.zero;
             _system.Tick(0.1f);
             Assert.IsFalse(_view.gameObject.activeSelf, "戻っても二度と出ない");
+        }
+
+        [UnityTest]
+        public IEnumerator NotShown_GuideStaysHiddenWithoutMoving()
+        {
+            var hidden = new ControlGuideSystem(_view, _icons, _player, false);
+            Assert.IsFalse(_view.gameObject.activeSelf, "2回目以降のプレイでは最初から出さない");
+            hidden.Tick(0.1f);
+            yield return null;
+            Assert.IsFalse(_view.gameObject.activeSelf, "動かなくても出ない");
         }
     }
 }

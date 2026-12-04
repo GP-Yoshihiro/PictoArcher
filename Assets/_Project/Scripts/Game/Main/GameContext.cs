@@ -19,6 +19,7 @@ namespace PictoArcher.Game
             Records = saved.ToRecord();
             Coins = saved.Coins;
             Weapon = WeaponFromName(saved.Weapon);
+            TutorialDone = saved.TutorialDone;
         }
 
         public GameClock Clock { get; }
@@ -37,6 +38,17 @@ namespace PictoArcher.Game
         {
             if (id == Weapon) return;
             Weapon = id;
+            Save();
+        }
+
+        /// <summary>チュートリアル（ウェーブ0）を終えたか。終えていなければ、戦いはウェーブ0から始まる。</summary>
+        public bool TutorialDone { get; private set; }
+
+        /// <summary>チュートリアルを終えたことにして保存する（2回目からは出さない）。</summary>
+        public void CompleteTutorial()
+        {
+            if (TutorialDone) return;
+            TutorialDone = true;
             Save();
         }
 
@@ -64,7 +76,7 @@ namespace PictoArcher.Game
         /// <summary>一番上の重ねシーンを閉じ、すぐ下のシーンの OnOverlayClosed に result を渡す。重ねシーンがなければ false。</summary>
         public bool CloseOverlay(int result = 0) => _flow.RequestCloseOverlay(result);
 
-        void Save() => _saves?.Save(SaveData.From(Records, Coins, Weapon.ToString()));
+        void Save() => _saves?.Save(SaveData.From(Records, Coins, Weapon.ToString(), TutorialDone));
 
         // 名前が武器の種類にない（空、古い名前、壊れている）なら銃
         static WeaponId WeaponFromName(string name) =>

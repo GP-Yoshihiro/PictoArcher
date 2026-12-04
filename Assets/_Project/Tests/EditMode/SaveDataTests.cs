@@ -68,5 +68,13 @@ namespace PictoArcher.Tests.EditMode
 
         [Test] public void From_NullRecord_Throws()
             => Assert.Throws<System.ArgumentNullException>(() => SaveData.From(null, 0, "Gun"));
+
+        [Test] public void TutorialDone_IsFalseByDefault_AndKeptWhenGiven()
+        {
+            Assert.IsFalse(SaveData.Empty().TutorialDone);
+            Assert.IsFalse(new SaveData(3, false, 0f, 0, "Gun").TutorialDone);
+            Assert.IsTrue(new SaveData(0, false, 0f, 0, "Gun", true).TutorialDone);
+            Assert.IsTrue(SaveData.From(new BestRecord(), 0, "Gun", true).TutorialDone);
+        }
     }
 }

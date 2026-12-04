@@ -154,5 +154,26 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(17, second.Records.BestWave);
             Assert.AreEqual(8, second.Coins);
         }
+
+        [Test] public void CompleteTutorial_MarksItDone_AndSavesOnce()
+        {
+            var store = new MemoryStore();
+            var (_, context) = Running(store: store);
+            Assert.IsFalse(context.TutorialDone);
+            context.CompleteTutorial();
+            context.CompleteTutorial();
+            Assert.IsTrue(context.TutorialDone);
+            Assert.AreEqual(1, store.SaveCount);
+            Assert.IsTrue(store.Saved.TutorialDone);
+        }
+
+        [Test] public void TutorialDone_IsReadFromTheSave_AndKeptByOtherSaves()
+        {
+            var store = new MemoryStore();
+            var (_, context) = Running(new SaveData(0, false, 0f, 0, "Gun", true), store);
+            Assert.IsTrue(context.TutorialDone);
+            context.SelectWeapon(WeaponId.Laser);
+            Assert.IsTrue(store.Saved.TutorialDone);
+        }
     }
 }

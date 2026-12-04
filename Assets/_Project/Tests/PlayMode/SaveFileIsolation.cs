@@ -1,5 +1,6 @@
 using System.IO;
 using NUnit.Framework;
+using PictoArcher.Core;
 using PictoArcher.Game;
 
 namespace PictoArcher.Tests.PlayMode
@@ -35,6 +36,13 @@ namespace PictoArcher.Tests.PlayMode
             Delete(SavePath);
             Delete(SavePath + ".tmp");
             Delete(SavePath + ".broken");
+        }
+
+        /// <summary>保存を消し、チュートリアルだけ済ませた状態にする（2回目以降のプレイ。ウェーブ1から始まる流れを確かめるテスト用）。</summary>
+        public static void ClearWithTutorialDone()
+        {
+            Clear();
+            new JsonFileSaveStore(SavePath).Save(new SaveData(0, false, 0f, 0, "Gun", true));
         }
 
         static void Delete(string path)

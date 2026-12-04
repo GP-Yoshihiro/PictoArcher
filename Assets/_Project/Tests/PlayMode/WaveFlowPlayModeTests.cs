@@ -296,6 +296,7 @@ namespace PictoArcher.Tests.PlayMode
         [UnityTest]
         public IEnumerator Battle_ShowsWaveAndHeadHp_AndSpawnsTheFirstWave()
         {
+            SaveFileIsolation.ClearWithTutorialDone();   // 2回目以降のプレイ（ウェーブ1から、操作案内なし）
             _battleLoaded = true;
             SceneManager.LoadScene(SceneTransform.RootSceneName);
             yield return null;   // 前のテストの Home が残っていても、読み込み直しを待つ
@@ -342,6 +343,95 @@ namespace PictoArcher.Tests.PlayMode
             boss.TakeHit(new Damage(100000));
             yield return null;
             Assert.IsFalse(bar.activeSelf, "倒したらバーを隠す");
+        }
+
+        [UnityTest]
+        public IEnumerator Battle_FirstPlay_StartsAtWave0WithOneEnemyAndTheGuide()
+        {
+            yield return StartFirstPlayBattle();
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var battle = Object.FindAnyObjectByType<BattleScene>();
+            var run = (RunSystem)typeof(BattleScene).GetField("_runSystem", flags).GetValue(battle);
+            var enemies = (EnemySystem)typeof(BattleScene).GetField("_enemySystem", flags).GetValue(battle);
+            Assert.AreEqual(0, run.CurrentWave, "初めて遊ぶとウェーブ0（チュートリアル）から");
+            Assert.AreEqual(1, enemies.PendingCount + Object.FindObjectsByType<EnemyView>(FindObjectsSortMode.None).Length, "敵は1体だけ");
+            Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>(FindObjectsSortMode.None).Length, "障害物は1ウェーブ目の並び（四隅）");
+            var hud = Object.FindAnyObjectByType<HudView>();
+            var wave = (Component)typeof(HudView).GetField("_wave", flags).GetValue(hud);
+            Assert.AreEqual(string.Empty, (string)wave.GetType().GetProperty("text").GetValue(wave), "ウェーブ0の間は n/50 を出さない");
+            Assert.IsTrue(Object.FindAnyObjectByType<ControlGuideView>(FindObjectsInactive.Include).gameObject.activeInHierarchy, "操作案内が出る");
+        }
+
+        [UnityTest]
+        public IEnumerator Battle_FirstPlay_FinishingTheTutorial_SavesItAsDone()
+        {
+            yield return StartFirstPlayBattle();
+            var battle = Object.FindAnyObjectByType<BattleScene>();
+            yield return PlayTutorialUntilSecondEnemy(battle);
+            var registry = BattleField<EnemyRegistry>(battle, "_enemies");
+            registry.Active[0].TakeHit(new Damage(100000));
+            for (int i = 0; i < 10; i++) yield return null;
+
+            Assert.IsTrue(BattleField<GameContext>(battle, "_context").TutorialDone, "2体目を倒したら済みになる");
+            Assert.IsTrue(new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Load().TutorialDone, "済みはファイルにも保存される");
+        }
+
+        [UnityTest]
+        public IEnumerator Battle_FirstPlay_DyingBeforeTheEnd_DoesNotSaveItAsDone()
+        {
+            yield return StartFirstPlayBattle();
+            var battle = Object.FindAnyObjectByType<BattleScene>();
+            yield return PlayTutorialUntilSecondEnemy(battle);
+            // 死んだあとで2体目が倒れても（燃える効果など）、済みにしない
+            var player = BattleField<PlayerSystem>(battle, "_player");
+            player.TakeHit(new Damage(99999));
+            Assert.IsTrue(player.IsDead);
+            BattleField<EnemyRegistry>(battle, "_enemies").Active[0].TakeHit(new Damage(100000));
+            for (int i = 0; i < 10; i++) yield return null;
+
+            Assert.IsFalse(BattleField<GameContext>(battle, "_context").TutorialDone, "途中で死んだら、次もチュートリアルから");
+            Assert.IsFalse(new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Load().TutorialDone);
+        }
+
+        static T BattleField<T>(BattleScene battle, string field) where T : class =>
+            typeof(BattleScene).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(battle) as T;
+
+        // [SetUp] で保存を消しているので初めてのプレイ（チュートリアルがまだ）。Home から銃を選んで戦いを始める
+        IEnumerator StartFirstPlayBattle()
+        {
+            _battleLoaded = true;
+            SceneManager.LoadScene(SceneTransform.RootSceneName);
+            yield return null;
+            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Home"; i++) yield return null;
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var home = Object.FindAnyObjectByType<HomeScene>();
+            ((UiButtonRelay)typeof(HomeScene).GetField("_startButton", flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            ((UiButtonRelay)typeof(HomeScene).GetField("_gunButton", flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
+            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Battle"; i++) yield return null;
+            Assert.AreEqual("Battle", SceneManager.GetActiveScene().name);
+            yield return null;
+        }
+
+        // 1体目を倒し、出たカードを選び、2体目が出るまで進める（本物のシーンのまま）
+        static IEnumerator PlayTutorialUntilSecondEnemy(BattleScene battle)
+        {
+            var registry = BattleField<EnemyRegistry>(battle, "_enemies");
+            var levelUp = BattleField<LevelUpSystem>(battle, "_levelUp");
+            var cardSelect = BattleField<CardSelectView>(battle, "_cardSelect");
+            for (float t = 0f; t < 5f && registry.Active.Count == 0; t += Time.unscaledDeltaTime) yield return null;
+            Assert.AreEqual(1, registry.Active.Count, "1体目が出る");
+            registry.Active[0].TakeHit(new Damage(100000));
+            for (float t = 0f; t < 5f && !levelUp.IsChoosing; t += Time.unscaledDeltaTime) yield return null;
+            Assert.IsTrue(levelUp.IsChoosing, "1体目を倒すとカードが出る");
+            // 拾った経験値でもう1回上がることもあるので、カードが出ている間は左のカードを選び続ける
+            for (float t = 0f; t < 5f && registry.Active.Count == 0; t += Time.unscaledDeltaTime)
+            {
+                if (levelUp.IsChoosing) cardSelect.transform.Find("Panel/Card0").GetComponent<Button>().onClick.Invoke();
+                yield return null;
+            }
+            Assert.AreEqual(1, registry.Active.Count, "カードを選び終えると2体目が出る");
+            Assert.IsFalse(BattleField<GameContext>(battle, "_context").TutorialDone, "まだ済みではない");
         }
 
         [UnityTearDown]

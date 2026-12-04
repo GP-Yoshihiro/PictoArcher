@@ -42,6 +42,8 @@ namespace PictoArcher.Game
         }
 
         public bool IsChoosing => _choices.IsOpen;
+        /// <summary>カードを選んでいるか、これから出るカードがある間 true。</summary>
+        public bool HasPendingCard => _choices.IsOpen || _choices.Pending > 0;
         public int Level => _levels.Level;
         public int Experience => _levels.Experience;
         public int ExperienceToNextLevel => _levels.ToNextLevel;
@@ -79,6 +81,9 @@ namespace PictoArcher.Game
             }
             for (int s = stack - taken + 1; s <= stack; s++) SkillTaken?.Invoke(id, s);
         }
+
+        /// <summary>次のレベルまで経験値を足して、必ず1つ上げる（チュートリアルで1体目を倒したとき）。カードは次の Tick で出る。</summary>
+        public void GrantLevelUp() => _choices.AddLevels(_levels.Add(_levels.ToNextLevel - _levels.Experience));
 
         /// <summary>拾ったものを数える。シーンが PickupSystem.Collected から渡す。</summary>
         public void Collect(PickupKind kind, int amount)
