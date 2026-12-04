@@ -15,6 +15,19 @@ namespace PictoArcher.Core
         public int EnemyBounces { get; set; }
         public float EnemyBounceRange { get; set; }
 
+        /// <summary>範囲アップ。爆発の半径・光線の太さ・弾の当たりの大きさにかかる倍率。</summary>
+        public float AreaScale { get; set; } = 1f;
+
+        /// <summary>弾が当たった敵にかける状態異常（強化を取るまでは null）。</summary>
+        public StatusEffect? Burn { get; set; }
+        public StatusEffect? Freeze { get; set; }
+        public StatusEffect? Poison { get; set; }
+
+        /// <summary>雷：当たった敵から次の敵へ飛ぶ数、その威力（当てたダメージの割合）、次の敵を探す範囲。0 なら雷なし。</summary>
+        public int ChainCount { get; set; }
+        public float ChainDamageRatio { get; set; }
+        public float ChainRange { get; set; }
+
         /// <summary>武器の威力に倍率をかけた値（四捨五入、最低 1）。</summary>
         public int ScaleDamage(int baseDamage)
         {

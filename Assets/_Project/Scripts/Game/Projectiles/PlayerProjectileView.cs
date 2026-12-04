@@ -41,6 +41,13 @@ namespace PictoArcher.Game
             _sprite.transform.localScale = new Vector3(current.x * scale, current.y * scale, 1f);
         }
 
+        /// <summary>当たりも含めて弾ごと倍率 scale にする（範囲アップ）。</summary>
+        public void ScaleBody(float scale)
+        {
+            if (Mathf.Approximately(scale, 1f)) return;
+            transform.localScale = new Vector3(scale, scale, 1f);
+        }
+
         /// <summary>wall の面の法線（弾の進む向きと逆側を向く）。取れなければ進行方向の逆。</summary>
         public Vector2 WallNormal(Collider2D wall)
         {

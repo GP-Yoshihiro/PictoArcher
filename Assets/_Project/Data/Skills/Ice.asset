@@ -16,3 +16,12 @@ MonoBehaviour:
   _icon: {fileID: 21300000, guid: f712d4f724c9f45cfa777b77adb08179, type: 3}
   _maxStacks: 3
   _weight: 10
+  _amountPerStack: 0.2
+  _angleDegrees: 0
+  _distance: 0
+  _seconds: 2
+  _visualPerStack: 0
+  _effectVisual: {fileID: 0}
+  _secondaryAmount: 0
+  _secondaryDistance: 0
+  _secondarySeconds: 0

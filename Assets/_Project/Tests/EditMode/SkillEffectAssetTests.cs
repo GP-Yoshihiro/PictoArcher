@@ -34,5 +34,43 @@ namespace PictoArcher.Tests.EditMode
             Assert.Greater(Load(SkillId.Heal).Seconds, 0f);
             Assert.Greater(Load(SkillId.AttackUp).VisualPerStack, 0f);
         }
+
+        [TestCase(SkillId.Fire)]
+        [TestCase(SkillId.Poison)]
+        [TestCase(SkillId.Ice)]
+        [TestCase(SkillId.Lightning)]
+        [TestCase(SkillId.AreaUp)]
+        [TestCase(SkillId.Shrink)]
+        [TestCase(SkillId.DeathBlastVertical)]
+        [TestCase(SkillId.DeathBlastHorizontal)]
+        [TestCase(SkillId.DeathBlastRing)]
+        [TestCase(SkillId.DeathPull)]
+        [TestCase(SkillId.ExpGainUp)]
+        [TestCase(SkillId.Orbiter)]
+        public void RestSkills_HaveAnAmount(SkillId id) => Assert.Greater(Load(id).AmountPerStack, 0f);
+
+        [Test] public void RestSkills_HaveTheirValues()
+        {
+            Assert.Greater(Load(SkillId.Fire).Seconds, 0f);
+            Assert.Greater(Load(SkillId.Poison).Seconds, 0f);
+            Assert.Greater(Load(SkillId.Ice).Seconds, 0f);
+            Assert.Less(Load(SkillId.Ice).AmountPerStack * Load(SkillId.Ice).MaxStacks, 1f, "遅くする割合の合計が 1 未満");
+            Assert.Greater(Load(SkillId.Lightning).Distance, 0f);
+            Assert.Greater(Load(SkillId.Lightning).SecondaryAmount, 0f);
+            Assert.Less(Load(SkillId.Shrink).AmountPerStack * Load(SkillId.Shrink).MaxStacks, 1f);
+            Assert.Greater(Load(SkillId.DeathPull).Distance, 0f);
+            Assert.Greater(Load(SkillId.Orbiter).Distance, 0f);
+            Assert.Greater(Load(SkillId.Orbiter).Seconds, 0f);
+        }
+
+        [TestCase(SkillId.Lightning)]
+        [TestCase(SkillId.DeathBlastVertical)]
+        [TestCase(SkillId.DeathBlastHorizontal)]
+        [TestCase(SkillId.DeathBlastRing)]
+        [TestCase(SkillId.DeathPull)]
+        [TestCase(SkillId.Orbiter)]
+        public void VisualSkills_HaveAnEffectVisual(SkillId id) => Assert.NotNull(Load(id).EffectVisual);
+
+        [Test] public void Wildcard_IsNeverOffered() => Assert.AreEqual(0, Load(SkillId.Wildcard).Weight);
     }
 }

@@ -10,7 +10,7 @@ namespace PictoArcher.Game
     /// EnemySystem が作って Tick を呼ぶ。弾などは IHittable.TakeHit で当てる。
     /// 動きと攻撃は IEnemyBehavior（定義から作る）に任せ、その予兆と攻撃はこのクラスが IEnemyAttackPort として受ける。
     /// </summary>
-    public sealed class EnemyUnit : IEnemyTarget, IEnemyAttackPort
+    public sealed class EnemyUnit : IEnemyTarget, IEnemyPullable, IEnemyAttackPort
     {
         const float FaceThreshold = 0.01f;
 
@@ -38,6 +38,10 @@ namespace PictoArcher.Game
         readonly IChaseRoute _route;
         readonly float _bodyRadius;
         bool _deathRaised;
+        readonly StatusTracker _status = new StatusTracker();
+        Vector2 _pullCenter;
+        float _pullSpeed;
+        float _pullRemaining;
 
         public EnemyUnit(EnemyDefinition definition, EnemyView view, ITarget player, IHittable playerBody,
             AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null)
@@ -93,8 +97,20 @@ namespace PictoArcher.Game
             else RequestSplit();
         }
 
-        /// <summary>状態異常は、炎・氷・毒の強化を作るタスクで足す。今は何も起こらない。</summary>
-        public void ApplyStatus(StatusEffect effect) { }
+        /// <summary>炎・氷・毒をかける（計算は StatusTracker）。死んだあとは何も起こらない。</summary>
+        public void ApplyStatus(StatusEffect effect)
+        {
+            if (IsAlive) _status.Apply(effect);
+        }
+
+        /// <summary>seconds の間、center へ speed で引き寄せる（死亡時の吸い寄せ）。死んだあとは何も起こらない。</summary>
+        public void Pull(Vector2 center, float speed, float seconds)
+        {
+            if (!IsAlive) return;
+            _pullCenter = center;
+            _pullSpeed = speed;
+            _pullRemaining = seconds;
+        }
 
         public void Tick(float deltaTime)
         {
@@ -116,6 +132,8 @@ namespace PictoArcher.Game
             _linesUsed = 0;
             _circleUsed = false;
             _glowUsed = false;
+            TickStatus(deltaTime);
+            if (!IsAlive) return;   // 炎や毒で倒れたときは、このあとの動きや見た目を更新しない
             var velocity = Vector2.zero;
             if (_player.IsAlive)
             {
@@ -126,6 +144,7 @@ namespace PictoArcher.Game
                 velocity = _behavior.Tick(deltaTime, context, this);
             }
             if (!IsAlive) return;   // 自爆したときは、このあとの動きや見た目を更新しない
+            velocity = ApplyMotionEffects(velocity, deltaTime);
             HideUnusedTelegraphs();
             UpdateColor();
 
@@ -133,6 +152,25 @@ namespace PictoArcher.Game
             UpdateAppearance(velocity);
             DiscardEntered();
             HitPlayerOnContact();
+        }
+
+        // 炎・毒の継続ダメージ。ダメージ表示の種類は炎・毒
+        void TickStatus(float deltaTime)
+        {
+            var tick = _status.Tick(deltaTime);
+            if (tick.Burn > 0) TakeHit(new Damage(tick.Burn, DamageKind.Burn));
+            if (tick.Poison > 0 && IsAlive) TakeHit(new Damage(tick.Poison, DamageKind.Poison));
+        }
+
+        // 氷で遅くし、吸い寄せ中は中心へ向かう速さに置き換える
+        Vector2 ApplyMotionEffects(Vector2 velocity, float deltaTime)
+        {
+            if (_pullRemaining > 0f)
+            {
+                _pullRemaining -= deltaTime;
+                return PullMotion.Velocity(Position, _pullCenter, _pullSpeed, 0.5f, deltaTime);
+            }
+            return velocity * _status.SpeedMultiplier;
         }
 
         void UpdateAppearance(Vector2 velocity)
@@ -149,6 +187,7 @@ namespace PictoArcher.Game
         void UpdateColor()
         {
             var color = _glowUsed ? Color.Lerp(_tint, _glowColor, _glowAmount) : _tint;
+            color *= StatusTint.Of(_status);
             if (color == _shownColor) return;
             _shownColor = color;
             _view.Sprite.color = color;
@@ -190,6 +229,7 @@ namespace PictoArcher.Game
             _deathRaised = true;
             _view.Freeze();
             ReleaseTelegraphs();
+            _status.Clear();
             _glowUsed = false;   // 光っている途中で倒れても、やられの絵は体の色で出す
             UpdateColor();
             _animator.Play(CharacterPose.Death);

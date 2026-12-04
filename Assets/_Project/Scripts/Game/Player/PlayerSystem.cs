@@ -106,6 +106,9 @@ namespace PictoArcher.Game
         }
 
         /// <summary>最大HPを amount 増やし、同じ量だけ回復する（最大HPアップ）。</summary>
+        /// <summary>体の大きさ（当たりも）。縮小の強化が書き換える。</summary>
+        public void SetBodyScale(float scale) => _view.SetBodyScale(Mathf.Max(scale, 0.1f));
+
         public void IncreaseMaxHp(int amount) => _health.IncreaseMax(amount);
 
         /// <summary>移動の速さの倍率（移動速度の強化。1 が元の速さ）。</summary>
