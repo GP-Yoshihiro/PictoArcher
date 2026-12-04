@@ -25,3 +25,4 @@ MonoBehaviour:
   _speedGrowthPerTier: 0
   _spawnTelegraph: {fileID: 0}
   _showsBossBar: 0
+  _motion: {fileID: 11400000, guid: eb761188b1ca4853aaddf0d8d1a4f135, type: 2}

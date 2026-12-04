@@ -21,8 +21,10 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("登場1回ごとに速さが増える割合")] float _speedGrowthPerTier;
         [SerializeField, Tooltip("出る前の予兆を、ふつうの予兆の代わりにこの絵にする（中ボスの ⚠ など）。空ならふつうの予兆")] SpawnTelegraphView _spawnTelegraph;
         [SerializeField, Tooltip("出ている間、画面の上にこの敵の HP バーを出す（ボス）")] bool _showsBossBar;
+        [SerializeField, Tooltip("プログラムで出す動き（揺れ・回転・点滅。Data/Enemies の ...Motion アセット）。空なら動かない")] EnemyMotionDefinition _motion;
         public EnemyBehaviorDefinition Behavior => _behavior;
         public bool ShowsBossBar => _showsBossBar;
+        public EnemyMotionDefinition Motion => _motion;
         public SplitDefinition Split => _split;
         public float HpGrowthPerTier => _hpGrowthPerTier;
         public float SpeedGrowthPerTier => _speedGrowthPerTier;
