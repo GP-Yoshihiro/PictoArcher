@@ -14,5 +14,8 @@ namespace PictoArcher.Core
 
         public int Amount { get; }
         public DamageKind Kind { get; }
+
+        /// <summary>当たったあとの無敵時間を無視して当たるか。時間切れは避けられない攻撃なので、直前に当たっていても通す。</summary>
+        public bool IgnoresInvulnerability => Kind == DamageKind.Timeout;
     }
 }

@@ -23,6 +23,8 @@ namespace PictoArcher.Tests.EditMode
             public void HitTarget(int damage, DamageKind kind) { }
             public void SetTint(Color color) { }
             public void ShowGlow(Color color, float amount) { }
+            public void ShowCountdown(CountdownView prefab, int seconds, float flashAlpha) { }
+            public void Vanish() { }
         }
 
         const float Step = 0.05f;

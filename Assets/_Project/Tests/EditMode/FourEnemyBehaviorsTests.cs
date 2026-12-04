@@ -24,6 +24,8 @@ namespace PictoArcher.Tests.EditMode
             public void HitTarget(int damage, DamageKind kind) { Mark(); TargetHits++; }
             public void SetTint(Color color) { }
             public void ShowGlow(Color color, float amount) { }
+            public void ShowCountdown(CountdownView prefab, int seconds, float flashAlpha) { }
+            public void Vanish() { }
             void Mark() { if (CirclesAtFirstAttack < 0) CirclesAtFirstAttack = Circles + Lines; }
         }
 

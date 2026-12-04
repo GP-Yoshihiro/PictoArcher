@@ -26,6 +26,8 @@ namespace PictoArcher.Game
         readonly List<Collider2D> _enteredScratch = new List<Collider2D>();
         readonly List<AttackTelegraphView> _lineViews = new List<AttackTelegraphView>();
         AttackTelegraphView _circleView;
+        CountdownView _countdownView;
+        bool _countdownUsed;
         int _linesUsed;
         bool _circleUsed;
         Color _tint = Color.white;
@@ -126,12 +128,15 @@ namespace PictoArcher.Game
             _lineViews.Clear();
             DestroyView(_circleView);
             _circleView = null;
+            if (_countdownView != null) UnityEngine.Object.Destroy(_countdownView.gameObject);
+            _countdownView = null;
         }
 
         void TickAlive(float deltaTime)
         {
             _linesUsed = 0;
             _circleUsed = false;
+            _countdownUsed = false;
             _glowUsed = false;
             TickStatus(deltaTime);
             if (!IsAlive) return;   // 炎や毒で倒れたときは、このあとの動きや見た目を更新しない
@@ -266,6 +271,25 @@ namespace PictoArcher.Game
             Die();
         }
 
+        public void ShowCountdown(CountdownView prefab, int seconds, float flashAlpha)
+        {
+            if (prefab == null) return;
+            if (_countdownView == null)
+            {
+                _countdownView = UnityEngine.Object.Instantiate(prefab);
+                _countdownView.Init();
+            }
+            _countdownView.Show(Position, seconds, flashAlpha);
+            _countdownUsed = true;
+        }
+
+        public void Vanish()
+        {
+            if (!IsAlive) return;
+            _health.ApplyDamage(_health.Max);
+            Die();
+        }
+
         public void Summon(EnemyDefinition enemy, Vector2 position, float seconds)
         {
             if (IsAlive) SummonRequested?.Invoke(this, enemy, position, seconds);
@@ -302,6 +326,7 @@ namespace PictoArcher.Game
         {
             for (int i = _linesUsed; i < _lineViews.Count; i++) _lineViews[i].Hide();
             if (!_circleUsed && _circleView != null) _circleView.Hide();
+            if (!_countdownUsed && _countdownView != null) _countdownView.Hide();
         }
 
         static void DestroyView(AttackTelegraphView view)

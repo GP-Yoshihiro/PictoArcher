@@ -13,5 +13,7 @@ namespace PictoArcher.Core
         Burn,
         /// <summary>毒の継続ダメージ。</summary>
         Poison,
+        /// <summary>時間制限型の時間切れ。無敵時間の最中でも当たる。</summary>
+        Timeout,
     }
 }
