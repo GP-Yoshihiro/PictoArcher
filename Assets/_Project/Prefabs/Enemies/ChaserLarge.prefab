@@ -127,6 +127,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 1389102984426264731}
   _body: {fileID: 5070622175924902460}
   _relay: {fileID: 6447554653137466943}
+  _look: {fileID: 11400000, guid: e582b29e37164fe78562d52cb77c0933, type: 2}
 --- !u!1 &7506706031036445544
 GameObject:
   m_ObjectHideFlags: 0
@@ -185,7 +186,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: c8ebe8dea66e4803bc5ce6574cd064c1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

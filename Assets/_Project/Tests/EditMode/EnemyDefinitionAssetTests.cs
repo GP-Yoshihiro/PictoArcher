@@ -54,5 +54,53 @@ namespace PictoArcher.Tests.EditMode
             Assert.Greater(byName["BossA"].MaxHp, byName["Splitter"].MaxHp);
             Assert.Greater(byName["FinalBoss"].MaxHp, byName["BossA"].MaxHp);
         }
+
+        const string FlashMaterialPath = "Assets/_Project/Art/Materials/SpriteHitFlash.mat";
+        const string LookPath = "Assets/_Project/Data/Visuals/EnemyLookSettings.asset";
+
+        static WaveDefinition LoadWave(int number)
+            => AssetDatabase.LoadAssetAtPath<WaveDefinition>($"Assets/_Project/Data/Waves/Wave{number:00}.asset");
+
+        [Test] public void EveryEnemyPrefab_UsesHitFlashMaterial_AndLookSettings()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(FlashMaterialPath);
+            Assert.IsNotNull(material, "白い光りのマテリアル");
+            Assert.AreEqual("PictoArcher/SpriteHitFlash", material.shader.name);
+            Assert.IsTrue(material.HasProperty("_FlashAmount") && material.HasProperty("_FlashColor"), "シェーダーに光りの値がある");
+            foreach (var definition in LoadAll())
+            {
+                var view = definition.Prefab.GetComponent<EnemyView>();
+                Assert.AreSame(material, view.Sprite.sharedMaterial, definition.name + " のプレハブのマテリアル");
+                Assert.IsNotNull(view.Look, definition.name + " のプレハブに EnemyLookSettings がない");
+            }
+        }
+
+        [Test] public void LookSettings_FlashIsShort_UpgradedIsLargerAndDarkerGrey()
+        {
+            var look = AssetDatabase.LoadAssetAtPath<EnemyLookSettings>(LookPath);
+            Assert.IsNotNull(look);
+            Assert.Greater(look.FlashSeconds, 0f);
+            Assert.LessOrEqual(look.FlashSeconds, 0.3f, "白い光りは一瞬");
+            Assert.Greater(look.UpgradedScale, 1f, "強化版は少し大きい");
+            var tint = look.UpgradedTint;
+            // 灰色を掛けて元の色のまま濃くする（§5 の5色にはしない）
+            Assert.AreEqual(tint.r, tint.g, 1e-4f, "強化版の色は灰色");
+            Assert.AreEqual(tint.r, tint.b, 1e-4f, "強化版の色は灰色");
+            Assert.Less(tint.r, 1f, "強化版の色は濃い");
+            Assert.Greater(tint.r, 0f);
+        }
+
+        [Test] public void UpgradedSpawns_AppearInNormalWaves31To49_Only()
+        {
+            for (int number = 1; number <= 50; number++)
+            {
+                var wave = LoadWave(number);
+                Assert.IsNotNull(wave, "Wave" + number);
+                int upgraded = wave.Spawns.Count(s => s.Upgraded);
+                bool bossWave = number % 5 == 0;
+                if (number >= 31 && !bossWave) Assert.Greater(upgraded, 0, "Wave" + number + " に強化版がある");
+                else Assert.AreEqual(0, upgraded, "Wave" + number + " に強化版はない");
+            }
+        }
     }
 }

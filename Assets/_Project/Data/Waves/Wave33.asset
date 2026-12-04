@@ -17,18 +17,22 @@ MonoBehaviour:
     _position: {x: -3, y: 7.5}
   - _enemy: {fileID: 11400000, guid: 2a2b127bc0f388b4385a4d2f56d4bfee, type: 2}
     _position: {x: 6, y: 4.5}
+    _upgraded: 1
   - _enemy: {fileID: 11400000, guid: d29a2102cc5f28e45a74ac8d82e9eb02, type: 2}
     _position: {x: 0, y: 4.5}
   - _enemy: {fileID: 11400000, guid: 1b551eb2fd7209d4e8c5d7d02730f6cb, type: 2}
     _position: {x: 0, y: 10.5}
+    _upgraded: 1
   - _enemy: {fileID: 11400000, guid: 52210a2338f5e164c85411ed7c502cda, type: 2}
     _position: {x: -3, y: 10.5}
   - _enemy: {fileID: 11400000, guid: 35420eb12f669154fadc576ef30d38d5, type: 2}
     _position: {x: 3, y: 10.5}
+    _upgraded: 1
   - _enemy: {fileID: 11400000, guid: d29a2102cc5f28e45a74ac8d82e9eb02, type: 2}
     _position: {x: 0, y: 7.5}
   - _enemy: {fileID: 11400000, guid: 2a2b127bc0f388b4385a4d2f56d4bfee, type: 2}
     _position: {x: 6, y: 10.5}
+    _upgraded: 1
   _telegraphSeconds: 0.8
   _obstacleLayout: {fileID: 11400000, guid: 4299bf7acd33544539189c9d850a9df8, type: 2}
   _tier: 3

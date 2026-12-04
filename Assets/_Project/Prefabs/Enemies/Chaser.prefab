@@ -58,7 +58,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: c8ebe8dea66e4803bc5ce6574cd064c1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -219,3 +219,4 @@ MonoBehaviour:
   _rigidbody: {fileID: 4216991755045604689}
   _body: {fileID: 6993552098603773075}
   _relay: {fileID: 2268449539877205101}
+  _look: {fileID: 11400000, guid: e582b29e37164fe78562d52cb77c0933, type: 2}
