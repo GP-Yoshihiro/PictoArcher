@@ -135,6 +135,7 @@ namespace PictoArcher.Game
             }
             _levelUp.Tick(deltaTime);
             _context.Clock.Paused = _levelUp.IsChoosing;
+            _cardSelect.Animate(_context.Clock.UnscaledDeltaTime);
             _hudSystem.Tick(deltaTime);
             _controlGuide.Tick(deltaTime);
             _damageNumbers.Tick(deltaTime);
