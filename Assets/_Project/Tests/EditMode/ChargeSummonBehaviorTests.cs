@@ -210,6 +210,34 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void BossAAsset_AddsTheAreaAttackFromWave20_AndShortensFromWave30()
+        {
+            var def = AssetDatabase.LoadAssetAtPath<ChargeSummonBehaviorDefinition>("Assets/_Project/Data/Enemies/BossABehavior.asset");
+            Assert.IsNotNull(def, "BossABehavior.asset が見つかりません");
+            Assert.AreEqual(1, def.AreaFromTier, "範囲攻撃はウェーブ20（2回目の登場）から");
+            Assert.AreEqual(2, def.FasterFromTier, "間隔を縮めるのはウェーブ30（3回目の登場）から");
+            Assert.Greater(def.AreaWindupSeconds, 0f, "範囲攻撃は必ず先に赤い円で予告する");
+            Assert.Greater(def.AreaRadius, 0f);
+            Assert.Greater(def.AreaDamage, 0);
+            Assert.Greater(def.IntervalShrinkPerTier, 0f);
+            Assert.IsNotNull(def.AreaPrefab, "爆発の絵のプレハブが空");
+            Assert.IsNotNull(def.AreaVisual, "爆発の絵の見た目の表が空");
+        }
+
+        [Test]
+        public void ZeroAreaWindup_ShowsAFullCircle_InsteadOfNaN()
+        {
+            var so = new SerializedObject(_definition);
+            so.FindProperty("_areaWindupSeconds").floatValue = 0f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var behavior = _definition.Create();
+            Run(behavior, 1f + 0.5f + 0.5f + 1f + 0.8f + 1f, Vector2.zero, new Vector2(0f, -6f), tier: 1);
+            behavior.Tick(0f, At(Vector2.zero, new Vector2(0f, -6f), 1), _port);
+            Assert.AreEqual(1, _port.Circles.Count);
+            Assert.AreEqual(1f, _port.Circles[0].progress, 1e-4f, "0 秒なら円は満ちたまま（NaN にしない）");
+        }
+
+        [Test]
         public void Definition_DefaultsBuildAValidPattern()
         {
             var def = ScriptableObject.CreateInstance<ChargeSummonBehaviorDefinition>();

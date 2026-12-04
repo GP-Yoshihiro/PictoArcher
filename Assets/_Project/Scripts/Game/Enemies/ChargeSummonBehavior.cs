@@ -49,7 +49,7 @@ namespace PictoArcher.Game
                 case Phase.Charge:
                     return _chargeDirection * _definition.ChargeSpeed;
                 case Phase.AreaWindup:
-                    attacks.ShowCircle(_areaCenter, _definition.AreaRadius, Mathf.Clamp01(_elapsed / _definition.AreaWindupSeconds));
+                    attacks.ShowCircle(_areaCenter, _definition.AreaRadius, Progress(_definition.AreaWindupSeconds));
                     return Vector2.zero;
                 default:
                     return Vector2.zero;
@@ -92,6 +92,9 @@ namespace PictoArcher.Game
                     break;
             }
         }
+
+        // 予告の進み（0 から 1）。予告の秒数が 0 なら、はじめから満ちている
+        float Progress(float windupSeconds) => windupSeconds > 0f ? Mathf.Clamp01(_elapsed / windupSeconds) : 1f;
 
         int AttackCount() => _tier >= _definition.AreaFromTier ? AreaAttack + 1 : SummonAttack + 1;
 
