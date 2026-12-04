@@ -135,7 +135,7 @@ docs/superpowers/          設計書（specs/）と計画（plans/）
 - 新しいファイルは上のどれかのフォルダに入れる。`Assets/_Project` や `Scripts/Game` の直下に直接置かない。合うフォルダがなければ人に聞く。空のフォルダには `.gitkeep` を入れて git に残す（中身ができたら消してよい）。
 - 名前空間はフォルダで分けない（`Scripts/Game/Main/` の中も `PictoArcher.Game`）。1ファイルに1つの型、ファイル名＝型名。
 - レイヤー：`Player`=6、`Enemy`=7、`PlayerShot`=8、`Wall`=9（障害物も `Wall`）。
-- `Prefabs/System/MainCamera.prefab` の位置は (0, 0, -10) から動かさない。カメラは動かない。
+- `Prefabs/System/MainCamera.prefab` の元の位置は (0, 0, -10)。カメラは追いかけない。画面の揺れ（`RootScene`）の間だけずらし、必ず (0, 0, -10) に戻す。
 - 数値（HP、攻撃力、速度、出現数）は ScriptableObject の調整値にする。コードに直接書かない。
 
 ## テストの書き方

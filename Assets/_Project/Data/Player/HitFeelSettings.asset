@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15d8c14b719a4e329641f4594de5865f, type: 3}
+  m_Name: HitFeelSettings
+  m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.HitFeelSettings
+  _hitStopSeconds: 0.016
+  _hitStopInterval: 0.12
+  _hitShakeAmplitude: 0.0625
+  _hitShakeSeconds: 0.06
+  _killStopSeconds: 0.04
+  _killStopInterval: 0.15
+  _killShakeAmplitude: 0.125
+  _killShakeSeconds: 0.12
+  _bossKillStopSeconds: 0.15
+  _bossKillShakeAmplitude: 0.375
+  _bossKillShakeSeconds: 0.4
+  _playerHitStopSeconds: 0.06
+  _playerHitShakeAmplitude: 0.25
+  _playerHitShakeSeconds: 0.2
+  _shakeStepSeconds: 0.033333335
