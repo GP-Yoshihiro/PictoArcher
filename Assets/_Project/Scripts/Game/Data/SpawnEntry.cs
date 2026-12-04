@@ -10,14 +10,17 @@ namespace PictoArcher.Game
     {
         [SerializeField, FormerlySerializedAs("enemy")] EnemyDefinition _enemy;
         [SerializeField, FormerlySerializedAs("position")] Vector2 _position;
+        [SerializeField, Tooltip("強化版（少し大きく、色が濃い。見た目だけ変わる）")] bool _upgraded;
 
-        public SpawnEntry(EnemyDefinition enemy, Vector2 position)
+        public SpawnEntry(EnemyDefinition enemy, Vector2 position, bool upgraded = false)
         {
             _enemy = enemy;
             _position = position;
+            _upgraded = upgraded;
         }
 
         public EnemyDefinition Enemy => _enemy;
         public Vector2 Position => _position;
+        public bool Upgraded => _upgraded;
     }
 }

@@ -35,6 +35,8 @@ namespace PictoArcher.Game
         float _glowAmount;
         bool _glowUsed;
         Color _shownColor = Color.white;
+        readonly HitFlash _flash;
+        readonly Color _upgradedTint = Color.white;
         readonly SplitTracker _splitTracker;
         readonly float _moveSpeed;
         readonly IChaseRoute _route;
@@ -47,7 +49,8 @@ namespace PictoArcher.Game
         float _pullRemaining;
 
         public EnemyUnit(EnemyDefinition definition, EnemyView view, ITarget player, IHittable playerBody,
-            AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null, EnemyHazardSystem hazards = null)
+            AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null, EnemyHazardSystem hazards = null,
+            bool upgraded = false)
         {
             if (definition.Behavior == null) throw new ArgumentException(definition.name + " に動きと攻撃（Behavior）が入っていません。", nameof(definition));
             if (definition.MoveSpeed < 0f) throw new ArgumentOutOfRangeException(nameof(definition), definition.name + " の速度が負です。");
@@ -58,13 +61,23 @@ namespace PictoArcher.Game
             _telegraphPrefab = telegraphPrefab;
             _projectiles = projectiles;
             _route = route;
-            _bodyRadius = BodyRadiusOf(view.Body);
+            var look = view.Look;
+            _flash = new HitFlash(look != null ? look.FlashSeconds : 0f);
+            IsUpgraded = upgraded;
+            if (upgraded && look != null)
+            {
+                // 強化版：少し大きく、色を濃く（5色にはしない。灰色を掛けて元の色のまま暗くする）
+                _upgradedTint = look.UpgradedTint;
+                view.SetScale(look.UpgradedScale);
+            }
+            _bodyRadius = BodyRadiusOf(view.Body);   // 強化版の大きさを入れたあとに測る
             Tier = tier;
             _health = new Health(TierScaling.Scale(definition.MaxHp, definition.HpGrowthPerTier, tier));
             _moveSpeed = TierScaling.Scale(definition.MoveSpeed, definition.SpeedGrowthPerTier, tier);
             _splitTracker = definition.Split == null ? null : new SplitTracker(definition.Split.HpThresholds);
             _behavior = definition.Behavior.Create();
             _animator = new CharacterSpriteAnimator(view.Sprite, definition.Visual);
+            UpdateColor();
         }
 
         public event Action<DamageReport> Damaged;
@@ -79,6 +92,8 @@ namespace PictoArcher.Game
 
         /// <summary>何回目の登場か（0 が最初）。HP・速さ・分裂の数がこれで増える。</summary>
         public int Tier { get; }
+        /// <summary>強化版か（ウェーブのデータで1体ずつ決める。見た目だけ変わる）。</summary>
+        public bool IsUpgraded { get; }
         public EnemyDefinition Definition => _definition;
         public EnemyView View => _view;
         public Collider2D Body => _view.Body;
@@ -95,6 +110,8 @@ namespace PictoArcher.Game
             int dealt = _health.ApplyDamage(damage.Amount);
             if (dealt <= 0) return;   // 死んだあとの当たり、0 ダメージは何も起こさない
             bool killed = _health.IsDead;
+            // 炎・毒の続くダメージでは光らせない（炎・毒の色が見えなくなるため）
+            if (damage.Kind != DamageKind.Burn && damage.Kind != DamageKind.Poison) _flash.Trigger();
             Damaged?.Invoke(new DamageReport(this, Position, dealt, damage.Kind, killed));
             if (killed) Die();
             else RequestSplit();
@@ -118,6 +135,9 @@ namespace PictoArcher.Game
         public void Tick(float deltaTime)
         {
             if (IsAlive) TickAlive(deltaTime);
+            // 倒した一撃でも光るように、死んだあとも進める
+            _flash.Tick(deltaTime);
+            _view.SetFlash(_flash.Amount);
             _animator.Tick(deltaTime);
         }
 
@@ -194,6 +214,7 @@ namespace PictoArcher.Game
         {
             var color = _glowUsed ? Color.Lerp(_tint, _glowColor, _glowAmount) : _tint;
             color *= StatusTint.Of(_status);
+            color *= _upgradedTint;
             if (color == _shownColor) return;
             _shownColor = color;
             _view.Sprite.color = color;

@@ -13,14 +13,22 @@ namespace PictoArcher.Game
         [SerializeField] Rigidbody2D _rigidbody;
         [SerializeField] Collider2D _body;
         [SerializeField] CollisionRelay2D _relay;
+        [SerializeField, Tooltip("被弾の白い光りと強化版の見た目の調整値")] EnemyLookSettings _look;
+
+        static readonly int FlashAmountId = Shader.PropertyToID("_FlashAmount");
+        static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
 
         Transform _transform;
+        MaterialPropertyBlock _block;
+        float _shownFlash;
 
         public SpriteRenderer Sprite => _sprite;
         /// <summary>弾が当たる Collider2D。EnemyRegistry に登録する。</summary>
         public Collider2D Body => _body;
         public CollisionRelay2D Relay => _relay;
         public Vector2 Position => _transform.position;
+        /// <summary>見た目の調整値。つないでいないときは null（光らず、強化版も同じ見た目）。</summary>
+        public EnemyLookSettings Look => _look;
 
         public void Init(Vector2 position)
         {
@@ -28,6 +36,26 @@ namespace PictoArcher.Game
             gameObject.layer = Layers.Enemy;
             _transform.position = position;
         }
+
+        /// <summary>
+        /// 白い光りの強さ（0〜1）をシェーダー（SpriteHitFlash）に入れる。変わったときだけ入れる。
+        /// マテリアルは共有のまま、MaterialPropertyBlock で敵ごとに値を持つ。
+        /// </summary>
+        public void SetFlash(float amount)
+        {
+            if (amount == _shownFlash) return;
+            _shownFlash = amount;
+            if (_block == null)
+            {
+                _block = new MaterialPropertyBlock();
+                _block.SetColor(FlashColorId, _look != null ? _look.FlashColor : Color.white);
+            }
+            _block.SetFloat(FlashAmountId, amount);
+            _sprite.SetPropertyBlock(_block);
+        }
+
+        /// <summary>根の大きさの倍率（強化版）。当たり判定も一緒に大きくなる。</summary>
+        public void SetScale(float scale) => _transform.localScale = new Vector3(scale, scale, 1f);
 
         public void SetVelocity(Vector2 velocity) => _rigidbody.linearVelocity = velocity;
 
