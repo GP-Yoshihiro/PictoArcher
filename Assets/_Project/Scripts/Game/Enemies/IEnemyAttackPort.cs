@@ -1,3 +1,4 @@
+using PictoArcher.Core;
 using UnityEngine;
 
 namespace PictoArcher.Game
@@ -16,6 +17,12 @@ namespace PictoArcher.Game
 
         /// <summary>自爆する。自分の足元から radius 以内にプレイヤーがいれば damage を与え、自分は倒れる。</summary>
         void SelfDestruct(float radius, int damage);
+
+        /// <summary>地面の範囲攻撃（着弾の爆発、燃える床）を出す。出した敵が死んでも残る。</summary>
+        void PlaceHazard(in HazardRequest request);
+
+        /// <summary>プレイヤーに damage を与える（ハンマーが当たったときなど）。プレイヤーが倒れていれば何も起こらない。</summary>
+        void HitTarget(int damage, DamageKind kind);
 
         /// <summary>position に予兆を出し、seconds 秒あとにそこへ enemy を出す（ボスの雑魚呼び）。呼んだ敵が先に死んだら出さない。</summary>
         void Summon(EnemyDefinition enemy, Vector2 position, float seconds);

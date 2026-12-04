@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f51b64e7a8b04e73aeb66107d8285d4, type: 3}
+  m_Name: LobberBehavior
+  m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.LobberBehaviorDefinition
+  _shell: {fileID: 11400000, guid: 587df00e4bf22e845b3962cb096f37ff, type: 2}
+  _attackRange: 8
+  _maxLobRange: 10
+  _interval: 2.5
+  _windupSeconds: 0.8
+  _minFlightSeconds: 0.5
+  _blastRadius: 2
+  _blastDamage: 15
+  _blastSeconds: 0.25
+  _blastPrefab: {fileID: 3339747287856388269, guid: 87de5378ca680453ba51ffbd6217f9e8, type: 3}
+  _blastVisual: {fileID: 11400000, guid: b93ca749b9e9c4009b4d7cb42863c792, type: 2}
+  _blastColor: {r: 1, g: 0.6, b: 0.15, a: 0.85}
