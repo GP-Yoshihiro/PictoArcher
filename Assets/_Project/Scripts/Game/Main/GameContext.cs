@@ -24,6 +24,9 @@ namespace PictoArcher.Game
 
         public GameClock Clock { get; }
 
+        /// <summary>画面の揺れ（全体で1つ）。戦いの System が頼み、RootScene がスケールなしの時間で進めてカメラに入れる。</summary>
+        public ScreenShake Shake { get; } = new ScreenShake();
+
         /// <summary>最高記録。Home が表示し、FinishRun で更新する。</summary>
         public BestRecord Records { get; }
 

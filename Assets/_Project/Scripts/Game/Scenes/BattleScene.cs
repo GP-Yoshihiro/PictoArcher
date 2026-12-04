@@ -40,6 +40,7 @@ namespace PictoArcher.Game
         [SerializeField] UiIconVisual _icons;
         [SerializeField] ControlGuideView _controlGuideView;
         [SerializeField] DamageNumberSettings _damageNumberSettings;
+        [SerializeField, Tooltip("ヒットストップと画面の揺れの調整値")] HitFeelSettings _hitFeelSettings;
         [SerializeField, Tooltip("デバッグ用の始め方。空か無効なら使わない")] DebugRunSettings _debugSettings;
 
         // チュートリアルは、ふつうにこのウェーブから始めるときだけ流す
@@ -67,6 +68,7 @@ namespace PictoArcher.Game
         HudSystem _hudSystem;
         ControlGuideSystem _controlGuide;
         DamageNumberSystem _damageNumbers;
+        HitFeelSystem _hitFeel;
         bool _leaving;
 
         public override void Init(GameContext context)
@@ -108,6 +110,7 @@ namespace PictoArcher.Game
             _hudSystem = new HudSystem(_hud, _hudStatus, _headHpPrefab, _player, _player, _runSystem, _enemySystem, _levelUp, _skills, _icons, _context.Weapon);
             _controlGuide = new ControlGuideSystem(_controlGuideView, _icons, _player, playTutorial);
             _damageNumbers = new DamageNumberSystem(_enemySystem, _damageNumberSettings);
+            _hitFeel = new HitFeelSystem(_enemySystem, _player, _context.Clock, _context.Shake, _hitFeelSettings);
             _runSystem.RestStarted += HandleRestStarted;
             // ウェーブ0（チュートリアル）はウェーブ1の並びで戦う
             _obstacles.ShowImmediately(_run.WaveFor(System.Math.Max(startWave, FirstWave)).ObstacleLayout);
@@ -122,7 +125,8 @@ namespace PictoArcher.Game
             bool choosing = _levelUp.IsChoosing;
             // ボタンの記録はいつも取り出して捨てるので、|（両方を必ず読む）でつなぐ
             bool pausePressed = _pauseButton.ConsumeClicked() | _pauseKey.WasPressed();
-            if (pausePressed && !choosing && !_leaving) _context.OpenOverlay(OverlayId.Pause);
+            // Pause の間に揺れたまま止まって見えないよう、開くときは揺れを止める
+            if (pausePressed && !choosing && !_leaving && _context.OpenOverlay(OverlayId.Pause)) _hitFeel.ClearShake();
             // 作った順に1行ずつ呼ぶ。順番がそのまま実行順になる。
             if (!choosing)
             {
@@ -146,6 +150,9 @@ namespace PictoArcher.Game
             _hudSystem.Tick(deltaTime);
             _controlGuide.Tick(deltaTime);
             _damageNumbers.Tick(deltaTime);
+            _hitFeel.Tick(deltaTime);
+            // カードを選んでいる間は揺らさない
+            if (_levelUp.IsChoosing) _hitFeel.ClearShake();
             if (_runSystem.IsOver && !_leaving) _leaving = _context.FinishRun(NewResult());
         }
 
@@ -191,6 +198,7 @@ namespace PictoArcher.Game
         public override void Dispose()
         {
             // 作った順の逆に片付ける。
+            _hitFeel.Dispose();
             _damageNumbers.Dispose();
             _hudSystem.Dispose();
             _runSystem.RestStarted -= HandleRestStarted;

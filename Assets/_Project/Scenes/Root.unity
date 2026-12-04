@@ -228,6 +228,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7bedff185e9e14b7c9b2c49145305aad, type: 3}
+--- !u!4 &7585334596824609266 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7585334597193738947, guid: 7bedff185e9e14b7c9b2c49145305aad, type: 3}
+  m_PrefabInstance: {fileID: 436247345}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &493533120
 GameObject:
   m_ObjectHideFlags: 0
@@ -337,6 +342,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.RootScene
   _firstScene: 0
+  _camera: {fileID: 7585334596824609266}
 --- !u!4 &1760638691
 Transform:
   m_ObjectHideFlags: 0

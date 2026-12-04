@@ -9,7 +9,7 @@ namespace PictoArcher.Game
     /// プレイヤーの体（移動、選んだ武器での自動射撃、被弾と無敵時間の点滅、アニメ）。シーンが Init で作り、Tick で1行呼び、Dispose で片付ける。
     /// 敵からは ITarget（追う先）と IHittable（当たり）、HUD からは IPlayerStatus として見える。
     /// </summary>
-    public sealed class PlayerSystem : ITickable, IDisposable, ITarget, IHittable, IPlayerStatus
+    public sealed class PlayerSystem : ITickable, IDisposable, ITarget, IHittable, IPlayerStatus, IPlayerEvents
     {
         readonly PlayerView _view;
         readonly PlayerStats _stats;

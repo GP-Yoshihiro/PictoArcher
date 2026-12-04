@@ -102,6 +102,8 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Result", typeof(ResultScene), "_icons")]
         [TestCase("Result", typeof(ResultScene), "_retryIcon")]
         [TestCase("Result", typeof(ResultScene), "_homeIcon")]
+        [TestCase("Root", typeof(RootScene), "_camera")]
+        [TestCase("Battle", typeof(BattleScene), "_hitFeelSettings")]
         public void SceneField_IsWired(string sceneName, Type sceneType, string field) => WithScene(sceneName, scene =>
         {
             var owner = scene.GetRootGameObjects()
