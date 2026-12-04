@@ -18,6 +18,8 @@ namespace PictoArcher.Game
 
         SpriteClip _clip;
         bool _facingLeft;
+        Vector2 _motionOffset;
+        float _motionAngle;
 
         public CharacterSpriteAnimator(SpriteRenderer renderer, CharacterVisual visual)
         {
@@ -48,7 +50,29 @@ namespace PictoArcher.Game
             _facingLeft = facingLeft;
             _renderer.flipX = facingLeft;
             ApplyFootOffset();
+            ApplyRotation();
         }
+
+        /// <summary>
+        /// プログラムで出す動き（揺れ・回転）を絵に入れる。offset は足元のずれに足し、angle（度）は絵の中心で回す。
+        /// 左を向いているときは逆回りにして、絵から見た回る向きを揃える。
+        /// 絵だけが動き、根（当たり判定）は動かない。変わったときだけ入れる。
+        /// </summary>
+        public void SetMotion(Vector2 offset, float angle)
+        {
+            if (offset != _motionOffset)
+            {
+                _motionOffset = offset;
+                ApplyFootOffset();
+            }
+            if (angle != _motionAngle)
+            {
+                _motionAngle = angle;
+                ApplyRotation();
+            }
+        }
+
+        void ApplyRotation() => _transform.localRotation = Quaternion.Euler(0f, 0f, _facingLeft ? -_motionAngle : _motionAngle);
 
         public void Tick(float deltaTime)
         {
@@ -72,11 +96,11 @@ namespace PictoArcher.Game
             if (_renderer.sprite != sprite) _renderer.sprite = sprite;
         }
 
-        // 根を足元にするため、絵の中心を「足元から見た絵の中心」に置く。左向きでは横のずれも反転する
+        // 根を足元にするため、絵の中心を「足元から見た絵の中心」に置く。左向きでは横のずれも反転する。プログラムの揺れはそのあとに足す
         void ApplyFootOffset()
         {
             var offset = _visual.FootOffset * _visual.Scale;
-            _transform.localPosition = new Vector3(_facingLeft ? offset.x : -offset.x, -offset.y, 0f);
+            _transform.localPosition = new Vector3((_facingLeft ? offset.x : -offset.x) + _motionOffset.x, -offset.y + _motionOffset.y, 0f);
         }
     }
 }

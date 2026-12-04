@@ -90,6 +90,32 @@ namespace PictoArcher.Tests.EditMode
             Assert.Greater(tint.r, 0f);
         }
 
+        [Test] public void StrikerBobs_HammererSpinsWhileStriking_BomberBlinksWhileTelegraphing()
+        {
+            var byName = LoadAll().ToDictionary(d => d.name);
+            var striker = byName["Striker"].Motion;
+            Assert.IsNotNull(striker, "Striker（浮く送電ロボ）に動きがある");
+            Assert.Greater(striker.BobHeight, 0f);
+            Assert.Greater(striker.BobFrequency, 0f);
+            Assert.AreEqual(PictoArcher.Core.MotionTrigger.Always, striker.BobTrigger);
+
+            var hammerer = byName["Hammerer"].Motion;
+            Assert.IsNotNull(hammerer, "Hammerer（ハンマーを振る作業ロボ）に動きがある");
+            Assert.AreNotEqual(0f, hammerer.SpinDegreesPerSecond);
+            Assert.AreEqual(PictoArcher.Core.MotionTrigger.WhileStriking, hammerer.SpinTrigger);
+
+            var bomber = byName["Bomber"].Motion;
+            Assert.IsNotNull(bomber, "Bomber（自爆型）に動きがある");
+            Assert.Greater(bomber.BlinkStartFrequency, 0f);
+            Assert.Greater(bomber.BlinkEndFrequency, bomber.BlinkStartFrequency, "爆発が近いほど速く点滅する");
+            Assert.Greater(bomber.BlinkStrength, 0f);
+            Assert.LessOrEqual(bomber.BlinkStrength, 1f);
+            Assert.AreEqual(PictoArcher.Core.MotionTrigger.WhileTelegraphing, bomber.BlinkTrigger);
+
+            foreach (var definition in LoadAll())
+                if (definition.Motion != null) Assert.DoesNotThrow(() => { var _ = definition.Motion.Settings; }, definition.name + " の動きの値");
+        }
+
         [Test] public void UpgradedSpawns_AppearInNormalWaves31To49_Only()
         {
             for (int number = 1; number <= 50; number++)

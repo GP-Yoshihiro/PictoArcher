@@ -47,6 +47,9 @@ namespace PictoArcher.Game
         Vector2 _pullCenter;
         float _pullSpeed;
         float _pullRemaining;
+        readonly ProceduralMotion _motion;   // プログラムで出す動き。定義にないときは null
+        float _telegraphProgress = NoTelegraph;   // この Tick に出した予兆の進みの最大。出していなければ負
+        const float NoTelegraph = -1f;
 
         public EnemyUnit(EnemyDefinition definition, EnemyView view, ITarget player, IHittable playerBody,
             AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null, EnemyHazardSystem hazards = null,
@@ -77,8 +80,16 @@ namespace PictoArcher.Game
             _splitTracker = definition.Split == null ? null : new SplitTracker(definition.Split.HpThresholds);
             _behavior = definition.Behavior.Create();
             _animator = new CharacterSpriteAnimator(view.Sprite, definition.Visual);
+            if (definition.Motion != null)
+            {
+                _motion = new ProceduralMotion(definition.Motion.Settings, StartPhaseOf(view.Position));
+                _animator.SetMotion(_motion.Offset, _motion.Angle);
+            }
             UpdateColor();
         }
+
+        // 出た位置から揺れの始めの位相を決める（たくさん出ても揃って揺れないように）
+        static float StartPhaseOf(Vector2 position) => Mathf.Repeat(position.x * 0.37f + position.y * 0.61f, 1f);
 
         public event Action<DamageReport> Damaged;
         /// <summary>死んだとき1回だけ。EnemySystem が自分を渡して受け取り、Registry から外す。</summary>
@@ -137,7 +148,8 @@ namespace PictoArcher.Game
             if (IsAlive) TickAlive(deltaTime);
             // 倒した一撃でも光るように、死んだあとも進める
             _flash.Tick(deltaTime);
-            _view.SetFlash(_flash.Amount);
+            // 点滅は被弾の白い光りと同じ仕組み。強いほうを出す
+            _view.SetFlash(_motion != null ? Mathf.Max(_flash.Amount, _motion.BlinkAmount) : _flash.Amount);
             _animator.Tick(deltaTime);
         }
 
@@ -157,6 +169,7 @@ namespace PictoArcher.Game
             _linesUsed = 0;
             _circleUsed = false;
             _countdownUsed = false;
+            _telegraphProgress = NoTelegraph;
             _glowUsed = false;
             TickStatus(deltaTime);
             if (!IsAlive) return;   // 炎や毒で倒れたときは、このあとの動きや見た目を更新しない
@@ -176,6 +189,7 @@ namespace PictoArcher.Game
 
             _view.SetVelocity(velocity);
             UpdateAppearance(velocity);
+            TickMotion(deltaTime);
             DiscardEntered();
             HitPlayerOnContact();
         }
@@ -207,6 +221,14 @@ namespace PictoArcher.Game
             bool telegraphing = _linesUsed > 0 || _circleUsed;
             var pose = telegraphing ? CharacterPose.Attack : velocity != Vector2.zero ? CharacterPose.Move : CharacterPose.Idle;
             if (_animator.Pose != pose) _animator.Play(pose);
+        }
+
+        // プログラムで出す動き（揺れ・回転・点滅）。予兆の進みで、回る・点滅するかが決まる
+        void TickMotion(float deltaTime)
+        {
+            if (_motion == null) return;
+            _motion.Tick(deltaTime, _telegraphProgress);
+            _animator.SetMotion(_motion.Offset, _motion.Angle);
         }
 
         // 体の色と光り。変わったときだけ SpriteRenderer に入れる
@@ -259,6 +281,12 @@ namespace PictoArcher.Game
             _status.Clear();
             _glowUsed = false;   // 光っている途中で倒れても、やられの絵は体の色で出す
             UpdateColor();
+            if (_motion != null)
+            {
+                // やられの絵はまっすぐ、元の位置で出す（被弾の白い光りは残る）
+                _motion.Reset();
+                _animator.SetMotion(Vector2.zero, 0f);
+            }
             _animator.Play(CharacterPose.Death);
             Died?.Invoke(this, new EnemyDeath(_definition, Position, _definition.XpReward, _definition.CoinReward));
         }
@@ -270,6 +298,7 @@ namespace PictoArcher.Game
             while (_lineViews.Count <= slot) _lineViews.Add(NewTelegraph());
             _lineViews[slot].ShowLine(origin, direction, length, width, progress);
             if (slot + 1 > _linesUsed) _linesUsed = slot + 1;
+            if (progress > _telegraphProgress) _telegraphProgress = progress;
         }
 
         public void ShowCircle(Vector2 center, float radius, float progress)
@@ -277,6 +306,7 @@ namespace PictoArcher.Game
             if (_circleView == null) _circleView = NewTelegraph();
             _circleView.ShowCircle(center, radius, progress);
             _circleUsed = true;
+            if (progress > _telegraphProgress) _telegraphProgress = progress;
         }
 
         public void Shoot(EnemyProjectileDefinition projectile, Vector2 direction) => _projectiles.Fire(projectile, Position, direction);
