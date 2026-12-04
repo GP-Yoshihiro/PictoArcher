@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PictoArcher.Game
 {
-    /// <summary>画面の上の帯（ウェーブの n/50 と、ボスが出ている間のボスの HP バー）。値が変わったときだけ作り直す。</summary>
+    /// <summary>画面の上の帯（ウェーブの n/50 と、ボスが出ている間のボスの HP バー）。値が変わったときだけ作り直す。ウェーブ0（チュートリアル）の間は n/50 を出さない。</summary>
     public sealed class HudView : MonoBehaviour
     {
         [SerializeField] TMP_Text _wave;
@@ -30,7 +30,8 @@ namespace PictoArcher.Game
             if (current == _shownWave && total == _shownTotal) return;
             _shownWave = current;
             _shownTotal = total;
-            _wave.SetText("{0}/{1}", current, total);
+            if (current < 1) _wave.text = string.Empty;
+            else _wave.SetText("{0}/{1}", current, total);
         }
 
         public void SetBoss(bool show, int hp, int maxHp)

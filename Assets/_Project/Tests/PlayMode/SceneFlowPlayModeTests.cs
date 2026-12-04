@@ -422,6 +422,7 @@ namespace PictoArcher.Tests.PlayMode
         [UnityTest]
         public IEnumerator Battle_PlayerDies_ShowsDefeatViewWithReachedWave()
         {
+            SaveFileIsolation.ClearWithTutorialDone();   // 2回目以降のプレイ（ウェーブ1から）
             yield return LoadRoot();
             yield return StartWith("_gunButton");
             yield return WaitForActiveScene("Battle");

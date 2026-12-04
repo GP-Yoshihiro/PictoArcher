@@ -7,6 +7,7 @@ namespace PictoArcher.Game
     /// Init で System を作る → Tick で作った順に1行ずつ呼ぶ → Dispose で逆の順に片付ける。
     /// ウェーブを順に戦い、死ぬか 50 ウェーブを全部クリアしたら結果の画面へ移る。⏸（または Esc）で Pause を重ねる。
     /// レベルが上がったらカード選びの間だけ時間を止め、戦いの System を回さない。
+    /// 初めて遊ぶとき（チュートリアルが済んでいない）はウェーブ0（チュートリアル）から始め、操作案内を出す。
     /// </summary>
     public sealed class BattleScene : SceneBase
     {
@@ -38,6 +39,9 @@ namespace PictoArcher.Game
         [SerializeField] DamageNumberSettings _damageNumberSettings;
         [SerializeField, Tooltip("デバッグ用の始め方。空か無効なら使わない")] DebugRunSettings _debugSettings;
 
+        // チュートリアルは、ふつうにこのウェーブから始めるときだけ流す
+        const int FirstWave = 1;
+
         GameContext _context;
         PauseKeyInput _pauseKey;
         EnemyRegistry _enemies;
@@ -54,6 +58,7 @@ namespace PictoArcher.Game
         ElementEffectSystem _elements;
         DeathEffectSystem _deathEffects;
         OrbiterSystem _orbiter;
+        TutorialSystem _tutorial;
         RunSystem _runSystem;
         HudSystem _hudSystem;
         ControlGuideSystem _controlGuide;
@@ -86,12 +91,21 @@ namespace PictoArcher.Game
             // デバッグ設定は有効で、開発ビルドかエディタのときだけ（本番では無視）
             var debug = _debugSettings != null && _debugSettings.IsActive ? _debugSettings : null;
             int startWave = debug != null ? debug.StartWave : _run.StartWave;
-            _runSystem = new RunSystem(_run, _waves, _player, startWave);
+            // チュートリアルは、初めて遊ぶときで、ふつうにウェーブ1から始めるときだけ（デバッグの始め方では飛ばす）
+            bool playTutorial = debug == null && !_context.TutorialDone && _run.Tutorial != null && _run.StartWave == FirstWave;
+            _tutorial = playTutorial ? new TutorialSystem(_run.Tutorial, _enemySystem, _levelUp) : null;
+            if (_tutorial != null)
+            {
+                _tutorial.Cleared += HandleWaveCleared;
+                _tutorial.Cleared += HandleTutorialCleared;
+            }
+            _runSystem = new RunSystem(_run, _waves, _player, startWave, _tutorial);
             _hudSystem = new HudSystem(_hud, _hudStatus, _headHpPrefab, _player, _player, _runSystem, _enemySystem, _levelUp, _skills, _icons, _context.Weapon);
-            _controlGuide = new ControlGuideSystem(_controlGuideView, _icons, _player);
+            _controlGuide = new ControlGuideSystem(_controlGuideView, _icons, _player, playTutorial);
             _damageNumbers = new DamageNumberSystem(_enemySystem, _damageNumberSettings);
             _runSystem.RestStarted += HandleRestStarted;
-            _obstacles.ShowImmediately(_run.WaveFor(startWave).ObstacleLayout);
+            // ウェーブ0（チュートリアル）はウェーブ1の並びで戦う
+            _obstacles.ShowImmediately(_run.WaveFor(System.Math.Max(startWave, FirstWave)).ObstacleLayout);
             if (debug != null) GrantDebugSkills(debug);
             _runSystem.Begin();
         }
@@ -111,6 +125,7 @@ namespace PictoArcher.Game
                 _enemyPath.Tick(deltaTime);
                 _enemySystem.Tick(deltaTime);
                 _waves.Tick(deltaTime);
+                _tutorial?.Tick(deltaTime);
                 _pickups.Tick(deltaTime);
                 _shots.Tick(deltaTime);
                 _orbiter.Tick(deltaTime);
@@ -143,6 +158,13 @@ namespace PictoArcher.Game
         // ウェーブを全滅させたら、落ちている経験値とコインを全部吸い寄せる。
         void HandleWaveCleared() => _pickups.AttractAll();
 
+        // チュートリアルを最後まで終えたら「済み」を保存する（途中で死んだら済みにしない。死んだあとに燃えて倒れた敵も数えない）。
+        void HandleTutorialCleared()
+        {
+            if (_player.IsDead) return;
+            _context.CompleteTutorial();
+        }
+
         void HandleCollected(PickupKind kind, int amount) => _levelUp.Collect(kind, amount);
 
         // 休みに入ったら、次のウェーブの障害物の並びへ切り替える（空なら今のまま）。
@@ -161,6 +183,12 @@ namespace PictoArcher.Game
             _hudSystem.Dispose();
             _runSystem.RestStarted -= HandleRestStarted;
             _runSystem.Dispose();
+            if (_tutorial != null)
+            {
+                _tutorial.Cleared -= HandleTutorialCleared;
+                _tutorial.Cleared -= HandleWaveCleared;
+                _tutorial.Dispose();
+            }
             _pickups.Collected -= HandleCollected;
             _orbiter.Dispose();
             _deathEffects.Dispose();

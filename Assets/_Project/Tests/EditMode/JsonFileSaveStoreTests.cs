@@ -87,5 +87,25 @@ namespace PictoArcher.Tests.EditMode
 
         [Test] public void Ctor_EmptyPath_Throws()
             => Assert.Throws<System.ArgumentException>(() => new JsonFileSaveStore(""));
+
+        [Test] public void TutorialDone_RoundTrips()
+        {
+            new JsonFileSaveStore(_path).Save(new SaveData(0, false, 0f, 0, "Gun", true));
+            Assert.IsTrue(new JsonFileSaveStore(_path).Load().TutorialDone);
+        }
+
+        [Test] public void Load_Version1_WithProgress_CountsTheTutorialAsDone()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(_path, "{\"_version\":1,\"_bestWave\":4,\"_hasCleared\":false,\"_bestClearSeconds\":0,\"_coins\":0,\"_weapon\":\"Gun\"}");
+            Assert.IsTrue(new JsonFileSaveStore(_path).Load().TutorialDone);
+        }
+
+        [Test] public void Load_Version1_WithoutProgress_StillShowsTheTutorial()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(_path, "{\"_version\":1,\"_bestWave\":0,\"_hasCleared\":false,\"_bestClearSeconds\":0,\"_coins\":5,\"_weapon\":\"Gun\"}");
+            Assert.IsFalse(new JsonFileSaveStore(_path).Load().TutorialDone);
+        }
     }
 }

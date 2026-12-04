@@ -100,6 +100,25 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GrantLevelUp_FillsToTheNextLevel_AndOpensTheCards()
+        {
+            _system.Collect(PickupKind.Experience, 1);
+            _system.GrantLevelUp();
+            Assert.IsTrue(_system.HasPendingCard, "開く前から、これから出るカードがあるとわかる");
+            Assert.IsFalse(_system.IsChoosing, "カードは次の Tick で出る");
+            Assert.AreEqual(2, _system.Level);
+            Assert.AreEqual(0, _system.Experience, "次のレベルまでちょうど足す（余りを作らない）");
+            _system.Tick(0f);
+            yield return null;
+            Assert.IsTrue(_system.IsChoosing);
+            Assert.IsTrue(Panel.activeSelf);
+            Card(0).onClick.Invoke();
+            _system.Tick(0f);
+            Assert.IsFalse(_system.HasPendingCard);
+            Assert.AreEqual(1, _taken.Count);
+        }
+
+        [UnityTest]
         public IEnumerator DeadPlayer_DoesNotOpen()
         {
             _player.IsDead = true;

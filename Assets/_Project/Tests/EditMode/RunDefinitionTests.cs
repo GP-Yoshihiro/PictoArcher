@@ -37,6 +37,14 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void Tutorial_IsLinked_ChaserThenShooter()
+        {
+            Assert.IsNotNull(_run.Tutorial, "RunDefinition に Tutorial.asset をつなぐ");
+            Assert.AreEqual("Chaser", _run.Tutorial.FirstEnemy.name, "1体目は近づいてくる敵（動かし方と自動の射撃を覚える）");
+            Assert.AreEqual("Shooter", _run.Tutorial.SecondEnemy.name, "2体目は弾を撃つ敵（赤い予兆線を覚える）");
+        }
+
+        [Test]
         public void WaveDefinition_DefaultsToTier0()
         {
             var wave = ScriptableObject.CreateInstance<WaveDefinition>();
