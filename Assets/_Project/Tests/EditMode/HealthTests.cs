@@ -40,5 +40,26 @@ namespace PictoArcher.Tests.EditMode
             h.ApplyDamage(30);
             Assert.AreEqual(0, h.Heal(10));
         }
+
+        [Test] public void IncreaseMax_RaisesBothMaxAndCurrent()
+        {
+            var h = new Health(30);
+            h.ApplyDamage(10);
+            h.IncreaseMax(20);
+            Assert.AreEqual(50, h.Max);
+            Assert.AreEqual(40, h.Current);
+        }
+
+        [Test] public void IncreaseMax_IgnoresNonPositive_AndDoesNotReviveTheDead()
+        {
+            var h = new Health(30);
+            h.IncreaseMax(0);
+            h.IncreaseMax(-5);
+            Assert.AreEqual(30, h.Max);
+            h.ApplyDamage(30);
+            h.IncreaseMax(10);
+            Assert.AreEqual(40, h.Max);
+            Assert.AreEqual(0, h.Current);
+        }
     }
 }

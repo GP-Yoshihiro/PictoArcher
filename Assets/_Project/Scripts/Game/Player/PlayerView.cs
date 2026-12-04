@@ -26,5 +26,7 @@ namespace PictoArcher.Game
         public void SetVelocity(Vector2 velocity) => _rigidbody.linearVelocity = velocity;
 
         public void SetVisible(bool visible) => _sprite.enabled = visible;
+
+        public void SetTint(Color color) => _sprite.color = color;
     }
 }

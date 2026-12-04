@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: 2
   _fireInterval: 1.1
   _damage: 16
-  _excludedSkills: 
+  _excludedSkills: 0a0000000b0000000c000000
   _projectileSpeed: 9
   _projectileLifetime: 3
   _projectileVisual: {fileID: 11400000, guid: a2c2aae6a7c1941dcbc5681509697895, type: 2}

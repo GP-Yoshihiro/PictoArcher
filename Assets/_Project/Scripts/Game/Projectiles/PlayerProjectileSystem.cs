@@ -17,6 +17,7 @@ namespace PictoArcher.Game
             public PlayerProjectileView View;
             public float Remaining;
             public int Damage;
+            public ShotLife Life;
             public bool Explodes;
             public float BlastRadius;
             public SpriteVisual BlastVisual;
@@ -38,13 +39,18 @@ namespace PictoArcher.Game
         readonly List<Effect> _effects = new List<Effect>();
         readonly List<Collider2D> _entered = new List<Collider2D>();
         readonly List<IEnemyTarget> _struck = new List<IEnemyTarget>();
+        const float WallPushDistance = 0.05f;
 
         public PlayerProjectileSystem(EnemyRegistry enemies, PlayerProjectileView prefab, ShotEffectView effectPrefab)
         {
+            Traits = new ShotTraits();
             _enemies = enemies;
             _prefab = prefab;
             _effectPrefab = effectPrefab;
         }
+
+        /// <summary>これから撃つ弾に付く性質（攻撃力・大きさ・すり抜け・跳ね返り）。強化の System が書き換える。</summary>
+        public ShotTraits Traits { get; }
 
         /// <summary>今飛んでいる弾の数（光線と爆発の見た目は数えない）。</summary>
         public int Count => _flying.Count;
@@ -75,7 +81,8 @@ namespace PictoArcher.Game
             {
                 if (active[i].IsAlive && BeamHit.Hits(origin, unit, reach, hitRadius, active[i].Position)) _struck.Add(active[i]);
             }
-            for (int i = 0; i < _struck.Count; i++) _struck[i].TakeHit(new Damage(damage));
+            int scaled = Traits.ScaleDamage(damage);
+            for (int i = 0; i < _struck.Count; i++) _struck[i].TakeHit(new Damage(scaled));
 
             // 絵は縦長なので、上向きを光線の向きにそろえる
             float degrees = Mathf.Atan2(unit.y, unit.x) * Mathf.Rad2Deg - 90f;
@@ -87,9 +94,10 @@ namespace PictoArcher.Game
         {
             var view = UnityEngine.Object.Instantiate(_prefab);
             view.Launch(origin, direction.normalized * speed, visual);
+            view.ScaleBy(Traits.SizeScale);
             _flying.Add(new Flying
             {
-                View = view, Remaining = lifetime, Damage = damage,
+                View = view, Remaining = lifetime, Damage = Traits.ScaleDamage(damage), Life = Traits.NewLife(),
                 Explodes = explodes, BlastRadius = blastRadius, BlastVisual = blastVisual, BlastShowSeconds = blastShowSeconds,
             });
         }
@@ -101,12 +109,7 @@ namespace PictoArcher.Game
                 var flying = _flying[i];
                 flying.Remaining -= deltaTime;
                 bool done = flying.Remaining <= 0f;
-                if (!done && Hit(flying, out var enemy))
-                {
-                    done = true;
-                    if (flying.Explodes) Explode(flying, enemy);
-                    else enemy?.TakeHit(new Damage(flying.Damage));
-                }
+                if (!done) done = Resolve(flying);
                 if (!done) continue;
                 _flying.RemoveAt(i);
                 UnityEngine.Object.Destroy(flying.View.gameObject);
@@ -114,29 +117,68 @@ namespace PictoArcher.Game
             TickEffects(deltaTime);
         }
 
-        // 敵か壁に触れていたら true。敵なら最初の1体を enemy に入れる（壁なら null）
-        bool Hit(Flying flying, out IEnemyTarget enemy)
+        // 触れた壁と敵を片づけて、弾が消えるなら true。
+        // 壁が先（壁の向こうの敵には当てない）。跳ね返れるなら向きを変えて飛び続ける。
+        // 敵は当たった順に、すり抜け・敵から敵への跳ね返り・消える、のどれかになる。爆発する弾は敵か壁で必ず爆発する。
+        bool Resolve(Flying flying)
         {
-            enemy = null;
             _entered.Clear();
             flying.View.Relay.DrainEntered(_entered);
-            // 同じフレームに壁と敵の両方に触れたら、壁を優先して敵には当てない（壁の向こうの敵に当てない）
+            Collider2D wall = null;
             for (int i = 0; i < _entered.Count; i++)
             {
-                if (_entered[i] != null && _entered[i].gameObject.layer == Layers.Wall) return true;
+                if (_entered[i] != null && _entered[i].gameObject.layer == Layers.Wall)
+                {
+                    wall = _entered[i];
+                    break;
+                }
+            }
+            if (wall != null)
+            {
+                if (flying.Explodes)
+                {
+                    Explode(flying, null);
+                    return true;
+                }
+                if (!flying.Life.OnWallHit()) return true;
+                var normal = flying.View.WallNormal(wall);
+                flying.View.Redirect(ShotLife.Reflect(flying.View.Velocity, normal), normal * WallPushDistance);
+                return false;
             }
             for (int i = 0; i < _entered.Count; i++)
             {
                 var other = _entered[i];
                 if (other == null) continue;
                 // 予兆の間や死んだあとの敵（Registry にいない・IsAlive が false）は、弾がすり抜ける
-                if (other.gameObject.layer == Layers.Enemy && _enemies.TryGet(other, out var found) && found.IsAlive)
+                if (other.gameObject.layer != Layers.Enemy || !_enemies.TryGet(other, out var enemy) || !enemy.IsAlive) continue;
+                if (flying.Explodes)
                 {
-                    enemy = found;
+                    Explode(flying, enemy);
                     return true;
+                }
+                enemy.TakeHit(new Damage(flying.Damage));
+                switch (flying.Life.OnEnemyHit())
+                {
+                    case ShotFate.Stop:
+                        return true;
+                    case ShotFate.Bounce:
+                        return !BounceToNearest(flying, enemy);
                 }
             }
             return false;
+        }
+
+        // 当たった敵 from の近くの別の敵へ向きを変える。範囲に敵がいなければ false（弾は消える）
+        bool BounceToNearest(Flying flying, IEnemyTarget from)
+        {
+            var position = flying.View.Position;
+            if (!_enemies.TryFindNearest(position, out var next, from)) return false;
+            if (!ShotLife.IsWithin(position, next.Position, Traits.EnemyBounceRange)) return false;
+            float speed = flying.View.Velocity.magnitude;
+            var toward = next.Position - position;
+            if (toward.sqrMagnitude <= 0f) return false;
+            flying.View.Redirect(toward.normalized * speed, Vector2.zero);
+            return true;
         }
 
         // 弾のいる所で爆発し、半径の内の敵すべてに1回ずつ当てる。直接当たった敵は、中心が半径の外でも当てる

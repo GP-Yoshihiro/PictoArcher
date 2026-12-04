@@ -13,10 +13,21 @@ namespace PictoArcher.Game
         [SerializeField, FormerlySerializedAs("maxStacks"), Min(0), Tooltip("重ね取りの上限。0 は上限なし")] int _maxStacks;
         [SerializeField, Min(0), Tooltip("抽選の重み。0 は出ない")] int _weight = 10;
 
+        [SerializeField, Tooltip("1段階あたりの効果量。回復は最大HPの割合、最大HPアップはHP、攻撃力・速度は増える割合、跳ね返り・すり抜けは数")] float _amountPerStack;
+        [SerializeField, Tooltip("角度（度）。ダイアゴナルは1段階あたりの正面からの角度")] float _angleDegrees;
+        [SerializeField, Tooltip("距離。フロントは並ぶ弾の間隔、敵から敵へ跳ねるときは次の敵を探す範囲")] float _distance;
+        [SerializeField, Tooltip("秒数。回復は緑に光る長さ、マルチショットは続けて撃つ間隔")] float _seconds;
+        [SerializeField, Tooltip("見た目の伸び。攻撃力は1段階あたりの弾の大きさの増える割合")] float _visualPerStack;
+
         public SkillId Id => _id;
         public Sprite Icon => _icon;
         public int MaxStacks => _maxStacks;
         public int Weight => _weight;
+        public float AmountPerStack => _amountPerStack;
+        public float AngleDegrees => _angleDegrees;
+        public float Distance => _distance;
+        public float Seconds => _seconds;
+        public float VisualPerStack => _visualPerStack;
 
         public SkillCandidate ToCandidate() => new SkillCandidate((int)_id, _maxStacks, _weight);
     }

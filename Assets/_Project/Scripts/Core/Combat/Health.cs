@@ -4,7 +4,7 @@ namespace PictoArcher.Core
 {
     public sealed class Health
     {
-        public int Max { get; }
+        public int Max { get; private set; }
         public int Current { get; private set; }
         public bool IsDead => Current <= 0;
         public event Action Died;
@@ -22,6 +22,14 @@ namespace PictoArcher.Core
             Current -= dealt;
             if (IsDead) Died?.Invoke();
             return dealt;
+        }
+
+        /// <summary>最大HPを amount 増やし、同じ量だけ今のHPも増やす（最大HPアップ）。死んでいるときは最大だけ増える。</summary>
+        public void IncreaseMax(int amount)
+        {
+            if (amount <= 0) return;
+            Max += amount;
+            if (!IsDead) Current += amount;
         }
 
         public int Heal(int amount)
