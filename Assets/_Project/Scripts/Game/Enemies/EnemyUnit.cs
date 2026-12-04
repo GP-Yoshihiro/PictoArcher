@@ -146,7 +146,7 @@ namespace PictoArcher.Game
                 var position = Position;
                 var target = _player.Position;
                 var chasePoint = _route != null ? _route.Waypoint(position, _bodyRadius) : target;
-                var context = new EnemyContext(position, target, chasePoint, _moveSpeed, (float)_health.Current / _health.Max);
+                var context = new EnemyContext(position, target, chasePoint, _moveSpeed, (float)_health.Current / _health.Max, Tier);
                 velocity = _behavior.Tick(deltaTime, context, this);
             }
             if (!IsAlive) return;   // 自爆したときは、このあとの動きや見た目を更新しない

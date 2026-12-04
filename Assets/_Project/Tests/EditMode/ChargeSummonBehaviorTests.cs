@@ -7,7 +7,10 @@ using UnityEngine;
 
 namespace PictoArcher.Tests.EditMode
 {
-    /// <summary>ボスA（ウェーブ10の形）の動き：近づく → 赤い線で予告して突進 → 近づく → 赤い予兆つきで雑魚を呼ぶ → くり返す。</summary>
+    /// <summary>
+    /// ボスA の動き：近づく → 赤い線で予告して突進 → 近づく → 赤い予兆つきで雑魚を呼ぶ → くり返す（ウェーブ10）。
+    /// ウェーブ20（tier 1）からは範囲攻撃（赤い円）を足し、ウェーブ30・40（tier 2・3）は近づく秒数を縮める。
+    /// </summary>
     public class ChargeSummonBehaviorTests
     {
         sealed class FakePort : IEnemyAttackPort
@@ -15,11 +18,13 @@ namespace PictoArcher.Tests.EditMode
             public readonly List<(Vector2 origin, Vector2 direction, float length, float progress)> Lines = new List<(Vector2, Vector2, float, float)>();
             public readonly List<(EnemyDefinition enemy, Vector2 position, float seconds)> Summons = new List<(EnemyDefinition, Vector2, float)>();
             public void ShowLine(int slot, Vector2 origin, Vector2 direction, float length, float width, float progress) => Lines.Add((origin, direction, length, progress));
-            public void ShowCircle(Vector2 center, float radius, float progress) { }
+            public readonly List<(Vector2 center, float radius, float progress)> Circles = new List<(Vector2, float, float)>();
+            public readonly List<HazardRequest> Hazards = new List<HazardRequest>();
+            public void ShowCircle(Vector2 center, float radius, float progress) => Circles.Add((center, radius, progress));
             public void Shoot(EnemyProjectileDefinition projectile, Vector2 direction) { }
             public void SelfDestruct(float radius, int damage) { }
             public void Summon(EnemyDefinition enemy, Vector2 position, float seconds) => Summons.Add((enemy, position, seconds));
-            public void PlaceHazard(in HazardRequest request) { }
+            public void PlaceHazard(in HazardRequest request) => Hazards.Add(request);
             public void HitTarget(int damage, DamageKind kind) { }
             public void SetTint(Color color) { }
             public void ShowGlow(Color color, float amount) { }
@@ -47,6 +52,14 @@ namespace PictoArcher.Tests.EditMode
             so.FindProperty("_summonCount").intValue = 2;
             so.FindProperty("_summonDistance").floatValue = 3f;
             so.FindProperty("_summonArea").rectValue = new Rect(-6f, -10f, 12f, 20f);
+            so.FindProperty("_areaFromTier").intValue = 1;
+            so.FindProperty("_areaWindupSeconds").floatValue = 0.6f;
+            so.FindProperty("_areaRadius").floatValue = 2f;
+            so.FindProperty("_areaDamage").intValue = 25;
+            so.FindProperty("_areaSeconds").floatValue = 0.25f;
+            so.FindProperty("_fasterFromTier").intValue = 2;
+            so.FindProperty("_intervalShrinkPerTier").floatValue = 0.2f;
+            so.FindProperty("_minIntervalShare").floatValue = 0.5f;
             so.ApplyModifiedPropertiesWithoutUndo();
             _port = new FakePort();
         }
@@ -58,13 +71,13 @@ namespace PictoArcher.Tests.EditMode
             Object.DestroyImmediate(_minion);
         }
 
-        static EnemyContext At(Vector2 self, Vector2 target) => new EnemyContext(self, target, 2f);
+        static EnemyContext At(Vector2 self, Vector2 target, int tier = 0) => new EnemyContext(self, target, 2f, 1f, tier);
 
         /// <summary>seconds 秒ぶん Tick し、最後の速度を返す。</summary>
-        Vector2 Run(IEnemyBehavior behavior, float seconds, Vector2 self, Vector2 target)
+        Vector2 Run(IEnemyBehavior behavior, float seconds, Vector2 self, Vector2 target, int tier = 0)
         {
             var velocity = Vector2.zero;
-            for (float t = 0f; t < seconds - 1e-4f; t += Step) velocity = behavior.Tick(Step, At(self, target), _port);
+            for (float t = 0f; t < seconds - 1e-4f; t += Step) velocity = behavior.Tick(Step, At(self, target, tier), _port);
             return velocity;
         }
 
@@ -127,6 +140,76 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void FirstAppearance_NeverUsesTheAreaAttack()
+        {
+            var behavior = _definition.Create();
+            Run(behavior, 20f, Vector2.zero, new Vector2(0f, -8f), tier: 0);
+            Assert.AreEqual(0, _port.Circles.Count, "ウェーブ10 は赤い円を出さない");
+            Assert.AreEqual(0, _port.Hazards.Count, "ウェーブ10 は範囲攻撃をしない");
+            Assert.Greater(_port.Summons.Count, 0);
+        }
+
+        [Test]
+        public void FromTheAreaTier_AfterTheSummon_ShowsAGrowingRedCircleAtTheLockedSpot_ThenBlasts_ThenChargesAgain()
+        {
+            var behavior = _definition.Create();
+            var self = Vector2.zero;
+            var first = new Vector2(1f, -6f);
+            // 近づく 1 → 突進の予告 0.5 → 突進 0.5 → 近づく 1 → 雑魚を呼ぶ 0.8 → 近づく 1
+            Run(behavior, 1f + 0.5f + 0.5f + 1f + 0.8f + 1f, self, first, tier: 1);
+            Assert.AreEqual(2, _port.Summons.Count, "雑魚を呼んだあと");
+            Assert.AreEqual(0, _port.Circles.Count, "近づいている間は赤い円を出さない");
+
+            var velocity = behavior.Tick(Step, At(self, first, 1), _port);
+            Assert.AreEqual(Vector2.zero, velocity, "ためている間は止まる");
+            Assert.AreEqual(1, _port.Circles.Count, "範囲攻撃の予告が始まる");
+
+            // 予告の間に相手が動いても、円の場所は予告の始めに決めたまま
+            velocity = Run(behavior, 0.55f, self, new Vector2(-4f, 3f), tier: 1);
+            Assert.AreEqual(Vector2.zero, velocity);
+            Assert.AreEqual(0, _port.Hazards.Count, "円が広がりきるまでは当たらない");
+            foreach (var circle in _port.Circles)
+            {
+                Assert.AreEqual(0f, Vector2.Distance(first, circle.center), 1e-4f, "円の中心は予告を始めたときの相手の位置");
+                Assert.AreEqual(2f, circle.radius, 1e-4f);
+            }
+            Assert.Greater(_port.Circles[_port.Circles.Count - 1].progress, _port.Circles[0].progress, "円が広がっていく");
+
+            Run(behavior, Step, self, new Vector2(-4f, 3f), tier: 1);
+            Assert.AreEqual(1, _port.Hazards.Count, "広がりきったら1回だけ範囲攻撃を出す");
+            var blast = _port.Hazards[0];
+            Assert.AreEqual(0f, Vector2.Distance(first, blast.Center), 1e-4f);
+            Assert.AreEqual(2f, blast.Radius, 1e-4f, "当たりの大きさは赤い円と同じ");
+            Assert.AreEqual(0f, blast.TelegraphSeconds, 1e-4f, "予告はボスが出し終えたので、すぐに有効");
+            Assert.AreEqual(25, blast.Damage);
+            Assert.AreEqual(DamageKind.Explosion, blast.DamageKind);
+
+            int lines = _port.Lines.Count;
+            Run(behavior, 0.95f, self, first, tier: 1);
+            Assert.AreEqual(lines, _port.Lines.Count, "範囲攻撃のあとはまた近づく");
+            Run(behavior, Step, self, first, tier: 1);
+            Assert.Greater(_port.Lines.Count, lines, "次はまた突進の予告");
+            Assert.AreEqual(1, _port.Hazards.Count);
+        }
+
+        [TestCase(1, 1.0f)]   // ウェーブ20：まだ縮めない
+        [TestCase(2, 0.8f)]   // ウェーブ30
+        [TestCase(3, 0.6f)]   // ウェーブ40
+        public void FromTheFasterTier_TheApproachBetweenAttacksGetsShorter(int tier, float approachSeconds)
+        {
+            var behavior = _definition.Create();
+            Run(behavior, approachSeconds, Vector2.zero, new Vector2(0f, -8f), tier);
+            Assert.AreEqual(0, _port.Lines.Count, "近づく秒数の間は予告しない");
+            Run(behavior, Step, Vector2.zero, new Vector2(0f, -8f), tier);
+            Assert.AreEqual(1, _port.Lines.Count, "近づく秒数が過ぎたら突進の予告");
+
+            // 予告の秒数は縮めない（よけられるように）
+            Run(behavior, 0.45f, Vector2.zero, new Vector2(0f, -8f), tier);
+            int lines = _port.Lines.Count;
+            Assert.AreEqual(10, lines, "予告の 0.5 秒ずっと線を出す");
+        }
+
+        [Test]
         public void Definition_DefaultsBuildAValidPattern()
         {
             var def = ScriptableObject.CreateInstance<ChargeSummonBehaviorDefinition>();
@@ -136,6 +219,13 @@ namespace PictoArcher.Tests.EditMode
             Assert.Greater(def.ChargeDistance, 0f);
             Assert.Greater(def.SummonWindupSeconds, 0f);
             Assert.Greater(def.SummonCount, 0);
+            Assert.AreEqual(1, def.AreaFromTier, "範囲攻撃はウェーブ20 から");
+            Assert.AreEqual(2, def.FasterFromTier, "間隔を縮めるのはウェーブ30 から");
+            Assert.Greater(def.AreaWindupSeconds, 0f);
+            Assert.Greater(def.AreaRadius, 0f);
+            Assert.Greater(def.AreaDamage, 0);
+            Assert.Greater(def.IntervalShrinkPerTier, 0f);
+            Assert.That(def.MinIntervalShare, Is.InRange(0f, 1f));
             Object.DestroyImmediate(def);
         }
     }
