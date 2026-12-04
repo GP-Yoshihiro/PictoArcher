@@ -57,6 +57,33 @@ namespace PictoArcher.Tests.EditMode
             }
         }
 
+        // 世界観の設計書 §2：彩度を抑え、色の意味の5色に見えないようにする。暗すぎて見えなくしない
+        [Test] public void FieldVisual_LightingIsLowSaturation_AndChangesEveryTenWaves()
+        {
+            foreach (var field in FindTables<FieldVisual>())
+            {
+                var path = AssetDatabase.GetAssetPath(field);
+                Assert.AreEqual(field.Lighting.Count, field.LightingFlicker.Count, path + "：明滅の深さは照明の色と同じ数");
+                Assert.Greater(field.LightingFlickerSeconds, 0f, path + "：明滅の周期");
+                Assert.GreaterOrEqual(field.LightingFadeSeconds, 0f, path + "：移り変わりの秒");
+                for (int stage = 0; stage < field.Lighting.Count; stage++)
+                {
+                    Color.RGBToHSV(field.Lighting[stage], out _, out float saturation, out float value);
+                    Assert.LessOrEqual(saturation, 0.25f, $"{path}：照明 {stage + 1} 段目は彩度を抑える");
+                    Assert.GreaterOrEqual(value, 0.4f, $"{path}：照明 {stage + 1} 段目は暗くしすぎない");
+                    float depth = field.LightingFlicker[stage];
+                    Assert.That(depth, Is.InRange(0f, 1f), $"{path}：明滅 {stage + 1} 段目の深さ");
+                    // 明滅するのは 31〜40（4段目）だけ
+                    if (stage == 3) Assert.Greater(depth, 0f, path + "：31〜40 は明滅する");
+                    else Assert.AreEqual(0f, depth, $"{path}：照明 {stage + 1} 段目は明滅しない");
+                    if (stage > 0)
+                        Assert.IsTrue(field.Lighting[stage] != field.Lighting[stage - 1] || depth != field.LightingFlicker[stage - 1],
+                            $"{path}：ウェーブ {stage * FieldVisual.WavesPerLightingStage + 1} で照明が変わる");
+                }
+                Assert.AreEqual(Color.white, field.LightingFor(1), path + "：1〜10 はふつうの白い照明");
+            }
+        }
+
         // 失敗にはしない。絵の差し替えがどこまで進んだかを見るための一覧
         [Test] public void ListSlotsStillUsingPlaceholders()
         {
