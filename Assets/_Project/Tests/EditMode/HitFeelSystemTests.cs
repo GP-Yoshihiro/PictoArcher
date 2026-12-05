@@ -21,7 +21,9 @@ namespace PictoArcher.Tests.EditMode
 
         sealed class FakePlayer : IPlayerEvents
         {
+            public event Action Fired { add { } remove { } }
             public event Action<int> Damaged;
+            public event Action Died { add { } remove { } }
             public void Hit() => Damaged?.Invoke(1);
             public bool HasListeners => Damaged != null;
         }

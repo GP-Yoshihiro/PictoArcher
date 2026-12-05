@@ -27,6 +27,9 @@ namespace PictoArcher.Game
         /// <summary>画面の揺れ（全体で1つ）。戦いの System が頼み、RootScene がスケールなしの時間で進めてカメラに入れる。</summary>
         public ScreenShake Shake { get; } = new ScreenShake();
 
+        /// <summary>音の頼み（全体で1つ）。シーンや System が頼み、RootScene の AudioSystem が取り出して鳴らす。</summary>
+        public AudioRequests Audio { get; } = new AudioRequests();
+
         /// <summary>最高記録。Home が表示し、FinishRun で更新する。</summary>
         public BestRecord Records { get; }
 

@@ -242,6 +242,7 @@ Assets/_Project/
     Common/       CollisionRelay2D, UiButtonRelay, DefinitionAsset, Layers, IHittable
     Data/         PlayerStats, EnemyDefinition, WaveDefinition, SpawnEntry, SkillId, SkillDefinition
     Enemies/ Player/ Projectiles/ Field/ Run/ UI/   それぞれのタスクで足す
+    Audio/        SoundTable, AudioRequests, AudioSystem（効果音と曲。曲は Root が持つ）
     Save/         ISaveStore, SaveFile, JsonFileSaveStore（保存の読み書き）
     Extensions/   （必要になったら作る）
   Scripts/Editor/

@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5422f745ba844bd78d1ae2c8bc6b7c06, type: 3}
+  m_Name: SoundTable
+  m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.SoundTable
+  _sounds:
+  - _id: 0
+    _clip: {fileID: 8300000, guid: 74493f304d3dd475bb3f9b9dda044aa4, type: 3}
+    _volume: 0.35
+    _minInterval: 0.05
+  - _id: 1
+    _clip: {fileID: 8300000, guid: 6dbe3003628da411683886888c21b3c2, type: 3}
+    _volume: 0.35
+    _minInterval: 0.05
+  - _id: 2
+    _clip: {fileID: 8300000, guid: 68a97c02886de4e88875355393ac1c6b, type: 3}
+    _volume: 0.4
+    _minInterval: 0.05
+  - _id: 3
+    _clip: {fileID: 8300000, guid: 5e01267a15414467b88d24b140c80800, type: 3}
+    _volume: 0.4
+    _minInterval: 0.06
+  - _id: 4
+    _clip: {fileID: 8300000, guid: 3c32a0045c73e4053826cbabf7453afb, type: 3}
+    _volume: 0.5
+    _minInterval: 0.08
+  - _id: 5
+    _clip: {fileID: 8300000, guid: c935e42bce32f4955b9b98f78397a329, type: 3}
+    _volume: 0.5
+    _minInterval: 0.05
+  - _id: 6
+    _clip: {fileID: 8300000, guid: 781d3b95257fa4e9fb5bf5efe022785f, type: 3}
+    _volume: 0.9
+    _minInterval: 0
+  - _id: 7
+    _clip: {fileID: 8300000, guid: 25b7cad9271c1455aa71bb351684d90d, type: 3}
+    _volume: 0.7
+    _minInterval: 0.1
+  - _id: 8
+    _clip: {fileID: 8300000, guid: 10df5df6b9e3e46ae90652a70b6010ff, type: 3}
+    _volume: 0.9
+    _minInterval: 0
+  - _id: 9
+    _clip: {fileID: 8300000, guid: 77d915d3f5f3c4086a3c02fef68aa4c2, type: 3}
+    _volume: 0.35
+    _minInterval: 0.05
+  - _id: 10
+    _clip: {fileID: 8300000, guid: c1ca5b749aefd471d8dbab951ae4833f, type: 3}
+    _volume: 0.45
+    _minInterval: 0.05
+  - _id: 11
+    _clip: {fileID: 8300000, guid: d8a871a6028a14fd0a88a8c4eb9073a6, type: 3}
+    _volume: 0.7
+    _minInterval: 0
+  - _id: 12
+    _clip: {fileID: 8300000, guid: 1bcaa2bf9252649e9b3ec9a36cdf75dc, type: 3}
+    _volume: 0.7
+    _minInterval: 0
+  - _id: 13
+    _clip: {fileID: 8300000, guid: 75b45e1014c0c46458ea300f12a1defd, type: 3}
+    _volume: 0.6
+    _minInterval: 0
+  - _id: 14
+    _clip: {fileID: 8300000, guid: 4816a29cbf8ed487db24510f2dc8cb22, type: 3}
+    _volume: 0.6
+    _minInterval: 0.05
+  - _id: 15
+    _clip: {fileID: 8300000, guid: 7c070c574b7f14f439d28159f70af6c0, type: 3}
+    _volume: 0.8
+    _minInterval: 0
+  - _id: 16
+    _clip: {fileID: 8300000, guid: b25d0b6c50a754730858c34c7f98fadd, type: 3}
+    _volume: 0.8
+    _minInterval: 0
+  _homeMusic: {fileID: 8300000, guid: 39d6d78e3864f40c1befbe80b6aa9505, type: 3}
+  _battleMusic:
+  - {fileID: 8300000, guid: 6eaec6c7f60614f2099df1a4182ee7e7, type: 3}
+  - {fileID: 8300000, guid: 6eaec6c7f60614f2099df1a4182ee7e7, type: 3}
+  - {fileID: 8300000, guid: 455907033019841b18e7304862d4163e, type: 3}
+  - {fileID: 8300000, guid: 455907033019841b18e7304862d4163e, type: 3}
+  - {fileID: 8300000, guid: f8e6e4262e63b4be384609e931310a00, type: 3}
+  _wavesPerMusicStage: 10
+  _musicVolume: 0.45
+  _crossfadeSeconds: 2

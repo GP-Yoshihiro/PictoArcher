@@ -37,9 +37,9 @@ namespace PictoArcher.Game
         {
             // 依頼は1フレームに1つ。受け付けられたら、閉じるまでほかのボタンを受けない
             if (_leaving) return;
-            if (_resumeButton.ConsumeClicked() || _pauseKey.WasPressed()) _leaving = _context.CloseOverlay(0);
-            else if (_restartButton.ConsumeClicked()) _leaving = _context.RequestScene(SceneId.Battle);
-            else if (_homeButton.ConsumeClicked()) _leaving = _context.RequestScene(SceneId.Home);
+            if (_context.Audio.Clicked(_resumeButton.ConsumeClicked() || _pauseKey.WasPressed())) _leaving = _context.CloseOverlay(0);
+            else if (_context.Audio.Clicked(_restartButton.ConsumeClicked())) _leaving = _context.RequestScene(SceneId.Battle);
+            else if (_context.Audio.Clicked(_homeButton.ConsumeClicked())) _leaving = _context.RequestScene(SceneId.Home);
         }
 
         public override void Dispose()

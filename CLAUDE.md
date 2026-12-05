@@ -91,6 +91,7 @@ Assets/_Project/
     Field/                 フィールド・障害物の配置
     Run/                   1回のプレイの進行（ウェーブ、レベルアップ、経験値）
     UI/                    HUD、カード選択、View
+    Audio/                 効果音と曲（SoundTable、AudioSystem。曲は Root が持つ）
     Save/                  保存の読み書き（ISaveStore、JSON のファイル）
     Extensions/            拡張メソッド（必要になったら作る）
   Scripts/Editor/          PictoArcher.Editor（エディタ専用）

@@ -28,6 +28,8 @@ namespace PictoArcher.Game
         float _flashRemaining;
         float _flashSeconds;
 
+        /// <summary>弾を撃ったとき（その場で撃った斉射に1回、マルチショットで続けて撃った弾にも1回。音は AudioSystem が間引く）。</summary>
+        public event Action Fired;
         /// <summary>被弾して HP が減ったとき（減った量）。</summary>
         public event Action<int> Damaged;
         /// <summary>HP が 0 になったとき（1回だけ）。</summary>
@@ -121,12 +123,18 @@ namespace PictoArcher.Game
         void FireVolley(Vector2 aim)
         {
             Loadout.Build(aim, _specs);
+            bool fired = false;
             for (int i = 0; i < _specs.Count; i++)
             {
                 var spec = _specs[i];
-                if (spec.Delay <= 0f) _weapon.Fire(Position + spec.Offset, spec.Direction, _shots);
+                if (spec.Delay <= 0f)
+                {
+                    _weapon.Fire(Position + spec.Offset, spec.Direction, _shots);
+                    fired = true;
+                }
                 else _volley.Add(spec);
             }
+            if (fired) Fired?.Invoke();
         }
 
         // マルチショットで待っていた弾のうち、時間が来たものを今の位置から撃つ
@@ -135,6 +143,7 @@ namespace PictoArcher.Game
             if (_volley.Count == 0) return;
             _volley.Tick(deltaTime, _specs);
             for (int i = 0; i < _specs.Count; i++) _weapon.Fire(Position + _specs[i].Offset, _specs[i].Direction, _shots);
+            if (_specs.Count > 0) Fired?.Invoke();
         }
 
         // 回復したあとしばらく、体を緑に光らせて白へ戻す
