@@ -10,6 +10,7 @@
 | 開発ルール（命名、構成、Issue、ブランチ、PR、マージ） | `docs/development-rules.md` |
 | Claude のルール | `CLAUDE.md`、`.claude/` |
 | 設計書・計画 | `docs/superpowers/specs/`、`docs/superpowers/plans/` |
+| ビルドの手順（Mac・Windows） | `docs/build.md` |
 
 作業を始めるときは、開発ルール §3 の確認（開いている Issue・PR・ブランチを見る）をしてから、Issue の担当になる。
 
@@ -59,6 +60,10 @@ Unity のインストール先が違う場合は、パスを直す。
 4. `OK` を押し、足した項目を選ぶ。
 
 Game ビューが 540×960 より小さいときは縮めて表示される。`Fixed Resolution` の代わりに `Aspect Ratio` で 9:16 を足してもよい。一度足せば、ほかの Unity プロジェクトでも選べる。
+
+## ビルド
+
+Mac と Windows のアプリの作り方、出力先（`Builds/`）、渡すときの注意は `docs/build.md`。
 
 ## 仕様書の作り直し
 
