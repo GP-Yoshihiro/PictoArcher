@@ -30,6 +30,7 @@ namespace PictoArcher.Game
             _backButton.Init();
             _view.Show(context.Records, _icons);
             _weaponSelect.Init(_icons);
+            context.Audio.PlayHomeMusic();
         }
 
         public override void Tick(float deltaTime)
@@ -38,10 +39,10 @@ namespace PictoArcher.Game
             if (_starting) return;
             if (!_weaponSelect.IsOpen)
             {
-                if (_startButton.ConsumeClicked()) OpenWeaponSelect();
+                if (_context.Audio.Clicked(_startButton.ConsumeClicked())) OpenWeaponSelect();
                 return;
             }
-            if (_backButton.ConsumeClicked())
+            if (_context.Audio.Clicked(_backButton.ConsumeClicked()))
             {
                 _weaponSelect.Close();
                 _startButton.ConsumeClicked();   // 開いている間の ▶ の記録は捨てる
@@ -64,6 +65,7 @@ namespace PictoArcher.Game
 
         void Begin(WeaponId weapon)
         {
+            _context.Audio.Play(SoundId.Button);
             _context.SelectWeapon(weapon);
             _starting = _context.RequestScene(SceneId.Battle);
         }

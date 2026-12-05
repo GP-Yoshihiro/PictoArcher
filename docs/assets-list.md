@@ -17,3 +17,31 @@
 | `Assets/_Project/Art/Placeholder/UI/` の `Health` `Coin` `Experience` `Level` `Timer` `Boss` `Warning` `BarFill`（HUD） | なし（自作） | なし（自作） | `UiIconVisual.asset` の HUD の枠、HUD のバー | 図形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `WeaponGun` `WeaponLaser` `WeaponLauncher` `CardFrame` `Trophy`（武器・カード・結果） | なし（自作） | なし（自作） | `UiIconVisual.asset` の武器・カード・結果の枠 | 図形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `GuideArrowKey` `GuideMouse` `GuideHand`（操作案内） | なし（自作） | なし（自作） | `UiIconVisual.asset` の操作案内の枠、`Prefabs/UI/ControlGuide.prefab` | 矢印キーは矢印だけで英字を描いていない。マウスと手は形だけ。文字なしを目で確認した |
+
+## 音
+
+効果音と曲はすべて OpenGameArt の CC0（表記不要）。どの出来事にどの音を鳴らすかは `Data/Visuals/SoundTable.asset` の枠で決める（差し替えは枠を替えるだけ）。
+
+| ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
+|---|---|---|---|---|
+| `Assets/_Project/Audio/SE/laserSmall_000.ogg`（Kenney「Sci-fi Sounds」） | https://opengameart.org/content/sci-fi-sounds | CC0 | 銃を撃つ（ShotGun） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/laserRetro_002.ogg`（Kenney「Sci-fi Sounds」） | https://opengameart.org/content/sci-fi-sounds | CC0 | レーザーを撃つ（ShotLaser） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/laserLarge_000.ogg`（Kenney「Sci-fi Sounds」） | https://opengameart.org/content/sci-fi-sounds | CC0 | ランチャーを撃つ（ShotLauncher） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/impactMetal_000.ogg`（Kenney「Sci-fi Sounds」） | https://opengameart.org/content/sci-fi-sounds | CC0 | 敵に当たる（EnemyHit） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/explosionCrunch_000.ogg`（Kenney「Sci-fi Sounds」） | https://opengameart.org/content/sci-fi-sounds | CC0 | 範囲の爆発が当たる（Explosion） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/explosionCrunch_002.ogg`（Kenney「Sci-fi Sounds」） | https://opengameart.org/content/sci-fi-sounds | CC0 | 敵を倒す（EnemyKilled） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/lowFrequency_explosion_000.ogg`（Kenney「Sci-fi Sounds」） | https://opengameart.org/content/sci-fi-sounds | CC0 | 中ボス・ボスを倒す（BossKilled） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/forceField_000.ogg`（Kenney「Sci-fi Sounds」） | https://opengameart.org/content/sci-fi-sounds | CC0 | プレイヤーの被弾（PlayerDamaged） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/lowFrequency_explosion_001.ogg`（Kenney「Sci-fi Sounds」） | https://opengameart.org/content/sci-fi-sounds | CC0 | プレイヤーの死亡（PlayerDied） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/pepSound1.mp3`（Kenney「Digital Sound Effects」） | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | CC0 | 経験値を拾う（PickupExperience） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/retro_coin_01.ogg`（rubberduck「50 CC0 retro / synth SFX」） | https://opengameart.org/content/50-cc0-retro-synth-sfx | CC0 | コインを拾う（PickupCoin） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/power_up_01.ogg`（rubberduck「50 CC0 retro / synth SFX」） | https://opengameart.org/content/50-cc0-retro-synth-sfx | CC0 | レベルアップ（LevelUp） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/confirmation_001.ogg`（Kenney「Interface Sounds」） | https://opengameart.org/content/interface-sounds | CC0 | カードを取る（CardChosen） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/zapThreeToneUp.mp3`（Kenney「Digital Sound Effects」） | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | CC0 | ウェーブを全滅させる（WaveCleared） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/select_001.ogg`（Kenney「Interface Sounds」） | https://opengameart.org/content/interface-sounds | CC0 | ボタン（Button） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/power_up_05.ogg`（rubberduck「50 CC0 retro / synth SFX」） | https://opengameart.org/content/50-cc0-retro-synth-sfx | CC0 | クリアのジングル（RunCleared） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/SE/lowDown.mp3`（Kenney「Digital Sound Effects」） | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | CC0 | 負けのジングル（RunFailed） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/BGM/singularity_calm.mp3`（vitalezzz） | https://opengameart.org/content/singularity-0 | CC0 | Home の曲 | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/BGM/brute_force_loop.mp3`（vitalezzz） | https://opengameart.org/content/brute-force | CC0 | 戦いの曲（ウェーブ 0〜20） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/BGM/claimed_by_the_void_loop.mp3`（vitalezzz） | https://opengameart.org/content/claimed-by-the-void | CC0 | 戦いの曲（ウェーブ 21〜40） | 音なので画面に文字は出ない |
+| `Assets/_Project/Audio/BGM/virtual_rush_loop.mp3`（vitalezzz） | https://opengameart.org/content/virtual-rush | CC0 | 戦いの曲（ウェーブ 41〜50） | 音なので画面に文字は出ない |

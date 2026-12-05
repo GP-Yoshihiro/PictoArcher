@@ -30,12 +30,16 @@ namespace PictoArcher.Game
             else _clearView.Hide();
             if (run != null && !run.IsCleared) _defeatView.Show(run, _icons);
             else _defeatView.Hide();
+
+            // 曲を止め、結果のジングルだけを鳴らす
+            context.Audio.StopMusic();
+            if (run != null) context.Audio.Play(run.IsCleared ? SoundId.RunCleared : SoundId.RunFailed);
         }
 
         public override void Tick(float deltaTime)
         {
-            if (_homeButton.ConsumeClicked()) _context.RequestScene(SceneId.Home);
-            else if (_retryButton.ConsumeClicked()) _context.RequestScene(SceneId.Battle);
+            if (_context.Audio.Clicked(_homeButton.ConsumeClicked())) _context.RequestScene(SceneId.Home);
+            else if (_context.Audio.Clicked(_retryButton.ConsumeClicked())) _context.RequestScene(SceneId.Battle);
         }
 
         public override void Dispose()

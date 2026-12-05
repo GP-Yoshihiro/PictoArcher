@@ -69,6 +69,7 @@ namespace PictoArcher.Game
         ControlGuideSystem _controlGuide;
         DamageNumberSystem _damageNumbers;
         HitFeelSystem _hitFeel;
+        BattleSoundSystem _sounds;
         bool _leaving;
 
         public override void Init(GameContext context)
@@ -111,6 +112,8 @@ namespace PictoArcher.Game
             _controlGuide = new ControlGuideSystem(_controlGuideView, _icons, _player, playTutorial);
             _damageNumbers = new DamageNumberSystem(_enemySystem, _damageNumberSettings);
             _hitFeel = new HitFeelSystem(_enemySystem, _player, _context.Clock, _context.Shake, _hitFeelSettings);
+            _sounds = new BattleSoundSystem(_enemySystem, _player, _pickups, _levelUp, _runSystem, _context.Weapon, _context.Audio);
+            _context.Audio.PlayBattleMusic(System.Math.Max(startWave, FirstWave));
             _runSystem.RestStarted += HandleRestStarted;
             // ウェーブ0（チュートリアル）はウェーブ1の並びで戦う
             _obstacles.ShowImmediately(_run.WaveFor(System.Math.Max(startWave, FirstWave)).ObstacleLayout);
@@ -126,7 +129,11 @@ namespace PictoArcher.Game
             // ボタンの記録はいつも取り出して捨てるので、|（両方を必ず読む）でつなぐ
             bool pausePressed = _pauseButton.ConsumeClicked() | _pauseKey.WasPressed();
             // Pause の間に揺れたまま止まって見えないよう、開くときは揺れを止める
-            if (pausePressed && !choosing && !_leaving && _context.OpenOverlay(OverlayId.Pause)) _hitFeel.ClearShake();
+            if (pausePressed && !choosing && !_leaving && _context.OpenOverlay(OverlayId.Pause))
+            {
+                _hitFeel.ClearShake();
+                _context.Audio.Play(SoundId.Button);
+            }
             // 作った順に1行ずつ呼ぶ。順番がそのまま実行順になる。
             if (!choosing)
             {
@@ -151,6 +158,7 @@ namespace PictoArcher.Game
             _controlGuide.Tick(deltaTime);
             _damageNumbers.Tick(deltaTime);
             _hitFeel.Tick(deltaTime);
+            _sounds.Tick(deltaTime);
             // カードを選んでいる間は揺らさない
             if (_levelUp.IsChoosing) _hitFeel.ClearShake();
             if (_runSystem.IsOver && !_leaving) _leaving = _context.FinishRun(NewResult());
@@ -198,6 +206,7 @@ namespace PictoArcher.Game
         public override void Dispose()
         {
             // 作った順の逆に片付ける。
+            _sounds.Dispose();
             _hitFeel.Dispose();
             _damageNumbers.Dispose();
             _hudSystem.Dispose();

@@ -343,6 +343,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.RootScene
   _firstScene: 0
   _camera: {fileID: 7585334596824609266}
+  _sounds: {fileID: 11400000, guid: ce92c03f5b1d40c5b2054b6ced258cfd, type: 2}
 --- !u!4 &1760638691
 Transform:
   m_ObjectHideFlags: 0
