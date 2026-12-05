@@ -14,9 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.SpriteVisual
   _clip:
     _frames:
-    - {fileID: 21300000, guid: 456f4efedb4d649bdb20d78e7140b2dc, type: 3}
-    - {fileID: 21300000, guid: b7f425c8a284e40c38c25c3aee9d130d, type: 3}
-    - {fileID: 21300000, guid: e05aeb60c00ba48c0af97a9184a4d279, type: 3}
-    _framesPerSecond: 12
+    - {fileID: 21300000, guid: 038ddbf177c1f4bd796aa945b88cc4fe, type: 3}
+    - {fileID: 21300000, guid: ebf74b222c9ca453f8908529cc5834df, type: 3}
+    - {fileID: 21300000, guid: 20df3eb8df35743a4b028e23a88fe0b7, type: 3}
+    - {fileID: 21300000, guid: ab81eafad2e344c3689752bffc46d3ef, type: 3}
+    - {fileID: 21300000, guid: 58489e2a3f0a749258141ca2be3c6dcc, type: 3}
+    - {fileID: 21300000, guid: fbe68c5d1449a41ff87fa72629d2551a, type: 3}
+    - {fileID: 21300000, guid: 84ad070fca54a4e2bb93491a1bdab5e7, type: 3}
+    _framesPerSecond: 20
     _loops: 0
   _scale: 1

@@ -7,6 +7,28 @@
 |---|---|---|---|---|
 | `Assets/_Project/Fonts/Fredoka-Variable.ttf`（ライセンス文 `Fredoka-OFL.txt`） | https://github.com/google/fonts/tree/main/ofl/fredoka | SIL Open Font License 1.1 | `Assets/_Project/Fonts/Digits.asset`（TMP の既定フォント。`0123456789+-×/%` だけを登録） | フォントアセットに数字と記号だけが入っていることを `NoTextGuardTests` が確かめる。元のフォントの `★` `⏱` はない |
 
+## タイル・障害物
+
+すべて Kenney「Tiny Factory」（1.0、CC0。同梱の `License.txt` で確かめた）の 16×16 のタイル（`Tilemap/tilemap_packed.png`）から切り出した。タイルの番号は、シートの左上を 0 として横に数えた番号（12 枚で次の段）。大きさは差し替える前の仮の絵と同じにした（障害物の当たり判定は絵の大きさで決まるので、遊びの中身は変わらない）。色のルールに合わせ、黄・青・赤・緑・紫が目立つタイルは使っていない。
+
+| ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
+|---|---|---|---|---|
+| `Assets/_Project/Art/Tiles/Floor.png`（16×16。タイル 3） | https://kenney.nl/assets/tiny-factory | CC0 | `Art/Tiles/FloorTile.asset`（`Prefabs/Field/Field_Test.prefab` の床の Tilemap）、`Data/Visuals/FieldVisual.asset` の床の枠 | 無地の床。文字なしを目で確認した |
+| `Assets/_Project/Art/Tiles/Wall.png`（16×16。タイル 84） | https://kenney.nl/assets/tiny-factory | CC0 | `Art/Tiles/WallTile.asset`（`Field_Test.prefab` の壁の Tilemap）、`FieldVisual.asset` の壁の枠 | 灰色の引き出しの棚。文字なしを目で確認した |
+| `Assets/_Project/Art/Tiles/Obstacle_Container.png`（32×32。タイル 73・73／85・85 を 2×2 に並べた） | https://kenney.nl/assets/tiny-factory | CC0 | `Data/Visuals/Obstacles/Container.asset` | 茶色の段ボール箱の山。文字なしを目で確認した |
+| `Assets/_Project/Art/Tiles/Obstacle_MachineBox.png`（32×32。タイル 46・47／58・59 を 2×2 に並べ、黄色の部分を灰色に塗り替え、上と左の切れ目を縁取りで閉じた） | https://kenney.nl/assets/tiny-factory | CC0 | `Data/Visuals/Obstacles/MachineBox.asset` | 灰色の機械。文字なしを目で確認した |
+| `Assets/_Project/Art/Tiles/Obstacle_Pillar.png`（16×32。タイル 72／84 を縦に並べた） | https://kenney.nl/assets/tiny-factory | CC0 | `Data/Visuals/Obstacles/Pillar.asset` | 背の高い灰色の棚。文字なしを目で確認した |
+
+## エフェクト
+
+M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）から、コマの部分だけを切り出した。黒い背景は透明にした。Set 2 のシートの下の方には文字のクレジットが入っているので、シートごとは取り込んでいない（コマの部分だけを切り出し、クレジットの部分は使っていない）。30×30 のコマは透明で囲んで 32×32 にした。色の意味に合わせ、範囲の爆発（攻撃）は赤のまま、敵が消える煙と当てた火花は白〜灰色に塗り替えた。
+
+| ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
+|---|---|---|---|---|
+| `Assets/_Project/Art/Effects/Explosion_0`〜`6.png`（32×32。Set 1 の赤い輪の段の 7 コマ） | https://opengameart.org/content/explosion-set-1-m484-games | CC0 | `Data/Visuals/Effects/Explosion.asset`（範囲の爆発） | 赤い輪だけ。文字なしを1コマずつ目で確認した |
+| `Assets/_Project/Art/Effects/EnemyDeath_0`〜`7.png`（32×32。Set 2 の 30×30 の火花の玉・赤の段の 8 コマを白〜灰色に） | https://opengameart.org/content/explosion-set-2-m484-games | CC0 | `Data/Visuals/Effects/EnemyDeath.asset`（敵が消える） | 白い玉が散るだけ。文字なしを1コマずつ目で確認した |
+| `Assets/_Project/Art/Effects/Hit_0`〜`3.png`（16×16。Set 2 の 16×16 の火花の玉・赤の段の初めの 4 コマを白に） | https://opengameart.org/content/explosion-set-2-m484-games | CC0 | `Data/Visuals/Effects/Hit.asset`（当てた火花） | 白い玉だけ。文字なしを1コマずつ目で確認した |
+
 ## 仮の絵（自作）
 
 本番の絵が届くまで見た目の表に入れておく絵。外から取り込んでいないので入手先とライセンスはない（この PJ で描いた）。本番の絵に差し替えたら行を消す。
