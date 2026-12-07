@@ -82,7 +82,9 @@ namespace PictoArcher.Game
                 return;
             }
             _counting = true;
-            _spawner.Begin(_definition.WaveFor(wave), WaveHpScaling.Multiplier(wave, _definition.EnemyHpGrowthPerWave));
+            var definition = _definition.WaveFor(wave);
+            int stages = WaveStages.Count(wave, _definition.ExtraStageFromWaves, definition.Spawns.Count);
+            _spawner.Begin(definition, WaveHpScaling.Multiplier(wave, _definition.EnemyHpGrowthPerWave), stages, _definition.StageSeconds);
         }
 
         void HandleCleared()

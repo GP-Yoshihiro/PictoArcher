@@ -68,4 +68,6 @@ MonoBehaviour:
   _endDelaySeconds: 1.2
   _playerStart: {x: 0, y: -2}
   _enemyHpGrowthPerWave: 0.04
+  _extraStageFromWaves: 0b0000001f000000
+  _stageSeconds: 6
   _tutorial: {fileID: 11400000, guid: 13df4c86a34c4714bf2ca70e5313074c, type: 2}
