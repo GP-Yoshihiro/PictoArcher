@@ -136,5 +136,70 @@ namespace PictoArcher.Tests.EditMode
             Run(definition.Create(), port, Vector2.zero, new Vector2(100f, 0f), definition.Interval * 3f);
             Assert.AreEqual(0, port.Hazards.Count);
         }
+
+        [Test] public void Shooter_InRange_ShowsLineAfterFirstDelay_NotAfterInterval()
+        {
+            var definition = Make<ShooterBehaviorDefinition>();
+            var so = new SerializedObject(definition);
+            so.FindProperty("_projectile").objectReferenceValue = Projectile();
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Assert.Less(definition.FirstDelaySeconds, definition.Interval, "最初の待ちは2回目からの待ちより短い");
+            var behavior = definition.Create();
+            var port = new FakePort();
+            Run(behavior, port, Vector2.zero, new Vector2(4f, 0f), definition.FirstDelaySeconds - 0.1f);
+            Assert.AreEqual(0, port.Lines, "最初の待ちの間は線を出さない");
+            Run(behavior, port, Vector2.zero, new Vector2(4f, 0f), 0.2f);
+            Assert.Greater(port.Lines, 0, "出てから FirstDelaySeconds で赤い線を出す");
+            Assert.AreEqual(0, port.Shots, "線を出してすぐには撃たない");
+        }
+
+        [Test] public void Shooter_WalksOutOfRange_ThenShowsLineAsSoonAsInRange()
+        {
+            var definition = Make<ShooterBehaviorDefinition>();
+            var so = new SerializedObject(definition);
+            so.FindProperty("_projectile").objectReferenceValue = Projectile();
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var behavior = definition.Create();
+            var port = new FakePort();
+            var far = new Vector2(definition.AttackRange + 5f, 0f);
+            Run(behavior, port, Vector2.zero, far, definition.Interval + 1f);
+            Assert.AreEqual(0, port.Lines, "射程の外では線を出さない");
+            Assert.AreEqual(0, port.Shots);
+            behavior.Tick(Step, new EnemyContext(Vector2.zero, new Vector2(4f, 0f), 2f), port);
+            Assert.Greater(port.Lines, 0, "歩く間に待ちが済んでいるので、射程に入ったらすぐ線を出す");
+            Assert.AreEqual(0, port.Shots, "予兆なしには撃たない");
+        }
+
+        [Test] public void BurstShooter_WalksOutOfRange_ThenShowsLineAsSoonAsInRange()
+        {
+            var definition = Make<BurstShooterBehaviorDefinition>();
+            var so = new SerializedObject(definition);
+            so.FindProperty("_projectile").objectReferenceValue = Projectile();
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var behavior = definition.Create();
+            var port = new FakePort();
+            var far = new Vector2(definition.AttackRange + 5f, 0f);
+            Run(behavior, port, Vector2.zero, far, definition.Interval + 1f);
+            Assert.AreEqual(0, port.Lines, "射程の外では線を出さない");
+            behavior.Tick(Step, new EnemyContext(Vector2.zero, new Vector2(4f, 0f), 2f), port);
+            Assert.Greater(port.Lines, 0, "射程に入ったらすぐ太い赤い線を出す");
+            Assert.AreEqual(0, port.Shots, "予兆なしには撃たない");
+        }
+
+        [Test] public void Lobber_WalksOutOfRange_ThenShowsCircleAsSoonAsInRange()
+        {
+            var definition = Make<LobberBehaviorDefinition>();
+            var so = new SerializedObject(definition);
+            so.FindProperty("_shell").objectReferenceValue = Projectile();
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var behavior = definition.Create();
+            var port = new FakePort();
+            var far = new Vector2(definition.AttackRange + 5f, 0f);
+            Run(behavior, port, Vector2.zero, far, definition.Interval + 1f);
+            Assert.AreEqual(0, port.Circles, "射程の外では円を出さない");
+            behavior.Tick(Step, new EnemyContext(Vector2.zero, new Vector2(4f, 0f), 2f), port);
+            Assert.Greater(port.Circles, 0, "射程に入ったらすぐ着く場所に赤い円を出す");
+            Assert.AreEqual(0, port.Hazards.Count, "予兆なしには投げない");
+        }
     }
 }

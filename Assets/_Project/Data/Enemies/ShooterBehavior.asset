@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: ShooterBehavior
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.ShooterBehaviorDefinition
   _projectile: {fileID: 11400000, guid: 587df00e4bf22e845b3962cb096f37ff, type: 2}
-  _attackRange: 6
-  _interval: 2
+  _attackRange: 12
+  _interval: 1.5
+  _firstDelaySeconds: 0.5
   _windupSeconds: 0.8
   _projectileCount: 1
   _spreadDegrees: 40
-  _lineLength: 12
+  _lineLength: 14
   _lineWidth: 0.3

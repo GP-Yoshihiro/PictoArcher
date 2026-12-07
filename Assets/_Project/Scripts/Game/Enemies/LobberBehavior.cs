@@ -4,7 +4,7 @@ using UnityEngine;
 namespace PictoArcher.Game
 {
     /// <summary>
-    /// 射程まで近づく → 止まる → 待つ → 着く場所に赤い円（予兆が始まった時点で場所が決まる）→ 弾を投げる、を繰り返す。
+    /// 射程まで近づく（歩く間も待ちは進む）→ 止まる → 待つ（出てすぐは FirstDelaySeconds）→ 着く場所に赤い円（予兆が始まった時点で場所が決まる）→ 弾を投げる、を繰り返す。
     /// 投げたあとの飛行と爆発は、地面の範囲攻撃（EnemyHazardSystem）が受け持つ。予兆のあとに必ず投げる。
     /// </summary>
     public sealed class LobberBehavior : IEnemyBehavior
@@ -17,7 +17,7 @@ namespace PictoArcher.Game
         public LobberBehavior(LobberBehaviorDefinition definition)
         {
             _definition = definition;
-            _cycle = new AttackCycle(definition.Interval, definition.WindupSeconds);
+            _cycle = new AttackCycle(definition.Interval, definition.WindupSeconds, definition.FirstDelaySeconds);
         }
 
         public Vector2 Tick(float deltaTime, in EnemyContext context, IEnemyAttackPort attacks)
@@ -26,7 +26,7 @@ namespace PictoArcher.Game
             {
                 if ((context.TargetPosition - context.Position).magnitude > _definition.AttackRange)
                 {
-                    _cycle.Reset();
+                    _cycle.Tick(deltaTime, false);   // 歩いている間も次の予兆までの待ちを進め、射程に入ったらすぐ予兆を出す
                     if (_movement == null) _movement = new ChaseMovement(context.MoveSpeed);
                     return _movement.Velocity(context.Position, context.ChasePoint);
                 }

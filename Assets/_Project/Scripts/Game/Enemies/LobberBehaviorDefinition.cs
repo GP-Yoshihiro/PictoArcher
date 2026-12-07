@@ -13,6 +13,7 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("この距離まで近づいたら止まって狙う（ユニット）")] float _attackRange = 8f;
         [SerializeField, Tooltip("投げられる最大の距離（ユニット）")] float _maxLobRange = 10f;
         [SerializeField, Tooltip("撃ってから次の予兆が始まるまでの秒数")] float _interval = 2.5f;
+        [SerializeField, Tooltip("出てから最初の予兆が始まるまでの秒数（何をする敵かを早く見せる）")] float _firstDelaySeconds = 0.5f;
         [SerializeField, Tooltip("着く場所に赤い円が広がるまでの秒数")] float _windupSeconds = 0.8f;
         [SerializeField, Tooltip("弾が飛ぶ時間の下限（秒）。近くに投げても赤い円が見える時間を残す")] float _minFlightSeconds = 0.5f;
         [SerializeField, Tooltip("爆発の半径（赤い円の大きさ、ユニット）")] float _blastRadius = 2f;
@@ -26,6 +27,7 @@ namespace PictoArcher.Game
         public float AttackRange => _attackRange;
         public float MaxLobRange => _maxLobRange;
         public float Interval => _interval;
+        public float FirstDelaySeconds => _firstDelaySeconds;
         public float WindupSeconds => _windupSeconds;
         public float MinFlightSeconds => _minFlightSeconds;
         public float BlastRadius => _blastRadius;

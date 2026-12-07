@@ -126,7 +126,10 @@ namespace PictoArcher.Tests.PlayMode
             var enemy = enemies[0];
             float before = ((Vector2)enemy.transform.position).magnitude;
             yield return new WaitForSeconds(1f);
-            Assert.Less(((Vector2)enemy.transform.position).magnitude, before - 0.5f, "プレイヤー（原点）へ近づく");
+            // 最初に出るのは Shooter。射程の内に出たときは近づかずに止まり、出てすぐ赤い線（AttackTelegraphView）を出す
+            bool approached = ((Vector2)enemy.transform.position).magnitude < before - 0.5f;
+            bool telegraphed = Object.FindObjectsByType<AttackTelegraphView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length > 0;
+            Assert.IsTrue(approached || telegraphed, "プレイヤー（原点）へ近づく、または止まって赤い線を出す");
         }
 
         // Sandbox のシーンを動かしたままにすると、あとのテストに敵や当たり判定が混ざる。失敗したときも Root から始め直して片付ける
