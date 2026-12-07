@@ -31,6 +31,7 @@ namespace PictoArcher.Tests.PlayMode
 
         sealed class Rig
         {
+            public const float TestHpGrowthPerWave = 0.04f;
             public readonly EnemyRegistry Registry = new EnemyRegistry();
             public readonly FakePlayer Player = new FakePlayer();
             public readonly List<IEnemyTarget> Spawned = new List<IEnemyTarget>();
@@ -67,6 +68,7 @@ namespace PictoArcher.Tests.PlayMode
                 so.FindProperty("_startWave").intValue = startWave;
                 so.FindProperty("_restSeconds").floatValue = 1.5f;
                 so.FindProperty("_endDelaySeconds").floatValue = 0.5f;
+                so.FindProperty("_enemyHpGrowthPerWave").floatValue = TestHpGrowthPerWave;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 return definition;
             }
@@ -248,6 +250,98 @@ namespace PictoArcher.Tests.PlayMode
             spawner.Dispose();
             rig.Dispose();
             Object.DestroyImmediate(wave);
+            yield return null;
+        }
+
+        static WaveDefinition OneEnemyWave(string enemy)
+        {
+            var wave = ScriptableObject.CreateInstance<WaveDefinition>();
+            var so = new SerializedObject(wave);
+            var spawns = so.FindProperty("_spawns");
+            spawns.arraySize = 1;
+            spawns.GetArrayElementAtIndex(0).FindPropertyRelative("_enemy").objectReferenceValue = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/_Project/Data/Enemies/" + enemy + ".asset");
+            so.FindProperty("_telegraphSeconds").floatValue = 0.3f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return wave;
+        }
+
+        static EnemyUnit SpawnWithHpMultiplier(Rig rig, string enemy, float hpMultiplier)
+        {
+            rig.Tick(1f);   // ランのウェーブ1の敵を先に出し切る（あとで探す敵と混ざらないように）
+            int before = rig.Spawned.Count;
+            var wave = OneEnemyWave(enemy);
+            var spawner = new WaveSpawnSystem(rig.Enemies);
+            spawner.Begin(wave, hpMultiplier);
+            for (int i = 0; i < 10; i++) { rig.Enemies.Tick(Step); spawner.Tick(Step); }
+            EnemyUnit unit = null;
+            for (int i = before; i < rig.Spawned.Count && unit == null; i++)
+            {
+                if (((EnemyUnit)rig.Spawned[i]).Definition.name == enemy) unit = (EnemyUnit)rig.Spawned[i];
+            }
+            spawner.Dispose();
+            Object.DestroyImmediate(wave);
+            return unit;
+        }
+
+        [UnityTest]
+        public IEnumerator WaveHpMultiplier_RaisesNormalEnemyHp()
+        {
+            var rig = new Rig(1);
+            var chaser = SpawnWithHpMultiplier(rig, "Chaser", 2f);
+            Assert.IsNotNull(chaser);
+            Assert.AreEqual(chaser.Definition.MaxHp * 2, chaser.MaxHp, "ふつうの敵はウェーブの倍率で HP が増える");
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WaveHpMultiplier_SkipsBosses()
+        {
+            var rig = new Rig(1);
+            var boss = SpawnWithHpMultiplier(rig, "BossA", 2f);
+            Assert.IsNotNull(boss);
+            Assert.AreEqual(boss.Definition.MaxHp, boss.MaxHp, "ボスには掛けない（出るたびの伸びだけ）");
+            var splitter = SpawnWithHpMultiplier(rig, "Splitter", 2f);
+            Assert.IsNotNull(splitter);
+            Assert.AreEqual(splitter.Definition.MaxHp, splitter.MaxHp, "中ボスにも掛けない");
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WaveHpMultiplier_AlsoRaisesSplitChildren()
+        {
+            var rig = new Rig(1);
+            var splitter = SpawnWithHpMultiplier(rig, "Splitter", 2f);
+            Assert.IsNotNull(splitter);
+            int before = rig.Spawned.Count;
+            splitter.TakeHit(new Damage(110));   // 分裂を頼む（子は次の Tick に出る）
+            rig.Enemies.Tick(Step);
+            var children = rig.Spawned.GetRange(before, rig.Spawned.Count - before);
+            Assert.Greater(children.Count, 0, "分裂の子が出る");
+            foreach (var e in children)
+            {
+                var child = (EnemyUnit)e;
+                Assert.AreEqual(WaveHpScaling.Apply(child.Definition.MaxHp, 2f), child.MaxHp, "分裂の子はウェーブの倍率で出る");
+            }
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator LaterWave_SpawnsNormalEnemiesWithMoreHp()
+        {
+            var rig = new Rig(11);
+            rig.Tick(1f);
+            Assert.Greater(rig.Spawned.Count, 0);
+            float multiplier = WaveHpScaling.Multiplier(11, Rig.TestHpGrowthPerWave);
+            foreach (var e in rig.Spawned)
+            {
+                var unit = (EnemyUnit)e;
+                if (unit.Definition.ShowsBossBar || unit.Definition.HpGrowthPerTier > 0f) continue;   // 中ボス・ボスには掛けない
+                Assert.AreEqual(WaveHpScaling.Apply(unit.Definition.MaxHp, multiplier), unit.MaxHp, unit.Definition.name + " はウェーブ11の倍率で出る");
+            }
+            rig.Dispose();
             yield return null;
         }
 
