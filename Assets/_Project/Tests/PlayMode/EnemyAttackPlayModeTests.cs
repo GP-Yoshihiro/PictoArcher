@@ -51,7 +51,7 @@ namespace PictoArcher.Tests.PlayMode
         static int VisibleRedMarks()
         {
             // 予兆の線・円は AttackTelegraph の子の SpriteRenderer。出ているものだけ数える
-            return Object.FindObjectsByType<AttackTelegraphView>(FindObjectsSortMode.None)
+            return Object.FindObjectsByType<AttackTelegraphView>()
                 .Sum(view => view.GetComponentsInChildren<SpriteRenderer>().Count(r => r.enabled));
         }
 

@@ -410,10 +410,10 @@ namespace PictoArcher.Tests.PlayMode
             Assert.AreEqual("Battle", SceneManager.GetActiveScene().name);
             yield return new WaitForSeconds(1.3f);
 
-            Assert.AreEqual(1, Object.FindObjectsByType<PlayerView>(FindObjectsSortMode.None).Length, "プレイヤーが1人");
-            Assert.AreEqual(1, Object.FindObjectsByType<HeadHpView>(FindObjectsSortMode.None).Length, "頭上の HP");
-            Assert.GreaterOrEqual(Object.FindObjectsByType<EnemyView>(FindObjectsSortMode.None).Length, 1, "最初のウェーブの敵が出る");
-            Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>(FindObjectsSortMode.None).Length, "1ウェーブ目の障害物（四隅）が出る");
+            Assert.AreEqual(1, Object.FindObjectsByType<PlayerView>().Length, "プレイヤーが1人");
+            Assert.AreEqual(1, Object.FindObjectsByType<HeadHpView>().Length, "頭上の HP");
+            Assert.GreaterOrEqual(Object.FindObjectsByType<EnemyView>().Length, 1, "最初のウェーブの敵が出る");
+            Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>().Length, "1ウェーブ目の障害物（四隅）が出る");
             var hud = Object.FindAnyObjectByType<HudView>();
             // テストの asmdef は TextMeshPro を参照しないので、文字はリフレクションで読む
             var wave = (Component)typeof(HudView).GetField("_wave", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(hud);
@@ -465,8 +465,8 @@ namespace PictoArcher.Tests.PlayMode
             var run = (RunSystem)typeof(BattleScene).GetField("_runSystem", flags).GetValue(battle);
             var enemies = (EnemySystem)typeof(BattleScene).GetField("_enemySystem", flags).GetValue(battle);
             Assert.AreEqual(0, run.CurrentWave, "初めて遊ぶとウェーブ0（チュートリアル）から");
-            Assert.AreEqual(1, enemies.PendingCount + Object.FindObjectsByType<EnemyView>(FindObjectsSortMode.None).Length, "敵は1体だけ");
-            Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>(FindObjectsSortMode.None).Length, "障害物は1ウェーブ目の並び（四隅）");
+            Assert.AreEqual(1, enemies.PendingCount + Object.FindObjectsByType<EnemyView>().Length, "敵は1体だけ");
+            Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>().Length, "障害物は1ウェーブ目の並び（四隅）");
             var hud = Object.FindAnyObjectByType<HudView>();
             var wave = (Component)typeof(HudView).GetField("_wave", flags).GetValue(hud);
             Assert.AreEqual(string.Empty, (string)wave.GetType().GetProperty("text").GetValue(wave), "ウェーブ0の間は n/50 を出さない");
