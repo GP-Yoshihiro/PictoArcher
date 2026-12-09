@@ -53,7 +53,7 @@ namespace PictoArcher.Game
 
         public EnemyUnit(EnemyDefinition definition, EnemyView view, ITarget player, IHittable playerBody,
             AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null, EnemyHazardSystem hazards = null,
-            bool upgraded = false)
+            bool upgraded = false, float hpMultiplier = 1f)
         {
             if (definition.Behavior == null) throw new ArgumentException(definition.name + " に動きと攻撃（Behavior）が入っていません。", nameof(definition));
             if (definition.MoveSpeed < 0f) throw new ArgumentOutOfRangeException(nameof(definition), definition.name + " の速度が負です。");
@@ -75,7 +75,8 @@ namespace PictoArcher.Game
             }
             _bodyRadius = BodyRadiusOf(view.Body);   // 強化版の大きさを入れたあとに測る
             Tier = tier;
-            _health = new Health(TierScaling.Scale(definition.MaxHp, definition.HpGrowthPerTier, tier));
+            // hpMultiplier はウェーブが進んだぶんの HP の倍率（ふつうの敵だけ。中ボス・ボスは EnemySystem が 1 を渡す）
+            _health = new Health(WaveHpScaling.Apply(TierScaling.Scale(definition.MaxHp, definition.HpGrowthPerTier, tier), hpMultiplier));
             _moveSpeed = TierScaling.Scale(definition.MoveSpeed, definition.SpeedGrowthPerTier, tier);
             _splitTracker = definition.Split == null ? null : new SplitTracker(definition.Split.HpThresholds);
             _behavior = definition.Behavior.Create();

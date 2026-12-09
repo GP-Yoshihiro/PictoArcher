@@ -37,6 +37,7 @@ namespace PictoArcher.Game
         readonly List<EnemyUnit> _units = new List<EnemyUnit>();
         readonly List<KeyValuePair<EnemyUnit, int>> _splits = new List<KeyValuePair<EnemyUnit, int>>();
         readonly List<EnemyDeath> _deferredDeaths = new List<EnemyDeath>();
+        float _hpMultiplier = 1f;   // 今のウェーブのふつうの敵の HP の倍率
 
         public EnemySystem(EnemyRegistry registry, SpawnTelegraphView telegraphPrefab, SpawnTelegraphSettings telegraphSettings,
             AttackTelegraphView attackTelegraphPrefab, EnemyProjectileSystem projectiles, ITarget player, IHittable playerBody,
@@ -57,6 +58,9 @@ namespace PictoArcher.Game
         public event Action<EnemyDeath> Died;
         /// <summary>予兆が終わって敵が出たとき。ウェーブの数え方（出した数）に使う。</summary>
         public event Action<IEnemyTarget> Spawned;
+
+        /// <summary>これから出すふつうの敵（呼んだ雑魚・分裂の子も含む）の HP の倍率。中ボス・ボスには掛けない。ウェーブの始めに WaveSpawnSystem が決める。</summary>
+        public void SetHpMultiplier(float multiplier) => _hpMultiplier = multiplier;
 
         /// <summary>予兆の途中でまだ出ていない敵の数。</summary>
         public int PendingCount => _pending.Count;
@@ -119,7 +123,8 @@ namespace PictoArcher.Game
             {
                 var view = instance.GetComponent<EnemyView>();
                 view.Init(position);
-                unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards, upgraded);
+                float hpMultiplier = IsBoss(definition) ? 1f : _hpMultiplier;
+                unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards, upgraded, hpMultiplier);
             }
             catch
             {
@@ -149,6 +154,9 @@ namespace PictoArcher.Game
         }
 
         void OnUnitDamaged(DamageReport report) => Damaged?.Invoke(report);
+
+        // ボスのバーを出す敵（ボスA・最後のボス）と、出るたびに HP が伸びる敵（中ボス）はボス扱い。ウェーブの HP の倍率は掛けない
+        static bool IsBoss(EnemyDefinition definition) => definition.ShowsBossBar || definition.HpGrowthPerTier > 0f;
 
         // 呼んだ雑魚はいつも最初の強さ（tier 0）で、強化版にしない
         void OnUnitSummonRequested(EnemyUnit summoner, EnemyDefinition enemy, Vector2 position, float seconds)

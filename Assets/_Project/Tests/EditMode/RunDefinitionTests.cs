@@ -45,6 +45,12 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void NormalEnemyHp_GrowsWithWaves()
+        {
+            Assert.Greater(_run.EnemyHpGrowthPerWave, 0f, "ふつうの敵の HP は、ウェーブが進むほど増える（調整値）");
+        }
+
+        [Test]
         public void WaveDefinition_DefaultsToTier0()
         {
             var wave = ScriptableObject.CreateInstance<WaveDefinition>();
