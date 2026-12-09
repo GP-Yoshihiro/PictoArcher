@@ -129,7 +129,7 @@ namespace PictoArcher.Game
             {
                 var view = instance.GetComponent<EnemyView>();
                 view.Init(position);
-                bool boss = IsBoss(definition);
+                bool boss = definition.IsBoss;
                 float hpMultiplier = boss ? 1f : _hpMultiplier;
                 float damageMultiplier = boss ? 1f : _damageMultiplier;
                 unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards, upgraded, hpMultiplier, pair,
@@ -165,11 +165,12 @@ namespace PictoArcher.Game
         void OnUnitDamaged(DamageReport report) => Damaged?.Invoke(report);
 
         // ボスのバーを出す敵（ボスA・最後のボス）と、出るたびに HP が伸びる敵（中ボス）はボス扱い。ウェーブの HP の倍率は掛けない
-        static bool IsBoss(EnemyDefinition definition) => definition.ShowsBossBar || definition.HpGrowthPerTier > 0f;
-
         // 呼んだ雑魚はいつも最初の強さ（tier 0）で、強化版にしない
         void OnUnitSummonRequested(EnemyUnit summoner, EnemyDefinition enemy, Vector2 position, float seconds)
             => AddPending(enemy, position, seconds, 0, false, default, summoner);   // 呼ばれた雑魚は組を持たない
+
+        /// <summary>ウェーブが出した、まだ予兆の途中の敵をやめる（敵が呼んだ雑魚は残す）。ボスが倒れたときに使う。</summary>
+        public void CancelWaveSpawns() => CancelSummonsOf(null);
 
         // 呼んだ敵が死んだら、まだ予兆の途中の雑魚は出さない（ボスを倒したのにあとから雑魚が出ないように）
         void CancelSummonsOf(EnemyUnit summoner)
