@@ -41,8 +41,8 @@ namespace PictoArcher.Core
                 case CardDemoPattern.AttackSpeedUp: AttackSpeedUp(t, into); break;
                 case CardDemoPattern.FrontShot: FrontShot(t, into); break;
                 case CardDemoPattern.DiagonalShot: Volley(t, into, Bottom, 90f, 45f, 135f); break;
-                case CardDemoPattern.SideShot: Volley(t, into, new Vector2(0f, -0.5f), 90f, 0f, 180f); break;
-                case CardDemoPattern.RearShot: Volley(t, into, new Vector2(0f, -0.5f), 90f, 270f); break;
+                case CardDemoPattern.SideShot: FixedVolley(t, into, 0f, 180f); break;
+                case CardDemoPattern.RearShot: FixedVolley(t, into, 90f, 270f); break;
                 case CardDemoPattern.MultiShot: MultiShot(t, into); break;
                 case CardDemoPattern.WallBounce: WallBounce(t, into); break;
                 case CardDemoPattern.EnemyBounce: EnemyBounce(t, into); break;
@@ -148,6 +148,14 @@ namespace PictoArcher.Core
             ShotFlying(into, from, first, ShotSpeed, t, VolleyStart, VolleyEnd, ShotSize, CardDemoTint.None);
             ShotFlying(into, from, second, ShotSpeed, t, VolleyStart, VolleyEnd, ShotSize, CardDemoTint.None);
             if (!float.IsNaN(third)) ShotFlying(into, from, third, ShotSpeed, t, VolleyStart, VolleyEnd, ShotSize, CardDemoTint.None);
+        }
+
+        // 斜め上の敵へメインの弾、それとは関係なく画面に対して決まった2つの向きにも撃つ（サイド ←→、リア ↑↓）
+        static void FixedVolley(float t, List<CardDemoActor> into, float fixedA, float fixedB)
+        {
+            var from = new Vector2(-1.5f, -2f);
+            Enemy(into, from + new Vector2(4f, 4f), 1f, CardDemoTint.None);
+            Volley(t, into, from, 45f, fixedA, fixedB);
         }
 
         // 同じ向きに続けて2発
