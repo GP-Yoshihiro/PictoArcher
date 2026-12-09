@@ -45,6 +45,25 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(1, timer.CurrentStage);
         }
 
+        [Test] public void Stop_EndsTheRemainingStages()
+        {
+            var timer = new WaveStageTimer(3, 6f);
+            timer.Stop();
+            Assert.IsFalse(timer.HasNext, "ボスが倒れたら、残りの段階は出さない");
+            Assert.IsFalse(timer.Tick(100f, true));
+            Assert.AreEqual(0, timer.CurrentStage);
+            Assert.AreEqual(2, timer.ReachedStage, "止めたら、HUD の段階の点は最後まで埋める");
+        }
+
+        [Test] public void ReachedStage_FollowsTheCurrentStage_UntilStopped()
+        {
+            var timer = new WaveStageTimer(3, 6f);
+            Assert.AreEqual(3, timer.StageCount);
+            Assert.AreEqual(0, timer.ReachedStage);
+            timer.Tick(0f, true);
+            Assert.AreEqual(1, timer.ReachedStage);
+        }
+
         [Test] public void InvalidArguments_Throw()
         {
             Assert.Throws<System.ArgumentOutOfRangeException>(() => new WaveStageTimer(0, 6f));

@@ -435,6 +435,20 @@ namespace PictoArcher.Tests.PlayMode
             // テストの asmdef は TextMeshPro を参照しないので、文字はリフレクションで読む
             var wave = (Component)typeof(HudView).GetField("_wave", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(hud);
             Assert.AreEqual("1/50", (string)wave.GetType().GetProperty("text").GetValue(wave));
+            var hudFlags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var banner = (Component)typeof(HudView).GetField("_banner", hudFlags).GetValue(hud);
+            Assert.AreEqual("1/50", (string)banner.GetType().GetProperty("text").GetValue(banner), "ウェーブの始まりに真ん中へ大きく出す");
+            Assert.AreEqual(0, hud.ShownStageDots, "1段のウェーブでは段階の点を出さない");
+
+            // 左下のプレイヤーの情報に HP の数字とバーを出す
+            var status = Object.FindAnyObjectByType<HudStatusView>();
+            var hpText = (Component)typeof(HudStatusView).GetField("_hp", hudFlags).GetValue(status);
+            var hpFill = (RectTransform)typeof(HudStatusView).GetField("_hpFill", hudFlags).GetValue(status);
+            var hpParts = ((string)hpText.GetType().GetProperty("text").GetValue(hpText)).Split('/');
+            Assert.AreEqual(2, hpParts.Length, "HP は 今/最大");
+            int hpNow = int.Parse(hpParts[0]), hpMax = int.Parse(hpParts[1]);
+            Assert.Greater(hpMax, 0);
+            Assert.AreEqual((float)hpNow / hpMax, hpFill.anchorMax.x, 0.001f, "HP バーは残りの割合");
 
             // ボスの HP バー：ボスがいない間は隠れていて、ボスが出たら HP の割合を写す
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -582,10 +596,11 @@ namespace PictoArcher.Tests.PlayMode
             public readonly WaveSpawnSystem Spawner;
             public readonly int Before;
             public bool Cleared;
-            readonly WaveDefinition _wave = AssetDatabase.LoadAssetAtPath<WaveDefinition>("Assets/_Project/Data/Waves/Wave_Test_B.asset");
+            readonly WaveDefinition _wave;
 
-            public StageRig(int stageCount, float stageSeconds)
+            public StageRig(int stageCount, float stageSeconds, string wavePath = "Assets/_Project/Data/Waves/Wave_Test_B.asset")
             {
+                _wave = AssetDatabase.LoadAssetAtPath<WaveDefinition>(wavePath);
                 Rig.Tick(1f);
                 Before = Rig.Spawned.Count;
                 Spawner = new WaveSpawnSystem(Rig.Enemies);
@@ -605,11 +620,60 @@ namespace PictoArcher.Tests.PlayMode
                 for (int i = Before; i < Rig.Spawned.Count; i++) if (Rig.Spawned[i].IsAlive) Rig.Spawned[i].TakeHit(new Damage(1000));
             }
 
+            public void KillBoss()
+            {
+                for (int i = Before; i < Rig.Spawned.Count; i++)
+                {
+                    if (Rig.Spawned[i] is EnemyUnit unit && unit.Definition.IsBoss) unit.TakeHit(new Damage(1000000));
+                }
+            }
+
             public void Dispose()
             {
                 Spawner.Dispose();
                 Rig.Dispose();
             }
+        }
+
+        const string BossWavePath = "Assets/_Project/Data/Waves/Wave10.asset";   // 中ボスと雑魚2体。2段なら 2・1
+
+        [UnityTest]
+        public IEnumerator Stages_BossDeath_StopsTheRemainingStages_AndTheWaveClearsWhenTheRestDie()
+        {
+            var stages = new StageRig(2, 2f, BossWavePath);
+            stages.Tick(1.5f);
+            Assert.AreEqual(2, stages.SpawnedCount);
+
+            stages.KillBoss();
+            stages.Tick(5f);
+            Assert.AreEqual(0, stages.Rig.Enemies.PendingCount, "ボスが倒れたら、秒数がたっても次の段階の予兆は出ない");
+            Assert.AreEqual(2, stages.SpawnedCount);
+            Assert.IsFalse(stages.Cleared, "残っている雑魚を倒すまではクリアにしない");
+
+            stages.KillSpawned();
+            stages.Tick(0.3f);
+            Assert.IsTrue(stages.Cleared);
+
+            stages.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Stages_BossDeath_CancelsTheNextStageTelegraphs()
+        {
+            var stages = new StageRig(2, 1f, BossWavePath);
+            stages.Tick(1.5f);
+            stages.Tick(0.9f);
+            Assert.AreEqual(1, stages.Rig.Enemies.PendingCount, "秒数がたって次の段階の予兆が出ている");
+
+            stages.KillBoss();
+            stages.Tick(0.1f);
+            Assert.AreEqual(0, stages.Rig.Enemies.PendingCount, "倒された瞬間に、出かけの予兆も消す");
+            stages.Tick(2f);
+            Assert.AreEqual(2, stages.SpawnedCount);
+
+            stages.Dispose();
+            yield return null;
         }
 
         [UnityTest]

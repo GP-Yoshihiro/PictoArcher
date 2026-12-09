@@ -9,6 +9,7 @@ namespace PictoArcher.Game
     /// 1ウェーブの出現と全滅の見張り。ウェーブの敵を段階（群れ）に分け、Begin で最初の段階の出現位置に同時に予兆を出す。
     /// 段階の敵が出たあと、場の敵が全部倒れるか決めた秒数がたつかの早い方で次の段階を出す（WaveStageTimer）。
     /// 出た敵は WaveProgress に登録し、最後の段階の予兆が終わったら出し終わりにし、分裂の子を含めて全部死んだら Cleared を出す。
+    /// 中ボス・ボスが倒れたら、残りの段階と出かけの予兆はやめる（残っている敵を倒せばクリア）。
     /// </summary>
     public sealed class WaveSpawnSystem : ITickable, IDisposable
     {
@@ -29,6 +30,11 @@ namespace PictoArcher.Game
         int _nextId;
 
         public event Action Cleared;
+
+        /// <summary>今のウェーブの段階の数（まだ始めていなければ 0）。</summary>
+        public int StageCount => _stages != null ? _stages.StageCount : 0;
+        /// <summary>何段階目まで出したか（0 から）。ボスが倒れて残りをやめたら、最後まで出したことにする。</summary>
+        public int ReachedStage => _stages != null ? _stages.ReachedStage : 0;
 
         public WaveSpawnSystem(EnemySystem enemies)
         {
@@ -104,6 +110,7 @@ namespace PictoArcher.Game
         // まだ数えていない死んだ敵は、Died がこれから届く敵だけ（分裂の親も、子を出した次の Tick の始めに届き、見た目はまだ消えていない）
         void HandleDied(EnemyDeath death)
         {
+            if (_waitingForSpawns && death.Definition != null && death.Definition.IsBoss) StopStages();
             int fallback = -1;
             for (int i = 0; i < _alive.Count; i++)
             {
@@ -116,6 +123,13 @@ namespace PictoArcher.Game
             }
             // 位置が食い違っても、ウェーブが終わらなくならないよう、先頭の死んだ敵で数える
             if (fallback >= 0) MarkKilledAt(fallback);
+        }
+
+        void StopStages()
+        {
+            if (!_stages.HasNext && _enemies.PendingCount == 0) return;
+            _stages.Stop();
+            _enemies.CancelWaveSpawns();
         }
 
         void MarkKilledAt(int index)
