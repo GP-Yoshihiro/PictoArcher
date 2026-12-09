@@ -212,15 +212,21 @@ def move_speed_up():
     return [a, b, c, badge(+1)]
 
 
+def bullet(L, x, y, length, h, color):
+    """右向きの弾。丸い尻と、とがった先。(x, y) は先の位置。"""
+    L.rrect(x - length, y - h / 2, x - h * 0.6, y + h / 2, h / 2, color)
+    L.poly([(x - h * 0.9, y - h / 2), (x, y), (x - h * 0.9, y + h / 2)], color)
+
+
 def attack_speed_up():
+    # 連射：同じ向きに間をつめて続く赤い弾3つと、うしろの速さの線。右下に「上がる」のバッジ
     a = Layer()
-    # 弾（右向き）
-    a.rrect(62, 46, 100, 82, 18)
-    a.poly([(86, 46), (116, 64), (86, 82)])
+    for x, y in ((118, 30), (92, 56), (66, 82)):
+        bullet(a, x, y, 34, 20, RED)
     b = Layer()
-    for x in (18, 40):  # »
-        b.line([(x, 42), (x + 16, 64), (x, 86)], 8)
-    return [a, b]
+    for x, y in ((118, 30), (92, 56), (66, 82)):
+        b.line([(x - 58, y), (x - 44, y)], 6)
+    return [b, a, badge(+1)]
 
 
 def front_shot():
@@ -291,15 +297,29 @@ def enemy_bounce():
     return [a, b, c]
 
 
+def shield_half(left, color=GRAY):
+    """盾（上が平らで下がとがった形）の左か右の半分。割れ目はぎざぎざで、外へ傾けて開く。"""
+    L = Layer()
+    crack = [(64, 30), (58, 46), (68, 60), (58, 76), (66, 92), (64, 116)]
+    if left:
+        pts = [(24, 30)] + crack + [(40, 100), (24, 70)]
+    else:
+        pts = [(104, 30), (104, 70), (88, 100)] + crack[::-1]
+    dx = -10 if left else 10
+    L.poly([(x + dx, y) for x, y in pts], color)
+    # 割れて外へ開く（下のとがった所を軸に、左は左へ、右は右へ傾ける）
+    L.im = L.im.rotate(8 if left else -8, resample=Image.BICUBIC, center=((64 + dx) * S, 116 * S))
+    return L
+
+
 def pierce():
-    a = Layer()
-    enemy(a, 64, 64, 22)
-    b = Layer()
-    # ⤳：敵をすり抜ける波の矢印
-    pts = [(10 + i * 4, 64 + 10 * math.sin(i * 0.55)) for i in range(25)]
-    b.line(pts, 7)
-    b.head(116, 64 + 10 * math.sin(26 * 0.55) * 0.3, 0, 20)
-    return [a, b]
+    # 盾を割って突き抜ける矢印（灰色の盾が左右に割れ、割れ目を白い矢印が下から上へ通る）
+    c = Layer()
+    for x, y, r in ((22, 20, 5), (106, 22, 4), (44, 10, 3), (86, 8, 3)):   # 割れたかけら
+        c.circle(x, y, r, LIGHT)
+    d = Layer()
+    d.arrow(64, 124, 64, 8, 10, 28)
+    return [shield_half(True), shield_half(False), c, d]
 
 
 def fire():
@@ -325,10 +345,21 @@ def ice():
     return [a]
 
 
+def drop(L, cx, cy, r, color):
+    """水のしずく（上がとがった丸）。(cx, cy) は丸の中心。"""
+    L.circle(cx, cy, r, color)
+    L.poly([(cx - r * 0.87, cy - r * 0.5), (cx, cy - r * 2.1), (cx + r * 0.87, cy - r * 0.5)], color)
+
+
 def lightning():
+    # 感電：水のしずく×雷。しずくは色の意味（青＝氷）とまぎれないよう明るい灰、雷は白
     a = Layer()
-    a.poly([(76, 6), (34, 68), (60, 68), (46, 122), (96, 52), (68, 52), (86, 6)])
-    return [a]
+    drop(a, 50, 82, 32, LIGHT)
+    b = Layer()
+    drop(b, 104, 112, 9, LIGHT)
+    c = Layer()
+    c.poly([(92, 4), (58, 58), (80, 58), (62, 122), (112, 46), (88, 46), (106, 4)])
+    return [a, b, c]
 
 
 def poison():
