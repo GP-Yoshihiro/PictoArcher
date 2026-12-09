@@ -39,6 +39,7 @@ M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）�
 | `Assets/_Project/Art/Placeholder/UI/` の `Health` `Coin` `Experience` `Level` `Timer` `Boss` `Warning` `BarFill`（HUD） | なし（自作） | なし（自作） | `UiIconVisual.asset` の HUD の枠、HUD のバー | 図形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `WeaponGun` `WeaponLaser` `WeaponLauncher` `CardFrame` `Trophy`（武器・カード・結果） | なし（自作） | なし（自作） | `UiIconVisual.asset` の武器・カード・結果の枠 | 図形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `GuideArrowKey` `GuideMouse` `GuideHand`（操作案内） | なし（自作） | なし（自作） | `UiIconVisual.asset` の操作案内の枠、`Prefabs/UI/ControlGuide.prefab` | 矢印キーは矢印だけで英字を描いていない。マウスと手は形だけ。文字なしを目で確認した |
+| `Assets/_Project/Art/Placeholder/Effects/PullRing_0`〜`PullRing_5`（吸い寄せの渦、48×48・6コマ） | なし（自作。Pillow で描いた） | なし（自作） | `Data/Visuals/Effects/PullRing.asset`（強化「敵の死亡時に吸い寄せ」とカードの実演） | 縮む輪と回る腕だけ。白と濃い灰で、5色と文字なしを目で確認した |
 
 ## 音
 

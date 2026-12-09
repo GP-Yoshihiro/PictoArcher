@@ -9,6 +9,7 @@ namespace PictoArcher.Game
     /// 「敵の死亡時」の強化（設計書 §9 の 11・12）：縦・横・円の爆発と、まわりの敵の吸い寄せ。
     /// IEnemyEvents.Died で死んだ位置を覚え、Tick でまとめて処理する（爆発で死んだ敵の爆発も、同じ Tick の中で続けて起こる）。
     /// 爆発のダメージは 量 × 段階 を ShotTraits で倍にしたもの（種類は爆発）。範囲は AreaScale で広がる。吸い寄せは EnemyUnit.Pull。
+    /// 吸い寄せは一度起きると、SecondarySeconds（クールタイム）の間は起きない（爆発は毎回起きる）。
     /// 量・長さ・秒数・見た目は SkillDefinition の調整値。強化の段階は LevelUpSystem.SkillTaken で受ける。
     /// </summary>
     public sealed class DeathEffectSystem : ITickable, IDisposable
@@ -26,6 +27,7 @@ namespace PictoArcher.Game
         int _horizontal;
         int _ring;
         int _pull;
+        IntervalGate _pullGate;
 
         public DeathEffectSystem(SkillCatalog catalog, LevelUpSystem levelUp, IEnemyEvents events, EnemyRegistry enemies, PlayerProjectileSystem shots)
         {
@@ -54,7 +56,10 @@ namespace PictoArcher.Game
                 case SkillId.DeathBlastVertical: _vertical = stack; break;
                 case SkillId.DeathBlastHorizontal: _horizontal = stack; break;
                 case SkillId.DeathBlastRing: _ring = stack; break;
-                case SkillId.DeathPull: _pull = stack; break;
+                case SkillId.DeathPull:
+                    _pull = stack;
+                    if (_pullGate == null) _pullGate = new IntervalGate(PullCooldown());
+                    break;
             }
         }
 
@@ -65,11 +70,12 @@ namespace PictoArcher.Game
 
         public void Tick(float deltaTime)
         {
+            _pullGate?.Tick(deltaTime);
             int budget = MaxPerTick;
             while (_deaths.Count > 0 && budget-- > 0)
             {
                 var position = _deaths.Dequeue();
-                if (_pull > 0) Pull(position);
+                if (_pull > 0 && _pullGate.TryPass()) Pull(position);
                 if (_vertical > 0) Blast(SkillId.DeathBlastVertical, BlastShape.Vertical, _vertical, position);
                 if (_horizontal > 0) Blast(SkillId.DeathBlastHorizontal, BlastShape.Horizontal, _horizontal, position);
                 if (_ring > 0) Blast(SkillId.DeathBlastRing, BlastShape.Ring, _ring, position);
@@ -100,6 +106,12 @@ namespace PictoArcher.Game
                 : shape == BlastShape.Horizontal ? new Vector2(length * 2f, halfWidth * 2f)
                 : new Vector2(length * 2f, length * 2f);
             _shots.PlayEffect(center, 0f, size, definition.EffectVisual, definition.Seconds);
+        }
+
+        float PullCooldown()
+        {
+            var definition = _catalog.DefinitionOf(SkillId.DeathPull);
+            return definition != null ? definition.SecondarySeconds : 0f;
         }
 
         void Pull(Vector2 center)
