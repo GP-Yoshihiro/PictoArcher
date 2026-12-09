@@ -51,6 +51,15 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void LaterWaves_AreSplitIntoStages()
+        {
+            var bands = _run.ExtraStageFromWaves;
+            Assert.AreEqual(1, PictoArcher.Core.WaveStages.Count(1, bands, 8), "ウェーブ1は1段");
+            Assert.Greater(PictoArcher.Core.WaveStages.Count(49, bands, 8), 1, "後のウェーブは段階に分けて出す");
+            Assert.Greater(_run.StageSeconds, 0f);
+        }
+
+        [Test]
         public void WaveDefinition_DefaultsToTier0()
         {
             var wave = ScriptableObject.CreateInstance<WaveDefinition>();

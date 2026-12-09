@@ -41,11 +41,11 @@ namespace PictoArcher.Tests.PlayMode
             RunDefinition _definition;
             readonly bool _ownsDefinition;
 
-            // definition を渡すとそのアセットで回す（渡さなければ試しの2ウェーブ）
-            public Rig(int startWave, RunDefinition definition = null)
+            // definition を渡すとそのアセットで回す（渡さなければ試しの2ウェーブ。段階に分けるのは stageFromWave から。0 なら分けない）
+            public Rig(int startWave, RunDefinition definition = null, int stageFromWave = 0)
             {
                 _ownsDefinition = definition == null;
-                _definition = _ownsDefinition ? NewTestDefinition(startWave) : definition;
+                _definition = _ownsDefinition ? NewTestDefinition(startWave, stageFromWave) : definition;
 
                 var telegraph = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/SpawnTelegraph.prefab").GetComponent<SpawnTelegraphView>();
                 var settings = AssetDatabase.LoadAssetAtPath<SpawnTelegraphSettings>("Assets/_Project/Data/Enemies/SpawnTelegraphSettings.asset");
@@ -57,7 +57,7 @@ namespace PictoArcher.Tests.PlayMode
                 Run.Begin();
             }
 
-            static RunDefinition NewTestDefinition(int startWave)
+            static RunDefinition NewTestDefinition(int startWave, int stageFromWave)
             {
                 var definition = ScriptableObject.CreateInstance<RunDefinition>();
                 var so = new SerializedObject(definition);
@@ -69,6 +69,9 @@ namespace PictoArcher.Tests.PlayMode
                 so.FindProperty("_restSeconds").floatValue = 1.5f;
                 so.FindProperty("_endDelaySeconds").floatValue = 0.5f;
                 so.FindProperty("_enemyHpGrowthPerWave").floatValue = TestHpGrowthPerWave;
+                var stages = so.FindProperty("_extraStageFromWaves");
+                stages.arraySize = stageFromWave > 0 ? 1 : 0;
+                if (stageFromWave > 0) stages.GetArrayElementAtIndex(0).intValue = stageFromWave;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 return definition;
             }
@@ -207,14 +210,16 @@ namespace PictoArcher.Tests.PlayMode
         {
             var run = AssetDatabase.LoadAssetAtPath<RunDefinition>("Assets/_Project/Data/Waves/RunDefinition.asset");
             var rig = new Rig(1, run);
+            int clears = 0;
+            rig.Waves.Cleared += () => clears++;
             for (int n = 1; n <= 50; n++)
             {
                 Assert.AreEqual(n, rig.Run.CurrentWave);
                 int before = rig.Spawned.Count;
                 rig.Tick(1f);   // 予兆が終わって敵が出る
                 Assert.GreaterOrEqual(rig.Spawned.Count - before, 1, "ウェーブ " + n + " の敵が出る");
-                // 分裂する中ボスは子を出すので、いなくなるまで倒し続ける
-                for (int i = 0; i < 20 && rig.Registry.Active.Count > 0; i++)
+                // 分裂する中ボスは子を出し、後のウェーブは段階に分けて出すので、クリアになるまで倒し続ける
+                for (int i = 0; i < 100 && clears < n; i++)
                 {
                     rig.KillAll(100000);
                     rig.Tick(Step);
@@ -550,6 +555,96 @@ namespace PictoArcher.Tests.PlayMode
             _battleLoaded = false;
             SceneManager.LoadScene(SceneTransform.RootSceneName);
             yield return null;
+            yield return null;
+        }
+
+        // ランのウェーブ1を出し切ってから、別の spawner で Wave_Test_B（Chaser 5体）を段階に分けて出す
+        sealed class StageRig
+        {
+            public readonly Rig Rig = new Rig(1);
+            public readonly WaveSpawnSystem Spawner;
+            public readonly int Before;
+            public bool Cleared;
+            readonly WaveDefinition _wave = AssetDatabase.LoadAssetAtPath<WaveDefinition>("Assets/_Project/Data/Waves/Wave_Test_B.asset");
+
+            public StageRig(int stageCount, float stageSeconds)
+            {
+                Rig.Tick(1f);
+                Before = Rig.Spawned.Count;
+                Spawner = new WaveSpawnSystem(Rig.Enemies);
+                Spawner.Cleared += () => Cleared = true;
+                Spawner.Begin(_wave, 1f, stageCount, stageSeconds);
+            }
+
+            public int SpawnedCount => Rig.Spawned.Count - Before;
+
+            public void Tick(float seconds)
+            {
+                for (float t = 0f; t < seconds - 0.0001f; t += Step) { Rig.Enemies.Tick(Step); Spawner.Tick(Step); }
+            }
+
+            public void KillSpawned()
+            {
+                for (int i = Before; i < Rig.Spawned.Count; i++) if (Rig.Spawned[i].IsAlive) Rig.Spawned[i].TakeHit(new Damage(1000));
+            }
+
+            public void Dispose()
+            {
+                Spawner.Dispose();
+                Rig.Dispose();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Stages_NextStageComesWhenFieldIsCleared_AndWaveClearsAfterTheLast()
+        {
+            var stages = new StageRig(2, 30f);
+            Assert.AreEqual(3, stages.Rig.Enemies.PendingCount, "5体を2段に分けると、最初は3つだけ予兆が出る");
+            stages.Tick(1.5f);
+            Assert.AreEqual(3, stages.SpawnedCount);
+
+            stages.KillSpawned();
+            stages.Tick(0.3f);
+            Assert.IsFalse(stages.Cleared, "途中の段階で0体になってもクリアにしない");
+            Assert.AreEqual(2, stages.Rig.Enemies.PendingCount, "倒しきるとすぐ次の2つの予兆が出る");
+
+            stages.Tick(1.5f);
+            Assert.AreEqual(5, stages.SpawnedCount);
+            Assert.IsFalse(stages.Cleared);
+            stages.KillSpawned();
+            stages.Tick(0.3f);
+            Assert.IsTrue(stages.Cleared, "最後の段階を倒したらクリア");
+
+            stages.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Stages_NextStageComesAfterTime_EvenIfEnemiesRemain()
+        {
+            var stages = new StageRig(2, 2f);
+            stages.Tick(1.5f);
+            Assert.AreEqual(3, stages.SpawnedCount);
+            Assert.AreEqual(0, stages.Rig.Enemies.PendingCount, "決めた秒数がたつまでは次を出さない");
+
+            stages.Tick(1.6f);
+            Assert.AreEqual(2, stages.Rig.Enemies.PendingCount, "敵が残っていても、決めた秒数で次の予兆が出る");
+            stages.Tick(1.2f);
+            Assert.AreEqual(5, stages.SpawnedCount);
+            for (int i = stages.Before; i < stages.Before + 3; i++) Assert.IsTrue(stages.Rig.Spawned[i].IsAlive, "前の段階の敵は残ったまま");
+            Assert.IsFalse(stages.Cleared);
+
+            stages.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator LaterWave_RunSplitsTheWaveIntoStages()
+        {
+            // 試しの定義で、ウェーブ2（Wave_Test_B、5体）から2段にする
+            var rig = new Rig(2, stageFromWave: 2);
+            Assert.AreEqual(3, rig.Enemies.PendingCount, "ランから始めても、段階に分けて出る");
+            rig.Dispose();
             yield return null;
         }
     }
