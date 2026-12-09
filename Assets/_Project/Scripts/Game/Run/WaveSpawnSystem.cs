@@ -40,7 +40,8 @@ namespace PictoArcher.Game
         /// <param name="hpMultiplier">ふつうの敵の HP の倍率（ウェーブが進むほど大きい）。中ボス・ボスには掛けない。</param>
         /// <param name="stageCount">敵を何段階に分けて出すか（WaveStages.Count）。並びの前から均等に分ける。</param>
         /// <param name="stageSeconds">段階の敵が出てから、倒しきらなくても次の段階を出すまでの秒数。</param>
-        public void Begin(WaveDefinition wave, float hpMultiplier = 1f, int stageCount = 1, float stageSeconds = 1f)
+        /// <param name="damageMultiplier">ふつうの敵がプレイヤーに与えるダメージの倍率（2周目で上がる）。中ボス・ボスには掛けない。</param>
+        public void Begin(WaveDefinition wave, float hpMultiplier = 1f, int stageCount = 1, float stageSeconds = 1f, float damageMultiplier = 1f)
         {
             if (_waitingForSpawns) throw new InvalidOperationException("前のウェーブを出し終わる前に、次のウェーブは始められません");
             if (_progress != null) _progress.Cleared -= HandleCleared;
@@ -48,6 +49,7 @@ namespace PictoArcher.Game
             _progress = new WaveProgress();
             _progress.Cleared += HandleCleared;
             _enemies.SetHpMultiplier(hpMultiplier);
+            _enemies.SetDamageMultiplier(damageMultiplier);
             _wave = wave;
             _stageSizes = WaveStages.Split(wave.Spawns.Count, stageCount);
             _stages = new WaveStageTimer(stageCount, stageSeconds);

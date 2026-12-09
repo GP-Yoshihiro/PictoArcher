@@ -39,6 +39,7 @@ namespace PictoArcher.Game
         readonly List<KeyValuePair<EnemyUnit, int>> _splits = new List<KeyValuePair<EnemyUnit, int>>();
         readonly List<EnemyDeath> _deferredDeaths = new List<EnemyDeath>();
         float _hpMultiplier = 1f;   // 今のウェーブのふつうの敵の HP の倍率
+        float _damageMultiplier = 1f;   // 今のウェーブのふつうの敵の攻撃力の倍率
 
         public EnemySystem(EnemyRegistry registry, SpawnTelegraphView telegraphPrefab, SpawnTelegraphSettings telegraphSettings,
             AttackTelegraphView attackTelegraphPrefab, EnemyProjectileSystem projectiles, ITarget player, IHittable playerBody,
@@ -62,6 +63,9 @@ namespace PictoArcher.Game
 
         /// <summary>これから出すふつうの敵（呼んだ雑魚・分裂の子も含む）の HP の倍率。中ボス・ボスには掛けない。ウェーブの始めに WaveSpawnSystem が決める。</summary>
         public void SetHpMultiplier(float multiplier) => _hpMultiplier = multiplier;
+
+        /// <summary>これから出すふつうの敵（呼んだ雑魚・分裂の子も含む）がプレイヤーに与えるダメージの倍率。中ボス・ボスには掛けない。ウェーブの始めに WaveSpawnSystem が決める。</summary>
+        public void SetDamageMultiplier(float multiplier) => _damageMultiplier = multiplier;
 
         /// <summary>予兆の途中でまだ出ていない敵の数。</summary>
         public int PendingCount => _pending.Count;
@@ -125,8 +129,11 @@ namespace PictoArcher.Game
             {
                 var view = instance.GetComponent<EnemyView>();
                 view.Init(position);
-                float hpMultiplier = IsBoss(definition) ? 1f : _hpMultiplier;
-                unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards, upgraded, hpMultiplier, pair);
+                bool boss = IsBoss(definition);
+                float hpMultiplier = boss ? 1f : _hpMultiplier;
+                float damageMultiplier = boss ? 1f : _damageMultiplier;
+                unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards, upgraded, hpMultiplier, pair,
+                    damageMultiplier);
             }
             catch
             {
