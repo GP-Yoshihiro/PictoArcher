@@ -142,7 +142,7 @@ namespace PictoArcher.Tests.PlayMode
         {
             _levelUp.Grant(SkillId.DeathPull, 1);
             var dying = Spawn(new Vector2(0f, 8f));
-            var neighbour = Spawn(new Vector2(3f, 8f));
+            var neighbour = Spawn(new Vector2(2f, 8f));
             var before = neighbour.Position;
 
             dying.TakeHit(new Damage(1000));
@@ -154,6 +154,51 @@ namespace PictoArcher.Tests.PlayMode
             }
 
             Assert.Less(Vector2.Distance(neighbour.Position, new Vector2(0f, 8f)), Vector2.Distance(before, new Vector2(0f, 8f)) - 0.2f, "死んだ位置へ近づく");
+        }
+
+        [UnityTest]
+        public IEnumerator DeathPull_WaitsForTheCooldown()
+        {
+            _levelUp.Grant(SkillId.DeathPull, 1);
+            float cooldown = _catalog.DefinitionOf(SkillId.DeathPull).SecondarySeconds;
+            // FakePlayer は右（+x）にいるので、追いかけると隣の敵は倒れた位置から離れる。近づくのは吸い寄せだけ
+            var first = Spawn(new Vector2(-6f, 8f));
+            var firstNeighbour = Spawn(new Vector2(-4f, 8f));
+            var second = Spawn(new Vector2(2f, 8f));
+            var secondNeighbour = Spawn(new Vector2(4f, 8f));
+            float firstX = first.Position.x;
+            float secondX = second.Position.x;
+            float firstGap = Mathf.Abs(firstNeighbour.Position.x - firstX);
+            float secondGap = Mathf.Abs(secondNeighbour.Position.x - secondX);
+
+            // 1体目で吸い寄せが起き、すぐ後の2体目はクールタイムの間なので起きない
+            first.TakeHit(new Damage(1000));
+            _deaths.Tick(0f);
+            second.TakeHit(new Damage(1000));
+            _deaths.Tick(0f);
+            for (int i = 0; i < 5; i++)
+            {
+                _enemies.Tick(0.1f);
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.Less(Mathf.Abs(firstNeighbour.Position.x - firstX), firstGap - 0.2f, "1体目の周りは吸い寄せられる");
+            Assert.GreaterOrEqual(Mathf.Abs(secondNeighbour.Position.x - secondX), secondGap - 0.05f, "クールタイムの間は吸い寄せが起きない");
+
+            // クールタイムが明けると、また起きる
+            _deaths.Tick(cooldown + 0.1f);
+            var third = Spawn(secondNeighbour.Position - new Vector2(2f, 0f));
+            float thirdX = third.Position.x;
+            float thirdGap = Mathf.Abs(secondNeighbour.Position.x - thirdX);
+            third.TakeHit(new Damage(1000));
+            _deaths.Tick(0f);
+            for (int i = 0; i < 5; i++)
+            {
+                _enemies.Tick(0.1f);
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.Less(Mathf.Abs(secondNeighbour.Position.x - thirdX), thirdGap - 0.2f, "クールタイムが明けると吸い寄せられる");
         }
 
         [UnityTest]

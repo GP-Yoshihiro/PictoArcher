@@ -18,10 +18,10 @@ MonoBehaviour:
   _weight: 10
   _amountPerStack: 6
   _angleDegrees: 0
-  _distance: 5
+  _distance: 3
   _seconds: 0.8
   _visualPerStack: 0
   _effectVisual: {fileID: 11400000, guid: 19bf355ed84e433eaae7b8a8013382b3, type: 2}
   _secondaryAmount: 0
   _secondaryDistance: 0
-  _secondarySeconds: 0
+  _secondarySeconds: 3
