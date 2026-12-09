@@ -26,7 +26,8 @@ namespace PictoArcher.Tests.PlayMode
             public int Hp => 100;
             public int MaxHp => 100;
             public bool IsInvulnerable => false;
-            public void TakeHit(Damage damage) { }
+            public int LastDamage { get; private set; }
+            public void TakeHit(Damage damage) => LastDamage = damage.Amount;
         }
 
         sealed class Rig
@@ -270,13 +271,13 @@ namespace PictoArcher.Tests.PlayMode
             return wave;
         }
 
-        static EnemyUnit SpawnWithHpMultiplier(Rig rig, string enemy, float hpMultiplier)
+        static EnemyUnit SpawnWithHpMultiplier(Rig rig, string enemy, float hpMultiplier, float damageMultiplier = 1f)
         {
             rig.Tick(1f);   // ランのウェーブ1の敵を先に出し切る（あとで探す敵と混ざらないように）
             int before = rig.Spawned.Count;
             var wave = OneEnemyWave(enemy);
             var spawner = new WaveSpawnSystem(rig.Enemies);
-            spawner.Begin(wave, hpMultiplier);
+            spawner.Begin(wave, hpMultiplier, 1, 1f, damageMultiplier);
             for (int i = 0; i < 10; i++) { rig.Enemies.Tick(Step); spawner.Tick(Step); }
             EnemyUnit unit = null;
             for (int i = before; i < rig.Spawned.Count && unit == null; i++)
@@ -295,6 +296,22 @@ namespace PictoArcher.Tests.PlayMode
             var chaser = SpawnWithHpMultiplier(rig, "Chaser", 2f);
             Assert.IsNotNull(chaser);
             Assert.AreEqual(chaser.Definition.MaxHp * 2, chaser.MaxHp, "ふつうの敵はウェーブの倍率で HP が増える");
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WaveDamageMultiplier_RaisesNormalEnemyDamage_ButNotBosses()
+        {
+            var rig = new Rig(1);
+            var chaser = SpawnWithHpMultiplier(rig, "Chaser", 1f, 1.5f);
+            Assert.IsNotNull(chaser);
+            chaser.HitTarget(10, DamageKind.Direct);
+            Assert.AreEqual(15, rig.Player.LastDamage, "ふつうの敵はウェーブの倍率でダメージが増える");
+            var boss = SpawnWithHpMultiplier(rig, "BossA", 1f, 1.5f);
+            Assert.IsNotNull(boss);
+            boss.HitTarget(10, DamageKind.Direct);
+            Assert.AreEqual(10, rig.Player.LastDamage, "ボスには掛けない");
             rig.Dispose();
             yield return null;
         }

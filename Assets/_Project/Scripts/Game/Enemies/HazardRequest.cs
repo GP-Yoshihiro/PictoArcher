@@ -41,5 +41,10 @@ namespace PictoArcher.Game
         /// <summary>予兆の間、ShellOrigin から Center へ飛ばす弾（見た目だけ。当たりは持たない）。null なら飛ばさない。</summary>
         public EnemyProjectileDefinition Shell { get; }
         public Vector2 ShellOrigin { get; }
+
+        /// <summary>ダメージだけ damage に変えた写し。</summary>
+        public HazardRequest WithDamage(int damage)
+            => new HazardRequest(Center, Radius, TelegraphSeconds, ActiveSeconds, DamageInterval, damage, DamageKind, ZonePrefab, ZoneVisual, ZoneColor,
+                Shell, ShellOrigin);
     }
 }

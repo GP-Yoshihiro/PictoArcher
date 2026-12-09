@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.CountdownBehaviorDefinition
   _timeLimitSeconds: 20
   _warningSeconds: 3
-  _instantKill: 1
+  _instantKill: 0
   _bigDamage: 50
   _flashBlinksPerSecond: 2
   _flashMaxAlpha: 0.55

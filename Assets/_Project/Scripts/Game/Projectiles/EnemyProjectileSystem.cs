@@ -30,11 +30,12 @@ namespace PictoArcher.Game
         /// <summary>今飛んでいる弾の数。</summary>
         public int Count => _flying.Count;
 
-        public void Fire(EnemyProjectileDefinition definition, Vector2 origin, Vector2 direction)
+        /// <summary>damage は当たったときのダメージ（ウェーブの倍率を掛けたもの）。</summary>
+        public void Fire(EnemyProjectileDefinition definition, Vector2 origin, Vector2 direction, int damage)
         {
             var view = UnityEngine.Object.Instantiate(definition.Prefab);
             view.Launch(origin, direction.normalized * definition.Speed, definition.Visual);
-            _flying.Add(new Flying { View = view, Remaining = definition.Lifetime, Damage = definition.Damage });
+            _flying.Add(new Flying { View = view, Remaining = definition.Lifetime, Damage = damage });
         }
 
         public void Tick(float deltaTime)
