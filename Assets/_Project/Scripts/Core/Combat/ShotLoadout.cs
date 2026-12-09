@@ -6,7 +6,8 @@ namespace PictoArcher.Core
     /// <summary>
     /// 「弾が増える」強化の段階（設計書 §9 の 6）と、1回撃つときの弾の向き・位置・待ちの一覧の作り方。
     /// フロント：前に並ぶ（1 + 段階 本）／ダイアゴナル：斜め前の左右へ段階ごとに角度を広げて1組ずつ／
-    /// サイド：左右／リア：後ろ／マルチショット：全部を同じ向きでもう1回ずつ、間隔をあけて続けて撃つ。
+    /// サイド：画面の左右（←→）／リア：画面の上下（↑↓）。サイドとリアは狙う向きに関係なく向きが決まっていて、メインの弾と重なってもそのまま足す。
+    /// マルチショット：全部を同じ向きでもう1回ずつ、間隔をあけて続けて撃つ。
     /// </summary>
     public sealed class ShotLoadout
     {
@@ -27,7 +28,7 @@ namespace PictoArcher.Core
         {
             get
             {
-                int volley = 1 + FrontStacks + 2 * DiagonalStacks + (SideStacks > 0 ? 2 : 0) + (RearStacks > 0 ? 1 : 0);
+                int volley = 1 + FrontStacks + 2 * DiagonalStacks + (SideStacks > 0 ? 2 : 0) + (RearStacks > 0 ? 2 : 0);
                 return volley * (1 + MultiStacks);
             }
         }
@@ -55,10 +56,14 @@ namespace PictoArcher.Core
                 }
                 if (SideStacks > 0)
                 {
-                    results.Add(new ShotSpec(perpendicular, Vector2.zero, delay));
-                    results.Add(new ShotSpec(-perpendicular, Vector2.zero, delay));
+                    results.Add(new ShotSpec(Vector2.left, Vector2.zero, delay));
+                    results.Add(new ShotSpec(Vector2.right, Vector2.zero, delay));
                 }
-                if (RearStacks > 0) results.Add(new ShotSpec(-forward, Vector2.zero, delay));
+                if (RearStacks > 0)
+                {
+                    results.Add(new ShotSpec(Vector2.up, Vector2.zero, delay));
+                    results.Add(new ShotSpec(Vector2.down, Vector2.zero, delay));
+                }
             }
         }
 

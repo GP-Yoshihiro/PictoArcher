@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: FinalBoss
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.EnemyDefinition
   _prefab: {fileID: 6700630547894881707, guid: bf086785e382a0447a4f47867592c678, type: 3}
-  _maxHp: 2000
+  _maxHp: 3600
   _moveSpeed: 3
   _contactDamage: 30
   _xpReward: 100

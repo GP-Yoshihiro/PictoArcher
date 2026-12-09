@@ -5,5 +5,9 @@ namespace PictoArcher.Game
     {
         int CurrentWave { get; }
         int TotalWaves { get; }
+        /// <summary>戦っている今のウェーブの段階の数。休みの間とウェーブ0（チュートリアル）は 0。</summary>
+        int StageCount { get; }
+        /// <summary>何段階目まで出たか（0 から）。</summary>
+        int ReachedStage { get; }
     }
 }

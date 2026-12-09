@@ -38,6 +38,8 @@ namespace PictoArcher.Game
 
         public int CurrentWave => _sequence.CurrentWave;
         public int TotalWaves => WaveLayout.TotalWaves;
+        public int StageCount => _sequence.Phase == WavePhase.Fighting && _sequence.CurrentWave > 0 && !_ended ? _spawner.StageCount : 0;
+        public int ReachedStage => _spawner.ReachedStage;
         public bool IsCleared { get; private set; }
         public bool IsOver => _ended && _endTimer >= _definition.EndDelaySeconds;
         /// <summary>ウェーブ1が始まってから終わる（死ぬか 50 ウェーブ目をクリアする）までの Tick の合計。一時停止中は Tick が止まるので数えない。</summary>
@@ -84,7 +86,8 @@ namespace PictoArcher.Game
             _counting = true;
             var definition = _definition.WaveFor(wave);
             int stages = WaveStages.Count(wave, _definition.ExtraStageFromWaves, definition.Spawns.Count);
-            _spawner.Begin(definition, WaveHpScaling.Multiplier(wave, _definition.EnemyHpGrowthPerWave), stages, _definition.StageSeconds);
+            _spawner.Begin(definition, WaveHpScaling.Multiplier(wave, _definition.EnemyHpGrowthPerWave), stages, _definition.StageSeconds,
+                WaveDamageScaling.Multiplier(wave, _definition.EnemyDamageGrowthFromWave, _definition.EnemyDamageGrowthPerWave));
         }
 
         void HandleCleared()

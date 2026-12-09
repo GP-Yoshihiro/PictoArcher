@@ -21,7 +21,15 @@ namespace PictoArcher.Core
         }
 
         public int CurrentStage { get; private set; }
-        public bool HasNext => CurrentStage < _stageCount - 1;
+        public int StageCount => _stageCount;
+        public bool HasNext => !_stopped && CurrentStage < _stageCount - 1;
+        bool _stopped;
+
+        /// <summary>何段階目まで来たか（0 から。HUD の段階の点）。止めたら、最後の段階まで来たことにする。</summary>
+        public int ReachedStage => _stopped ? _stageCount - 1 : CurrentStage;
+
+        /// <summary>残りの段階を出さないことにする（ボスが倒れたとき）。</summary>
+        public void Stop() => _stopped = true;
 
         /// <param name="fieldEmpty">場の敵（前の段階の残りも含む）が全部倒れた。</param>
         /// <returns>次の段階へ進んだら true（呼んだ側が次の段階の敵を出す）。</returns>

@@ -9,6 +9,7 @@ namespace PictoArcher.Game
     /// 1ウェーブの出現と全滅の見張り。ウェーブの敵を段階（群れ）に分け、Begin で最初の段階の出現位置に同時に予兆を出す。
     /// 段階の敵が出たあと、場の敵が全部倒れるか決めた秒数がたつかの早い方で次の段階を出す（WaveStageTimer）。
     /// 出た敵は WaveProgress に登録し、最後の段階の予兆が終わったら出し終わりにし、分裂の子を含めて全部死んだら Cleared を出す。
+    /// 中ボス・ボスが倒れたら、残りの段階と出かけの予兆はやめる（残っている敵を倒せばクリア）。
     /// </summary>
     public sealed class WaveSpawnSystem : ITickable, IDisposable
     {
@@ -30,6 +31,11 @@ namespace PictoArcher.Game
 
         public event Action Cleared;
 
+        /// <summary>今のウェーブの段階の数（まだ始めていなければ 0）。</summary>
+        public int StageCount => _stages != null ? _stages.StageCount : 0;
+        /// <summary>何段階目まで出したか（0 から）。ボスが倒れて残りをやめたら、最後まで出したことにする。</summary>
+        public int ReachedStage => _stages != null ? _stages.ReachedStage : 0;
+
         public WaveSpawnSystem(EnemySystem enemies)
         {
             _enemies = enemies;
@@ -40,7 +46,8 @@ namespace PictoArcher.Game
         /// <param name="hpMultiplier">ふつうの敵の HP の倍率（ウェーブが進むほど大きい）。中ボス・ボスには掛けない。</param>
         /// <param name="stageCount">敵を何段階に分けて出すか（WaveStages.Count）。並びの前から均等に分ける。</param>
         /// <param name="stageSeconds">段階の敵が出てから、倒しきらなくても次の段階を出すまでの秒数。</param>
-        public void Begin(WaveDefinition wave, float hpMultiplier = 1f, int stageCount = 1, float stageSeconds = 1f)
+        /// <param name="damageMultiplier">ふつうの敵がプレイヤーに与えるダメージの倍率（2周目で上がる）。中ボス・ボスには掛けない。</param>
+        public void Begin(WaveDefinition wave, float hpMultiplier = 1f, int stageCount = 1, float stageSeconds = 1f, float damageMultiplier = 1f)
         {
             if (_waitingForSpawns) throw new InvalidOperationException("前のウェーブを出し終わる前に、次のウェーブは始められません");
             if (_progress != null) _progress.Cleared -= HandleCleared;
@@ -48,6 +55,7 @@ namespace PictoArcher.Game
             _progress = new WaveProgress();
             _progress.Cleared += HandleCleared;
             _enemies.SetHpMultiplier(hpMultiplier);
+            _enemies.SetDamageMultiplier(damageMultiplier);
             _wave = wave;
             _stageSizes = WaveStages.Split(wave.Spawns.Count, stageCount);
             _stages = new WaveStageTimer(stageCount, stageSeconds);
@@ -102,6 +110,7 @@ namespace PictoArcher.Game
         // まだ数えていない死んだ敵は、Died がこれから届く敵だけ（分裂の親も、子を出した次の Tick の始めに届き、見た目はまだ消えていない）
         void HandleDied(EnemyDeath death)
         {
+            if (_waitingForSpawns && death.Definition != null && death.Definition.IsBoss) StopStages();
             int fallback = -1;
             for (int i = 0; i < _alive.Count; i++)
             {
@@ -114,6 +123,13 @@ namespace PictoArcher.Game
             }
             // 位置が食い違っても、ウェーブが終わらなくならないよう、先頭の死んだ敵で数える
             if (fallback >= 0) MarkKilledAt(fallback);
+        }
+
+        void StopStages()
+        {
+            if (!_stages.HasNext && _enemies.PendingCount == 0) return;
+            _stages.Stop();
+            _enemies.CancelWaveSpawns();
         }
 
         void MarkKilledAt(int index)

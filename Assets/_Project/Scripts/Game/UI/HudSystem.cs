@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace PictoArcher.Game
 {
-    /// <summary>HUD に今の値を写す。上の帯（ウェーブ、ボスの HP）と育ち（経験値、★n、コイン、強化の絵）はシーンの Canvas に置いたもの、頭上の HP はプレハブから作る。</summary>
+    /// <summary>HUD に今の値を写す。上の帯（ウェーブ、段階の点、ボスの HP）と、ウェーブの始まりの大きな n/50、左下のプレイヤーの情報（HP、経験値、★n、コイン、強化の絵）はシーンの Canvas に置いたもの、頭上の HP はプレハブから作る。</summary>
     public sealed class HudSystem : ITickable, IDisposable
     {
         readonly HudView _hud;
@@ -18,6 +18,7 @@ namespace PictoArcher.Game
         readonly ITarget _playerBody;
         readonly IWaveStatus _waves;
         readonly IBossStatus _boss;
+        bool _wasFighting;   // 前のフレームで戦っていたか（ウェーブの始まりに大きな n/50 を出す）
 
         public HudSystem(HudView hud, HudStatusView status, HeadHpView headHpPrefab, IPlayerStatus player, ITarget playerBody, IWaveStatus waves, IBossStatus boss,
             IRunStatus run, SkillCatalog skills, UiIconVisual icons, WeaponId weapon)
@@ -39,6 +40,12 @@ namespace PictoArcher.Game
         public void Tick(float deltaTime)
         {
             _hud.SetWave(_waves.CurrentWave, _waves.TotalWaves);
+            bool fighting = _waves.StageCount > 0;
+            if (fighting && !_wasFighting) _hud.ShowBanner(_waves.CurrentWave, _waves.TotalWaves);
+            _wasFighting = fighting;
+            _hud.SetStages(_waves.ReachedStage, _waves.StageCount);
+            _hud.Tick(deltaTime);
+            _status.SetHp(_player.Hp, _player.MaxHp);
             _hud.SetBoss(_boss.HasBoss, _boss.BossHp, _boss.BossMaxHp);
             _status.SetLevel(_run.Level);
             _status.SetCoins(_run.Coins);

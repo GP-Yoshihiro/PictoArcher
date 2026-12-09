@@ -61,24 +61,48 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(5, loadout.ShotCount);
         }
 
-        [Test] public void Side_AddsLeftAndRight()
+        static void AssertDirection(Vector2 expected, Vector2 actual)
+        {
+            Assert.AreEqual(expected.x, actual.x, 1e-5f);
+            Assert.AreEqual(expected.y, actual.y, 1e-5f);
+        }
+
+        [Test] public void Side_AddsScreenLeftAndRight_WhateverTheAim()
         {
             var loadout = New();
             loadout.SideStacks = 1;
-            var shots = Build(loadout, Vector2.right);
+            var shots = Build(loadout, new Vector2(3f, 4f));
             Assert.AreEqual(3, shots.Count);
-            Assert.AreEqual(90f, Vector2.Angle(Vector2.right, shots[1].Direction), 1e-3f);
-            Assert.AreEqual(90f, Vector2.Angle(Vector2.right, shots[2].Direction), 1e-3f);
-            Assert.AreEqual(0f, (shots[1].Direction + shots[2].Direction).magnitude, 1e-4f);
+            Assert.AreEqual(3, loadout.ShotCount);
+            AssertDirection(new Vector2(0.6f, 0.8f), shots[0].Direction);
+            AssertDirection(Vector2.left, shots[1].Direction);
+            AssertDirection(Vector2.right, shots[2].Direction);
         }
 
-        [Test] public void Rear_AddsOneBackward()
+        [Test] public void Rear_AddsScreenUpAndDown_WhateverTheAim()
         {
             var loadout = New();
             loadout.RearStacks = 1;
-            var shots = Build(loadout, new Vector2(3f, 4f));
-            Assert.AreEqual(2, shots.Count);
-            Assert.AreEqual(180f, Vector2.Angle(shots[0].Direction, shots[1].Direction), 1e-3f);
+            var shots = Build(loadout, new Vector2(3f, -4f));
+            Assert.AreEqual(3, shots.Count);
+            Assert.AreEqual(3, loadout.ShotCount);
+            AssertDirection(Vector2.up, shots[1].Direction);
+            AssertDirection(Vector2.down, shots[2].Direction);
+        }
+
+        [Test] public void SideAndRear_AreAddedEvenWhenTheyOverlapTheMainShot()
+        {
+            var loadout = New();
+            loadout.SideStacks = 1;
+            loadout.RearStacks = 1;
+            var shots = Build(loadout, Vector2.left);
+            Assert.AreEqual(5, shots.Count, "メイン（左）と、左右・上下の4発");
+            Assert.AreEqual(5, loadout.ShotCount);
+            AssertDirection(Vector2.left, shots[0].Direction);
+            AssertDirection(Vector2.left, shots[1].Direction);
+            AssertDirection(Vector2.right, shots[2].Direction);
+            AssertDirection(Vector2.up, shots[3].Direction);
+            AssertDirection(Vector2.down, shots[4].Direction);
         }
 
         [Test] public void Multi_RepeatsTheWholeVolleyWithDelays()
