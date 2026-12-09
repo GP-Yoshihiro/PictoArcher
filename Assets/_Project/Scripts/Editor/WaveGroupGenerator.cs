@@ -106,7 +106,7 @@ namespace PictoArcher.Editor
         }
 
         static bool IsBoss(EnemyDefinition enemy)
-            => enemy != null && (enemy.name == "Splitter" || enemy.name == "BossA" || enemy.name == "FinalBoss");
+            => enemy != null && (enemy.ShowsBossBar || enemy.Split != null);   // ボスはバーを出す。中ボスはバーを出さず分裂する
 
         // 画面の上側の格子から、障害物とボスのまわりを避けて、なるべく離れた点を選ぶ。並びはウェーブごとに決まった順に混ぜる
         static List<Vector2> PickPositions(ObstacleLayout layout, bool hasBoss, Vector2 bossPosition, int count, int wave)
@@ -116,7 +116,7 @@ namespace PictoArcher.Editor
             {
                 for (int xi = 0; xi < 9; xi++)
                 {
-                    var point = new Vector2(-6f + xi * 1.5f, 4.5f + yi * 1.5f);
+                    var point = new Vector2(-5.6f + xi * 1.4f, 4.4f + yi * 1.4f);
                     if (IsNearObstacle(layout, point)) continue;
                     if (hasBoss && (point - bossPosition).magnitude < BossClearance) continue;
                     candidates.Add(point);

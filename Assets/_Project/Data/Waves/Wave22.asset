@@ -14,22 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.WaveDefinition
   _spawns:
   - _enemy: {fileID: 11400000, guid: 1b551eb2fd7209d4e8c5d7d02730f6cb, type: 2}
-    _position: {x: 1.5, y: 6}
+    _position: {x: 1.4, y: 5.8}
     _upgraded: 0
   - _enemy: {fileID: 11400000, guid: 1b551eb2fd7209d4e8c5d7d02730f6cb, type: 2}
-    _position: {x: -3, y: 7.5}
+    _position: {x: -2.8, y: 7.2}
     _upgraded: 0
   - _enemy: {fileID: 11400000, guid: 1b551eb2fd7209d4e8c5d7d02730f6cb, type: 2}
-    _position: {x: 6, y: 9}
+    _position: {x: 5.6, y: 8.6}
     _upgraded: 0
   - _enemy: {fileID: 11400000, guid: 1b551eb2fd7209d4e8c5d7d02730f6cb, type: 2}
-    _position: {x: 3, y: 10.5}
+    _position: {x: 2.8, y: 10}
     _upgraded: 0
   - _enemy: {fileID: 11400000, guid: 1b551eb2fd7209d4e8c5d7d02730f6cb, type: 2}
-    _position: {x: -1.5, y: 4.5}
+    _position: {x: -1.4, y: 4.4}
     _upgraded: 0
   - _enemy: {fileID: 11400000, guid: 1b551eb2fd7209d4e8c5d7d02730f6cb, type: 2}
-    _position: {x: -6, y: 10.5}
+    _position: {x: -5.6, y: 10}
     _upgraded: 0
   _telegraphSeconds: 0.8
   _obstacleLayout: {fileID: 11400000, guid: 801ef152b556b44d1af6158efed4676f, type: 2}

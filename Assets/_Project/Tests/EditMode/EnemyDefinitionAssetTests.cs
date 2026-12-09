@@ -125,7 +125,7 @@ namespace PictoArcher.Tests.EditMode
                 Assert.IsNotNull(wave, "Wave" + number);
                 foreach (var spawn in wave.Spawns)
                 {
-                    bool boss = spawn.Enemy.ShowsBossBar || spawn.Enemy.name == "Splitter";
+                    bool boss = spawn.Enemy.ShowsBossBar || spawn.Enemy.Split != null;
                     bool expected = number >= 26 && !boss;
                     Assert.AreEqual(expected, spawn.Upgraded, "Wave" + number + " の " + spawn.Enemy.name);
                 }
