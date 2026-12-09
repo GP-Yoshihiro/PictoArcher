@@ -53,8 +53,8 @@ namespace PictoArcher.Editor
             }
         }
 
-        // 組の中の数の倍率。1〜10 は 1、11〜35 は 2、36〜50 は 3（段階の数は RunDefinition の ExtraStageFromWaves で増える）
-        static int ScaleOf(int wave) => wave <= 10 ? 1 : wave <= 35 ? 2 : 3;
+        // 組の中の数の倍率。1〜10 は 1、11〜25 は 2、2周目の 26〜50 は 3（段階の数は RunDefinition の ExtraStageFromWaves で増える）
+        static int ScaleOf(int wave) => wave <= 10 ? 1 : wave <= 25 ? 2 : 3;
 
         static void WriteWave(int wave)
         {

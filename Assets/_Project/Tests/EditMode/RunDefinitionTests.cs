@@ -119,7 +119,7 @@ namespace PictoArcher.Tests.EditMode
                 Assert.AreEqual(nameA, wave.GroupA.name, "ウェーブ " + n + " の組 A");
                 Assert.AreEqual(nameB, wave.GroupB.name, "ウェーブ " + n + " の組 B");
 
-                int scale = n <= 10 ? 1 : n <= 35 ? 2 : 3;
+                int scale = n <= 10 ? 1 : n <= 25 ? 2 : 3;
                 PictoArcher.Core.WaveGroupPlan.Counts(n, scale, out int expectedA, out int expectedB);
                 int a = 0, b = 0;
                 foreach (var s in wave.Spawns)
