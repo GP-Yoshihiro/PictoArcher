@@ -84,7 +84,7 @@ namespace PictoArcher.Game
             for (int i = 0; i < _stageSizes[stage]; i++, _nextSpawnIndex++)
             {
                 var spawn = spawns[_nextSpawnIndex];
-                _enemies.Spawn(spawn.Enemy, spawn.Position, _wave.TelegraphSeconds, _wave.Tier, spawn.Upgraded);
+                _enemies.Spawn(spawn.Enemy, spawn.Position, _wave.TelegraphSeconds, _wave.Tier, spawn.Upgraded, new EnemyPair(_wave.GroupA, _wave.GroupB));
             }
         }
 

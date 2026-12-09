@@ -40,6 +40,7 @@ namespace PictoArcher.Game
         readonly SplitTracker _splitTracker;
         readonly float _moveSpeed;
         readonly IChaseRoute _route;
+        readonly EnemyPair _pair;   // 出たウェーブの組の雑魚 A・B（ボスのギミック用）
         readonly EnemyHazardSystem _hazards;
         readonly float _bodyRadius;
         bool _deathRaised;
@@ -53,7 +54,7 @@ namespace PictoArcher.Game
 
         public EnemyUnit(EnemyDefinition definition, EnemyView view, ITarget player, IHittable playerBody,
             AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null, EnemyHazardSystem hazards = null,
-            bool upgraded = false, float hpMultiplier = 1f)
+            bool upgraded = false, float hpMultiplier = 1f, EnemyPair pair = default)
         {
             if (definition.Behavior == null) throw new ArgumentException(definition.name + " に動きと攻撃（Behavior）が入っていません。", nameof(definition));
             if (definition.MoveSpeed < 0f) throw new ArgumentOutOfRangeException(nameof(definition), definition.name + " の速度が負です。");
@@ -67,6 +68,7 @@ namespace PictoArcher.Game
             var look = view.Look;
             _flash = new HitFlash(look != null ? look.FlashSeconds : 0f);
             IsUpgraded = upgraded;
+            _pair = pair;
             if (upgraded && look != null)
             {
                 // 強化版：少し大きく、色を濃く（5色にはしない。灰色を掛けて元の色のまま暗くする）
@@ -180,7 +182,7 @@ namespace PictoArcher.Game
                 var position = Position;
                 var target = _player.Position;
                 var chasePoint = _route != null ? _route.Waypoint(position, _bodyRadius) : target;
-                var context = new EnemyContext(position, target, chasePoint, _moveSpeed, (float)_health.Current / _health.Max, Tier);
+                var context = new EnemyContext(position, target, chasePoint, _moveSpeed, (float)_health.Current / _health.Max, Tier, _pair);
                 velocity = _behavior.Tick(deltaTime, context, this);
             }
             if (!IsAlive) return;   // 自爆したときは、このあとの動きや見た目を更新しない

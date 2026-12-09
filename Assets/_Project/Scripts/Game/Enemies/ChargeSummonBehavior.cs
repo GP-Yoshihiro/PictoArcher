@@ -7,6 +7,7 @@ namespace PictoArcher.Game
     /// 近づく → 突進の予告（向きを決めて止まり、赤い線を満たす）→ 突進 → 近づく → 雑魚を呼ぶ（予兆の間は止まる）→ はじめに戻る。
     /// 範囲攻撃の登場回からは、雑魚を呼んだあとに「近づく → 範囲攻撃の予告（相手のいる場所に赤い円が広がる。止まって「ため」の動き）→ 爆発」を足す。
     /// 間隔を縮める登場回からは、近づく秒数だけを縮める。
+    /// ウェーブに組の雑魚 A・B があれば、自分の攻撃と組のギミック（A の攻撃のすぐあとに B の攻撃）を交互に出し、呼ぶ雑魚も A・B を交互にする。
     /// 突進の向きと範囲攻撃の場所は予告の始めに決め、そのあと相手が動いても変えない（よけられるように）。
     /// </summary>
     public sealed class ChargeSummonBehavior : IEnemyBehavior
@@ -14,7 +15,7 @@ namespace PictoArcher.Game
         // 秒数を足していくと誤差で少し足りなくなるので、この分は終わったとみなす
         const float TimeEpsilon = 1e-4f;
 
-        enum Phase { Approach, ChargeWindup, Charge, Summon, AreaWindup }
+        enum Phase { Approach, ChargeWindup, Charge, Summon, AreaWindup, Gimmick }
 
         // 攻撃の順番。範囲攻撃の登場回より前は、突進と雑魚呼びの2つだけを回す
         const int ChargeAttack = 0;
@@ -29,6 +30,8 @@ namespace PictoArcher.Game
         float _elapsed;
         Vector2 _chargeDirection;
         Vector2 _areaCenter;
+        BorrowedAttackGimmick _gimmick;
+        bool _gimmickNext;   // 次に近づき終えたらギミックを出す
 
         public ChargeSummonBehavior(ChargeSummonBehaviorDefinition definition) => _definition = definition;
 
@@ -51,6 +54,9 @@ namespace PictoArcher.Game
                 case Phase.AreaWindup:
                     attacks.ShowCircle(_areaCenter, _definition.AreaRadius, Progress(_definition.AreaWindupSeconds));
                     return Vector2.zero;
+                case Phase.Gimmick:
+                    if (_gimmick.Tick(deltaTime, context, attacks, out var velocity)) EndGimmick();
+                    return velocity;
                 default:
                     return Vector2.zero;
             }
@@ -64,6 +70,7 @@ namespace PictoArcher.Game
                 case Phase.ChargeWindup: return _definition.ChargeWindupSeconds;
                 case Phase.Charge: return _definition.ChargeDistance / _definition.ChargeSpeed;
                 case Phase.AreaWindup: return _definition.AreaWindupSeconds;
+                case Phase.Gimmick: return float.MaxValue;   // 終わりはギミックが決める
                 default: return _definition.SummonWindupSeconds;
             }
         }
@@ -74,6 +81,7 @@ namespace PictoArcher.Game
             switch (_phase)
             {
                 case Phase.Approach:
+                    if (TryBeginGimmick(context)) break;
                     int attack = _nextAttack % AttackCount();
                     _nextAttack = attack + 1;
                     if (attack == ChargeAttack) BeginChargeWindup(context);
@@ -91,6 +99,25 @@ namespace PictoArcher.Game
                     _phase = Phase.Approach;
                     break;
             }
+        }
+
+        // 組があれば、自分の攻撃とギミックを交互に出す。組がない（または定義にギミックがない）ときは自分の攻撃だけ
+        bool TryBeginGimmick(in EnemyContext context)
+        {
+            if (context.Pair.IsEmpty || _definition.Gimmick == null) return false;
+            bool gimmick = _gimmickNext;
+            _gimmickNext = !_gimmickNext;
+            if (!gimmick) return false;
+            if (_gimmick == null) _gimmick = new BorrowedAttackGimmick(_definition.Gimmick);
+            _gimmick.Begin(context.Pair);
+            _phase = Phase.Gimmick;
+            return true;
+        }
+
+        void EndGimmick()
+        {
+            _phase = Phase.Approach;
+            _elapsed = 0f;
         }
 
         // 予告の進み（0 から 1）。予告の秒数が 0 なら、はじめから満ちている
@@ -127,18 +154,19 @@ namespace PictoArcher.Game
                 _definition.AreaDamage, DamageKind.Explosion, _definition.AreaPrefab, _definition.AreaVisual, _definition.AreaColor));
         }
 
-        // ボスを囲むように等間隔で出す。始めの向きは相手への向きの横にして、相手との間をふさがない
+        // ボスを囲むように等間隔で出す。始めの向きは相手への向きの横にして、相手との間をふさがない。組があれば A・B を交互に呼ぶ
         void BeginSummon(in EnemyContext context, IEnemyAttackPort attacks)
         {
             _phase = Phase.Summon;
             int count = _definition.SummonCount;
-            if (_definition.SummonEnemy == null || count <= 0) return;
+            var pair = context.Pair;
+            if ((pair.IsEmpty && _definition.SummonEnemy == null) || count <= 0) return;
             var toTarget = context.TargetPosition - context.Position;
             var start = new Vector2(-toTarget.y, toTarget.x);
             for (int i = 0; i < count; i++)
             {
                 var position = RingPattern.Point(context.Position, start, i, count, _definition.SummonDistance, _definition.SummonArea);
-                attacks.Summon(_definition.SummonEnemy, position, _definition.SummonWindupSeconds);
+                attacks.Summon(pair.IsEmpty ? _definition.SummonEnemy : pair.At(i), position, _definition.SummonWindupSeconds);
             }
         }
     }
