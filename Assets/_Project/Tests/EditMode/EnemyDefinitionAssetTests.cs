@@ -116,16 +116,19 @@ namespace PictoArcher.Tests.EditMode
                 if (definition.Motion != null) Assert.DoesNotThrow(() => { var _ = definition.Motion.Settings; }, definition.name + " の動きの値");
         }
 
-        [Test] public void UpgradedSpawns_AppearInNormalWaves31To49_Only()
+        [Test] public void UpgradedSpawns_AreEveryMinionInWaves26To50_AndNeverTheBoss()
         {
+            // 26〜50 は組の2周目。雑魚はすべて強化版、中ボス・ボスは強化版にしない
             for (int number = 1; number <= 50; number++)
             {
                 var wave = LoadWave(number);
                 Assert.IsNotNull(wave, "Wave" + number);
-                int upgraded = wave.Spawns.Count(s => s.Upgraded);
-                bool bossWave = number % 5 == 0;
-                if (number >= 31 && !bossWave) Assert.Greater(upgraded, 0, "Wave" + number + " に強化版がある");
-                else Assert.AreEqual(0, upgraded, "Wave" + number + " に強化版はない");
+                foreach (var spawn in wave.Spawns)
+                {
+                    bool boss = spawn.Enemy.ShowsBossBar || spawn.Enemy.name == "Splitter";
+                    bool expected = number >= 26 && !boss;
+                    Assert.AreEqual(expected, spawn.Upgraded, "Wave" + number + " の " + spawn.Enemy.name);
+                }
             }
         }
     }

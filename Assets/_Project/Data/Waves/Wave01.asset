@@ -14,11 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.WaveDefinition
   _spawns:
   - _enemy: {fileID: 11400000, guid: 2a2b127bc0f388b4385a4d2f56d4bfee, type: 2}
-    _position: {x: 6, y: 10.5}
-  - _enemy: {fileID: 11400000, guid: d29a2102cc5f28e45a74ac8d82e9eb02, type: 2}
-    _position: {x: -6, y: 10.5}
-  - _enemy: {fileID: 11400000, guid: d29a2102cc5f28e45a74ac8d82e9eb02, type: 2}
-    _position: {x: 0, y: 4.5}
+    _position: {x: 3, y: 7.5}
+    _upgraded: 0
+  - _enemy: {fileID: 11400000, guid: 2a2b127bc0f388b4385a4d2f56d4bfee, type: 2}
+    _position: {x: -1.5, y: 9}
+    _upgraded: 0
+  - _enemy: {fileID: 11400000, guid: 2a2b127bc0f388b4385a4d2f56d4bfee, type: 2}
+    _position: {x: -1.5, y: 6}
+    _upgraded: 0
   _telegraphSeconds: 0.8
   _obstacleLayout: {fileID: 11400000, guid: 4299bf7acd33544539189c9d850a9df8, type: 2}
   _tier: 0
+  _groupA: {fileID: 11400000, guid: 2a2b127bc0f388b4385a4d2f56d4bfee, type: 2}
+  _groupB: {fileID: 11400000, guid: d29a2102cc5f28e45a74ac8d82e9eb02, type: 2}

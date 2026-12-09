@@ -13,18 +13,32 @@ MonoBehaviour:
   m_Name: Wave18
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.WaveDefinition
   _spawns:
-  - _enemy: {fileID: 11400000, guid: d29a2102cc5f28e45a74ac8d82e9eb02, type: 2}
-    _position: {x: 3, y: 7.5}
-  - _enemy: {fileID: 11400000, guid: d29a2102cc5f28e45a74ac8d82e9eb02, type: 2}
-    _position: {x: -6, y: 7.5}
-  - _enemy: {fileID: 11400000, guid: 4de285c60544a5148938eb09a6c0a583, type: 2}
-    _position: {x: 6, y: 7.5}
-  - _enemy: {fileID: 11400000, guid: 2a2b127bc0f388b4385a4d2f56d4bfee, type: 2}
-    _position: {x: 0, y: 7.5}
   - _enemy: {fileID: 11400000, guid: 043d9c6f40cee424fa725a7cd2e58cd9, type: 2}
-    _position: {x: 0, y: 10.5}
-  - _enemy: {fileID: 11400000, guid: 52210a2338f5e164c85411ed7c502cda, type: 2}
+    _position: {x: -4.5, y: 7.5}
+    _upgraded: 0
+  - _enemy: {fileID: 11400000, guid: 043d9c6f40cee424fa725a7cd2e58cd9, type: 2}
+    _position: {x: 1.5, y: 7.5}
+    _upgraded: 0
+  - _enemy: {fileID: 11400000, guid: 043d9c6f40cee424fa725a7cd2e58cd9, type: 2}
+    _position: {x: -3, y: 4.5}
+    _upgraded: 0
+  - _enemy: {fileID: 11400000, guid: 4de285c60544a5148938eb09a6c0a583, type: 2}
+    _position: {x: 0, y: 4.5}
+    _upgraded: 0
+  - _enemy: {fileID: 11400000, guid: 043d9c6f40cee424fa725a7cd2e58cd9, type: 2}
+    _position: {x: 4.5, y: 9}
+    _upgraded: 0
+  - _enemy: {fileID: 11400000, guid: 043d9c6f40cee424fa725a7cd2e58cd9, type: 2}
     _position: {x: -6, y: 10.5}
+    _upgraded: 0
+  - _enemy: {fileID: 11400000, guid: 043d9c6f40cee424fa725a7cd2e58cd9, type: 2}
+    _position: {x: -1.5, y: 7.5}
+    _upgraded: 0
+  - _enemy: {fileID: 11400000, guid: 4de285c60544a5148938eb09a6c0a583, type: 2}
+    _position: {x: -3, y: 10.5}
+    _upgraded: 0
   _telegraphSeconds: 0.8
   _obstacleLayout: {fileID: 11400000, guid: 801ef152b556b44d1af6158efed4676f, type: 2}
   _tier: 1
+  _groupA: {fileID: 11400000, guid: 043d9c6f40cee424fa725a7cd2e58cd9, type: 2}
+  _groupB: {fileID: 11400000, guid: 4de285c60544a5148938eb09a6c0a583, type: 2}

@@ -25,6 +25,9 @@ namespace PictoArcher.Game
         public float FlashMaxAlpha => _flashMaxAlpha;
         public CountdownView ViewPrefab => _viewPrefab;
 
+        // 時間切れは体で行う攻撃なので、ボスは借りずにこの敵を呼ぶ
+        public override bool LendsAttack => false;
+
         public override IEnemyBehavior Create() => new CountdownBehavior(this);
     }
 }

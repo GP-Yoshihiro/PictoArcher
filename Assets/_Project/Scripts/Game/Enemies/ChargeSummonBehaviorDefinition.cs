@@ -19,6 +19,7 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("呼ぶ雑魚の予兆の秒数。その間ボスは止まる")] float _summonWindupSeconds = 1f;
         [SerializeField, Tooltip("呼ぶ雑魚")] EnemyDefinition _summonEnemy;
         [SerializeField, Tooltip("1回に呼ぶ数")] int _summonCount = 3;
+        [SerializeField, Tooltip("組の雑魚 A・B の攻撃を借りるギミックの調整値。ウェーブに組があれば、自分の攻撃と交互に出す。空ならギミックを出さない")] BossGimmickDefinition _gimmick;
         [SerializeField, Tooltip("ボスから雑魚を出す位置までの距離")] float _summonDistance = 3f;
         [SerializeField, Tooltip("雑魚を出してよい範囲（床の内側）")] Rect _summonArea = new Rect(-6f, -10.5f, 12f, 21f);
 
@@ -44,6 +45,7 @@ namespace PictoArcher.Game
         public float ChargeLineWidth => _chargeLineWidth;
         public float SummonWindupSeconds => _summonWindupSeconds;
         public EnemyDefinition SummonEnemy => _summonEnemy;
+        public BossGimmickDefinition Gimmick => _gimmick;
         public int SummonCount => _summonCount;
         public float SummonDistance => _summonDistance;
         public Rect SummonArea => _summonArea;

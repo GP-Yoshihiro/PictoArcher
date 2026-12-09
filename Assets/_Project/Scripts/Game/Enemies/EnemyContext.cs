@@ -8,7 +8,8 @@ namespace PictoArcher.Game
         public EnemyContext(Vector2 position, Vector2 targetPosition, float moveSpeed, float hpRatio = 1f, int tier = 0)
             : this(position, targetPosition, targetPosition, moveSpeed, hpRatio, tier) { }
 
-        public EnemyContext(Vector2 position, Vector2 targetPosition, Vector2 chasePoint, float moveSpeed, float hpRatio = 1f, int tier = 0)
+        public EnemyContext(Vector2 position, Vector2 targetPosition, Vector2 chasePoint, float moveSpeed, float hpRatio = 1f, int tier = 0,
+            EnemyPair pair = default)
         {
             Position = position;
             TargetPosition = targetPosition;
@@ -16,6 +17,7 @@ namespace PictoArcher.Game
             MoveSpeed = moveSpeed;
             HpRatio = hpRatio;
             Tier = tier;
+            Pair = pair;
         }
 
         /// <summary>この敵の足元の位置。</summary>
@@ -30,5 +32,7 @@ namespace PictoArcher.Game
         public float HpRatio { get; }
         /// <summary>何回目の登場か（0 が最初）。ボスが登場のたびに攻撃を足すときに使う。</summary>
         public int Tier { get; }
+        /// <summary>出たウェーブの組の雑魚 A・B。ボスがギミックと呼ぶ雑魚に使う。組のないときは空。</summary>
+        public EnemyPair Pair { get; }
     }
 }

@@ -6,6 +6,9 @@ namespace PictoArcher.Game
     [CreateAssetMenu(menuName = "PictoArcher/Enemy/ChaseBehavior")]
     public sealed class ChaseBehaviorDefinition : EnemyBehaviorDefinition
     {
+        // 体当たりは体で行う攻撃なので、ボスは借りずにこの敵を呼ぶ
+        public override bool LendsAttack => false;
+
         public override IEnemyBehavior Create() => new ChaseBehavior();
     }
 }
