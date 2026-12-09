@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: LobberBehavior
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.LobberBehaviorDefinition
   _shell: {fileID: 11400000, guid: 587df00e4bf22e845b3962cb096f37ff, type: 2}
-  _attackRange: 8
-  _maxLobRange: 10
-  _interval: 2.5
+  _attackRange: 12
+  _maxLobRange: 12
+  _interval: 2
+  _firstDelaySeconds: 0.5
   _windupSeconds: 0.8
   _minFlightSeconds: 0.5
   _blastRadius: 2
