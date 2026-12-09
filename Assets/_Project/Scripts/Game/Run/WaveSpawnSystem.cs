@@ -32,13 +32,15 @@ namespace PictoArcher.Game
             _enemies.Died += HandleDied;
         }
 
-        public void Begin(WaveDefinition wave)
+        /// <param name="hpMultiplier">ふつうの敵の HP の倍率（ウェーブが進むほど大きい）。中ボス・ボスには掛けない。</param>
+        public void Begin(WaveDefinition wave, float hpMultiplier = 1f)
         {
             if (_waitingForSpawns) throw new InvalidOperationException("前のウェーブを出し終わる前に、次のウェーブは始められません");
             if (_progress != null) _progress.Cleared -= HandleCleared;
             _alive.Clear();
             _progress = new WaveProgress();
             _progress.Cleared += HandleCleared;
+            _enemies.SetHpMultiplier(hpMultiplier);
             var spawns = wave.Spawns;
             for (int i = 0; i < spawns.Count; i++) _enemies.Spawn(spawns[i].Enemy, spawns[i].Position, wave.TelegraphSeconds, wave.Tier, spawns[i].Upgraded);
             _waitingForSpawns = true;

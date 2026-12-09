@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PictoArcher.Game
 {
-    /// <summary>1回のプレイ（ラン）の調整値。どのウェーブを出すか、休みの長さ、終わってから結果へ移るまでの時間。</summary>
+    /// <summary>1回のプレイ（ラン）の調整値。どのウェーブを出すか、休みの長さ、終わってから結果へ移るまでの時間、ふつうの敵の HP の伸び。</summary>
     [CreateAssetMenu(menuName = "PictoArcher/RunDefinition")]
     public sealed class RunDefinition : ScriptableObject
     {
@@ -12,6 +12,7 @@ namespace PictoArcher.Game
         [SerializeField, Min(0f)] float _restSeconds = 1.5f;
         [SerializeField, Min(0f), Tooltip("死んだ・全部クリアしたあと、結果の画面へ移るまでの秒数")] float _endDelaySeconds = 1.2f;
         [SerializeField] Vector2 _playerStart = new Vector2(0f, -2f);
+        [SerializeField, Min(0f), Tooltip("ふつうの敵の HP を、ウェーブ1つごとに元の HP の何割足すか（0.04 なら +4%）。中ボス・ボスには掛けない")] float _enemyHpGrowthPerWave = 0.04f;
         [SerializeField, Tooltip("初めて遊ぶときのウェーブ0。空ならチュートリアルなしでウェーブ1から")] TutorialDefinition _tutorial;
 
         public IReadOnlyList<WaveDefinition> Waves => _waves;
@@ -19,6 +20,7 @@ namespace PictoArcher.Game
         public float RestSeconds => _restSeconds;
         public float EndDelaySeconds => _endDelaySeconds;
         public Vector2 PlayerStart => _playerStart;
+        public float EnemyHpGrowthPerWave => _enemyHpGrowthPerWave;
         public TutorialDefinition Tutorial => _tutorial;
 
         /// <summary>ウェーブ n（1 から）の出現の並び。ウェーブ0（チュートリアル）にはない。</summary>
