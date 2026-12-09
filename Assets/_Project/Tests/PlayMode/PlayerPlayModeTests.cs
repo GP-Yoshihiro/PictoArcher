@@ -438,7 +438,7 @@ namespace PictoArcher.Tests.PlayMode
 
             player.Tick(Step);
             yield return new WaitForFixedUpdate();
-            var view = Object.FindObjectsByType<PlayerView>(FindObjectsSortMode.None)[0];
+            var view = Object.FindObjectsByType<PlayerView>()[0];
             var body = view.GetComponent<Rigidbody2D>();
 
             Assert.AreEqual(Stats.MoveSpeed, body.linearVelocity.magnitude, 0.01f);
@@ -458,11 +458,11 @@ namespace PictoArcher.Tests.PlayMode
             yield return null;
             yield return null;
 
-            Assert.AreEqual(1, Object.FindObjectsByType<PlayerView>(FindObjectsSortMode.None).Length, "プレイヤーが1人出る");
+            Assert.AreEqual(1, Object.FindObjectsByType<PlayerView>().Length, "プレイヤーが1人出る");
             bool shot = false;
             for (float t = 0f; t < 3f && !shot; t += Time.deltaTime)
             {
-                shot = Object.FindObjectsByType<PlayerProjectileView>(FindObjectsSortMode.None).Length > 0;
+                shot = Object.FindObjectsByType<PlayerProjectileView>().Length > 0;
                 yield return null;
             }
             Assert.IsTrue(shot, "敵が出たら自動で撃つ");

@@ -118,7 +118,7 @@ namespace PictoArcher.Tests.PlayMode
                 yield return null;
             }
             Assert.AreEqual(0, Count("Chaser"));
-            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>(FindObjectsSortMode.None).Length, "予兆の絵も消える");
+            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>().Length, "予兆の絵も消える");
         }
 
         [UnityTest]
