@@ -31,13 +31,14 @@ M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）�
 
 ## 仮の絵（自作）
 
-本番の絵が届くまで見た目の表に入れておく絵。外から取り込んでいないので入手先とライセンスはない（この PJ で描いた）。本番の絵に差し替えたら行を消す。
+本番の絵が届くまで見た目の表に入れておく絵。外から取り込んでいないので入手先とライセンスはない（この PJ で描いた）。本番の絵に差し替えたら行を消す。アイコンの絵が届かないときは、仮の絵のまま出す。届いたら同じファイル名で上書きする（`.meta` と取り込み設定はそのまま）。強化と武器のアイコンは `python3 tools/art/build_ui_icons.py` で作り直せる。
 
 | ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
 |---|---|---|---|---|
 | `Assets/_Project/Art/Placeholder/UI/` の `Play` `Pause` `Retry` `Home` `Settings` `Locked` `Volume`（ボタン） | なし（自作） | なし（自作） | `Data/Visuals/UiIconVisual.asset` のボタンの枠 | 図形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `Health` `Coin` `Experience` `Level` `Timer` `Boss` `Warning` `BarFill`（HUD） | なし（自作） | なし（自作） | `UiIconVisual.asset` の HUD の枠、HUD のバー | 図形だけ。文字なしを目で確認した |
-| `Assets/_Project/Art/Placeholder/UI/` の `WeaponGun` `WeaponLaser` `WeaponLauncher` `CardFrame` `Trophy`（武器・カード・結果） | なし（自作） | なし（自作） | `UiIconVisual.asset` の武器・カード・結果の枠 | 図形だけ。文字なしを目で確認した |
+| `Assets/_Project/Art/Placeholder/UI/` の `WeaponGun` `WeaponLaser` `WeaponLauncher` `CardFrame` `Trophy`（武器・カード・結果） | なし（自作。武器3種は `tools/art/build_ui_icons.py` で描いた） | なし（自作） | `UiIconVisual.asset` の武器・カード・結果の枠 | 図形だけ。武器は形で見分ける（拳銃／光線銃と光の線／太い筒と弾頭）。文字なしを目で確認した |
+| `Assets/_Project/Art/Placeholder/UI/Skills/` の26枚（強化のアイコン。`SkillId` と同じ名前） | なし（自作。`tools/art/build_ui_icons.py` で描いた） | なし（自作） | `Data/Skills/` の各 `SkillDefinition` のアイコン（カードと HUD の強化の一覧） | 仕様書「強化」シートの「アイコンの絵」の列のとおり。6 は自機＋向きの矢印、11 は爆発＋│／─／◯。色は意味の色だけ（回復＝緑、攻撃＝赤、氷＝青、経験値＝黄、レア＝紫。毒は黄土色）。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `GuideArrowKey` `GuideMouse` `GuideHand`（操作案内） | なし（自作） | なし（自作） | `UiIconVisual.asset` の操作案内の枠、`Prefabs/UI/ControlGuide.prefab` | 矢印キーは矢印だけで英字を描いていない。マウスと手は形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/Effects/PullRing_0`〜`PullRing_5`（吸い寄せの渦、48×48・6コマ） | なし（自作。Pillow で描いた） | なし（自作） | `Data/Visuals/Effects/PullRing.asset`（強化「敵の死亡時に吸い寄せ」とカードの実演） | 縮む輪と回る腕だけ。白と濃い灰で、5色と文字なしを目で確認した |
 
