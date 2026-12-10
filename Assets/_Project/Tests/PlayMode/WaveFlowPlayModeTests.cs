@@ -271,13 +271,13 @@ namespace PictoArcher.Tests.PlayMode
             return wave;
         }
 
-        static EnemyUnit SpawnWithHpMultiplier(Rig rig, string enemy, float hpMultiplier, float damageMultiplier = 1f)
+        static EnemyUnit SpawnWithHpMultiplier(Rig rig, string enemy, float hpMultiplier, float damageMultiplier = 1f, float bossHpMultiplier = 1f)
         {
             rig.Tick(1f);   // ランのウェーブ1の敵を先に出し切る（あとで探す敵と混ざらないように）
             int before = rig.Spawned.Count;
             var wave = OneEnemyWave(enemy);
             var spawner = new WaveSpawnSystem(rig.Enemies);
-            spawner.Begin(wave, hpMultiplier, 1, 1f, damageMultiplier);
+            spawner.Begin(wave, hpMultiplier, 1, 1f, damageMultiplier, bossHpMultiplier);
             for (int i = 0; i < 10; i++) { rig.Enemies.Tick(Step); spawner.Tick(Step); }
             EnemyUnit unit = null;
             for (int i = before; i < rig.Spawned.Count && unit == null; i++)
@@ -326,6 +326,23 @@ namespace PictoArcher.Tests.PlayMode
             var splitter = SpawnWithHpMultiplier(rig, "Splitter", 2f);
             Assert.IsNotNull(splitter);
             Assert.AreEqual(splitter.Definition.MaxHp, splitter.MaxHp, "中ボスにも掛けない");
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator BossHpMultiplier_RaisesOnlyBossesAndMiniBosses()
+        {
+            var rig = new Rig(1);
+            var boss = SpawnWithHpMultiplier(rig, "BossA", 1f, 1f, 2f);
+            Assert.IsNotNull(boss);
+            Assert.AreEqual(boss.Definition.MaxHp * 2, boss.MaxHp, "ボスには後半の上乗せを掛ける");
+            var splitter = SpawnWithHpMultiplier(rig, "Splitter", 1f, 1f, 2f);
+            Assert.IsNotNull(splitter);
+            Assert.AreEqual(splitter.Definition.MaxHp * 2, splitter.MaxHp, "中ボスにも掛ける");
+            var chaser = SpawnWithHpMultiplier(rig, "Chaser", 1f, 1f, 2f);
+            Assert.IsNotNull(chaser);
+            Assert.AreEqual(chaser.Definition.MaxHp, chaser.MaxHp, "ふつうの敵はウェーブの倍率だけ（上乗せは RunSystem がそちらに足す）");
             rig.Dispose();
             yield return null;
         }

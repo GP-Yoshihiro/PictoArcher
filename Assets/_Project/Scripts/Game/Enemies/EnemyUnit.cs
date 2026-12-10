@@ -79,7 +79,7 @@ namespace PictoArcher.Game
             }
             _bodyRadius = BodyRadiusOf(view.Body);   // 強化版の大きさを入れたあとに測る
             Tier = tier;
-            // hpMultiplier はウェーブが進んだぶんの HP の倍率（ふつうの敵だけ。中ボス・ボスは EnemySystem が 1 を渡す）
+            // hpMultiplier はウェーブが進んだぶんの HP の倍率（中ボス・ボスは後半の上乗せだけ。EnemySystem が選んで渡す）
             _health = new Health(WaveHpScaling.Apply(TierScaling.Scale(definition.MaxHp, definition.HpGrowthPerTier, tier), hpMultiplier));
             _moveSpeed = TierScaling.Scale(definition.MoveSpeed, definition.SpeedGrowthPerTier, tier);
             _splitTracker = definition.Split == null ? null : new SplitTracker(definition.Split.HpThresholds);

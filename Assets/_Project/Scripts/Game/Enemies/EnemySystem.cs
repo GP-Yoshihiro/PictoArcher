@@ -39,6 +39,7 @@ namespace PictoArcher.Game
         readonly List<KeyValuePair<EnemyUnit, int>> _splits = new List<KeyValuePair<EnemyUnit, int>>();
         readonly List<EnemyDeath> _deferredDeaths = new List<EnemyDeath>();
         float _hpMultiplier = 1f;   // 今のウェーブのふつうの敵の HP の倍率
+        float _bossHpMultiplier = 1f;   // 今のウェーブの中ボス・ボスの HP の倍率（後半の上乗せ）
         float _damageMultiplier = 1f;   // 今のウェーブのふつうの敵の攻撃力の倍率
 
         public EnemySystem(EnemyRegistry registry, SpawnTelegraphView telegraphPrefab, SpawnTelegraphSettings telegraphSettings,
@@ -63,6 +64,9 @@ namespace PictoArcher.Game
 
         /// <summary>これから出すふつうの敵（呼んだ雑魚・分裂の子も含む）の HP の倍率。中ボス・ボスには掛けない。ウェーブの始めに WaveSpawnSystem が決める。</summary>
         public void SetHpMultiplier(float multiplier) => _hpMultiplier = multiplier;
+
+        /// <summary>これから出す中ボス・ボスの HP の倍率（後半の上乗せ）。出るたびの伸びのあとに掛ける。ウェーブの始めに WaveSpawnSystem が決める。</summary>
+        public void SetBossHpMultiplier(float multiplier) => _bossHpMultiplier = multiplier;
 
         /// <summary>これから出すふつうの敵（呼んだ雑魚・分裂の子も含む）がプレイヤーに与えるダメージの倍率。中ボス・ボスには掛けない。ウェーブの始めに WaveSpawnSystem が決める。</summary>
         public void SetDamageMultiplier(float multiplier) => _damageMultiplier = multiplier;
@@ -130,7 +134,7 @@ namespace PictoArcher.Game
                 var view = instance.GetComponent<EnemyView>();
                 view.Init(position);
                 bool boss = definition.IsBoss;
-                float hpMultiplier = boss ? 1f : _hpMultiplier;
+                float hpMultiplier = boss ? _bossHpMultiplier : _hpMultiplier;
                 float damageMultiplier = boss ? 1f : _damageMultiplier;
                 unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards, upgraded, hpMultiplier, pair,
                     damageMultiplier);
@@ -164,7 +168,7 @@ namespace PictoArcher.Game
 
         void OnUnitDamaged(DamageReport report) => Damaged?.Invoke(report);
 
-        // ボスのバーを出す敵（ボスA・最後のボス）と、出るたびに HP が伸びる敵（中ボス）はボス扱い。ウェーブの HP の倍率は掛けない
+        // ボスのバーを出す敵（ボスA・最後のボス）と、出るたびに HP が伸びる敵（中ボス）はボス扱い。ウェーブの HP の倍率の代わりに、後半の上乗せだけを掛ける
         // 呼んだ雑魚はいつも最初の強さ（tier 0）で、強化版にしない
         void OnUnitSummonRequested(EnemyUnit summoner, EnemyDefinition enemy, Vector2 position, float seconds)
             => AddPending(enemy, position, seconds, 0, false, default, summoner);   // 呼ばれた雑魚は組を持たない
