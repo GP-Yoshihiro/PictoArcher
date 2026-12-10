@@ -46,6 +46,12 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(int.MaxValue, stats.Kills);
         }
 
+        [Test] public void Add_TimeStopsAtTheLargestValue()
+        {
+            var stats = new PlayStats(1, 0, 0, float.MaxValue).Add(false, 0, float.MaxValue);
+            Assert.AreEqual(float.MaxValue, stats.PlaySeconds);
+        }
+
         [Test] public void Ctor_FixesBrokenValues()
         {
             var stats = new PlayStats(-1, 9, -3, float.PositiveInfinity);

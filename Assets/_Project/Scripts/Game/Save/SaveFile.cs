@@ -66,8 +66,9 @@ namespace PictoArcher.Game
         }
 
         // 版2まではランキングがない。最高記録があれば、それを1件目にする（そのときの武器はわからないので空）。統計は 0、音量ははじめから
+        // 版2までは、クリアしていない記録の時間を残していない。わからない時間は一番遅い扱いにして、同じウェーブの新しい記録より下に並べる
         RankingEntry[] RankingFromBest() => _bestWave > 0 || _hasCleared
-            ? new[] { new RankingEntry(_bestWave, _hasCleared, _bestClearSeconds, string.Empty) }
+            ? new[] { new RankingEntry(_bestWave, _hasCleared, _hasCleared ? _bestClearSeconds : float.MaxValue, string.Empty) }
             : Array.Empty<RankingEntry>();
 
         // 版1にはチュートリアルの記録がない。1ウェーブでも進めていれば、もう遊び方を知っているので終えたことにする

@@ -7,7 +7,7 @@ namespace PictoArcher.Core
     /// この PC だけのランキング（上位 Capacity 件）。並びは RankingEntry.RanksAbove の順で、同じ記録なら先に入ったほうが上。
     /// 保存は SaveData を通す。
     /// </summary>
-    public sealed class RankingTable
+    public sealed class RankingTable : IReadOnlyList<RankingEntry>
     {
         public const int Capacity = 10;
 
@@ -42,5 +42,9 @@ namespace PictoArcher.Core
 
         /// <summary>今の行を写す（保存するときに使う）。</summary>
         public RankingEntry[] ToArray() => _entries.ToArray();
+
+        public IEnumerator<RankingEntry> GetEnumerator() => _entries.GetEnumerator();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

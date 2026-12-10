@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PictoArcher.Core;
 
 namespace PictoArcher.Game
@@ -8,6 +9,7 @@ namespace PictoArcher.Game
     {
         readonly SceneFlow<SceneId, OverlayId> _flow;
         readonly ISaveStore _saves;
+        readonly RankingTable _ranking;
         VolumeSettings _savedVolume;
 
         /// <summary>saved は起動のときに読み込んだ保存。saves が null なら保存しない（テスト用）。</summary>
@@ -21,7 +23,7 @@ namespace PictoArcher.Game
             Coins = saved.Coins;
             Weapon = WeaponFromName(saved.Weapon);
             TutorialDone = saved.TutorialDone;
-            Ranking = saved.ToRanking();
+            _ranking = saved.ToRanking();
             Stats = saved.Stats;
             Volume = saved.Volume;
             _savedVolume = saved.Volume;
@@ -64,7 +66,7 @@ namespace PictoArcher.Game
         }
 
         /// <summary>この PC だけのランキング（上位10件）。FinishRun で足す。</summary>
-        public RankingTable Ranking { get; }
+        public IReadOnlyList<RankingEntry> Ranking => _ranking;
 
         /// <summary>最後に終わったプレイがランキングの何位に入ったか（1 から）。入らなかった、まだ遊んでいないなら -1。</summary>
         public int LastRank { get; private set; } = -1;
@@ -96,7 +98,10 @@ namespace PictoArcher.Game
             LastRun = result;
             Records.Submit(result.ReachedWave, result.IsCleared, result.ClearSeconds);
             Coins = (int)Math.Min((long)Coins + Math.Max(result.Coins, 0), int.MaxValue);
-            LastRank = Ranking.Add(new RankingEntry(result.ReachedWave, result.IsCleared, result.ClearSeconds, result.Weapon.ToString()));
+            // チュートリアル（ウェーブ0）で終わったプレイは、ランキングに入れない（統計には数える）
+            LastRank = result.ReachedWave > 0 || result.IsCleared
+                ? _ranking.Add(new RankingEntry(result.ReachedWave, result.IsCleared, result.ClearSeconds, result.Weapon.ToString()))
+                : -1;
             Stats = Stats.Add(result.IsCleared, result.Kills, result.ClearSeconds);
             Save();
             return true;
@@ -114,7 +119,7 @@ namespace PictoArcher.Game
         void Save()
         {
             _savedVolume = Volume;
-            _saves?.Save(SaveData.From(Records, Coins, Weapon.ToString(), TutorialDone, Ranking, Stats, Volume));
+            _saves?.Save(SaveData.From(Records, Coins, Weapon.ToString(), TutorialDone, _ranking, Stats, Volume));
         }
 
         // 名前が武器の種類にない（空、古い名前、壊れている）なら銃

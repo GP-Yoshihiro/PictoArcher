@@ -29,7 +29,7 @@ namespace PictoArcher.Core
             Sum(Plays, 1),
             Sum(Clears, cleared ? 1 : 0),
             Sum(Kills, Math.Max(kills, 0)),
-            PlaySeconds + (IsUsable(seconds) ? seconds : 0f));
+            Math.Min(PlaySeconds + (IsUsable(seconds) ? seconds : 0f), float.MaxValue));
 
         static int Sum(int a, int b) => (int)Math.Min((long)a + b, int.MaxValue);
 

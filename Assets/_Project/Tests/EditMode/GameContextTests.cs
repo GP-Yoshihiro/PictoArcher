@@ -187,6 +187,15 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(1, store.Saved.Ranking.Count);
         }
 
+        [Test] public void FinishRun_InTheTutorial_CountsInTheStatsButNotInTheRanking()
+        {
+            var (_, context) = Running();
+            context.FinishRun(new RunResult(RunOutcome.Died, 0, 30f, 0, WeaponId.Gun, null));
+            Assert.AreEqual(-1, context.LastRank);
+            Assert.AreEqual(0, context.Ranking.Count);
+            Assert.AreEqual(1, context.Stats.Plays);
+        }
+
         [Test] public void FinishRun_LowerThanTheTop_GetsItsRank()
         {
             var ranking = new[] { new RankingEntry(20, false, 100f, "Gun") };

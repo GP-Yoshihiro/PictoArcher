@@ -137,6 +137,15 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(VolumeSettings.Full(), data.Volume);
         }
 
+        [Test] public void Load_Version2_NotCleared_RanksBelowANewRunOnTheSameWave()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(_path, "{\"_version\":2,\"_bestWave\":12,\"_hasCleared\":false,\"_bestClearSeconds\":0,\"_coins\":0,\"_weapon\":\"Gun\",\"_tutorialDone\":true}");
+            var ranking = new JsonFileSaveStore(_path).Load().ToRanking();
+            Assert.AreEqual(12, ranking[0].ReachedWave);
+            Assert.AreEqual(1, ranking.Add(new RankingEntry(12, false, 400f, "Gun")), "時間のわからない古い記録より、同じウェーブの新しい記録が上");
+        }
+
         [Test] public void Load_Version2_WithoutProgress_HasNoRanking()
         {
             Directory.CreateDirectory(_folder);
