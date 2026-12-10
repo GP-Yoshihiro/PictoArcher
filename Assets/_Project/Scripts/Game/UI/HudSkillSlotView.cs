@@ -10,7 +10,8 @@ namespace PictoArcher.Game
         [SerializeField] Image _icon;
         [SerializeField, Tooltip("重ね取りの数（×2 の形。数字と記号だけ）。1 のときは隠す")] TMP_Text _count;
 
-        int _shownId = -1;
+        // 武器のマスの番号 -1 と重ならない値で始める（同じだと最初の Set で絵が入らない）
+        int _shownId = int.MinValue;
         int _shownCount = -1;
 
         /// <summary>id は強化の SkillId の番号（武器のマスは -1）。count が 2 以上のときだけ <c>×n</c> を出す。</summary>
