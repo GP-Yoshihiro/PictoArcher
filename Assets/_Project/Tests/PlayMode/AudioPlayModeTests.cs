@@ -24,12 +24,14 @@ namespace PictoArcher.Tests.PlayMode
         {
             _loaded = true;
             yield return RootLoader.LoadToHome();
-            // タイトルを押した音と重ならないよう、同じ効果音の間隔（MinInterval）より長く待つ。バッチモードではフレームが短いので時間で待つ
-            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime) yield return null;
 
             var root = Object.FindAnyObjectByType<RootScene>();
             var table = (SoundTable)typeof(RootScene).GetField("_sounds", Flags).GetValue(root);
             Assert.IsNotNull(table, "RootScene に SoundTable がつながっている");
+            // タイトルを押した音と重ならないよう、ボタンの音の間隔（MinInterval）より長く待つ。バッチモードではフレームが短いので時間で待つ
+            float buttonGap = 0f;
+            foreach (var entry in table.Sounds) if (entry.Id == SoundId.Button) buttonGap = entry.MinInterval;
+            for (float t = 0f; t < buttonGap + 0.1f; t += Time.unscaledDeltaTime) yield return null;
             var audio = (AudioSystem)typeof(RootScene).GetField("_audio", Flags).GetValue(root);
             var played = new List<SoundId>();
             audio.Played += played.Add;
