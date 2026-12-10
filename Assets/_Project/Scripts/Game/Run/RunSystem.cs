@@ -86,8 +86,10 @@ namespace PictoArcher.Game
             _counting = true;
             var definition = _definition.WaveFor(wave);
             int stages = WaveStages.Count(wave, _definition.ExtraStageFromWaves, definition.Spawns.Count);
-            _spawner.Begin(definition, WaveHpScaling.Multiplier(wave, _definition.EnemyHpGrowthPerWave), stages, _definition.StageSeconds,
-                WaveDamageScaling.Multiplier(wave, _definition.EnemyDamageGrowthFromWave, _definition.EnemyDamageGrowthPerWave));
+            float lateHp = WaveHpScaling.LateGrowth(wave, _definition.EnemyLateHpGrowthFromWave, _definition.EnemyLateHpGrowthPerWave);
+            float stageSeconds = WaveStages.Seconds(wave, WaveLayout.TotalWaves, _definition.StageSeconds, _definition.LastStageSeconds);
+            _spawner.Begin(definition, WaveHpScaling.Multiplier(wave, _definition.EnemyHpGrowthPerWave) + lateHp, stages, stageSeconds,
+                WaveDamageScaling.Multiplier(wave, _definition.EnemyDamageGrowthFromWave, _definition.EnemyDamageGrowthPerWave), 1f + lateHp);
         }
 
         void HandleCleared()

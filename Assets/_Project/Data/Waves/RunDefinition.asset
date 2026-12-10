@@ -72,4 +72,7 @@ MonoBehaviour:
   _enemyDamageGrowthPerWave: 0.015
   _extraStageFromWaves: 0b0000001a000000
   _stageSeconds: 6
+  _lastStageSeconds: 3
+  _enemyLateHpGrowthFromWave: 30
+  _enemyLateHpGrowthPerWave: 0.06
   _tutorial: {fileID: 11400000, guid: 13df4c86a34c4714bf2ca70e5313074c, type: 2}

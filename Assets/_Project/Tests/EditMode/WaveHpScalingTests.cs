@@ -42,5 +42,31 @@ namespace PictoArcher.Tests.EditMode
         {
             Assert.AreEqual(1, WaveHpScaling.Apply(1, 0.1f));
         }
+
+        [Test] public void LateGrowth_ZeroBeforeTheStartWave()
+        {
+            Assert.AreEqual(0f, WaveHpScaling.LateGrowth(29, 30, 0.06f), 1e-5f);
+            Assert.AreEqual(0f, WaveHpScaling.LateGrowth(1, 30, 0.06f), 1e-5f);
+        }
+
+        [Test] public void LateGrowth_AddsOneStepPerWaveFromTheStartWave()
+        {
+            Assert.AreEqual(0.06f, WaveHpScaling.LateGrowth(30, 30, 0.06f), 1e-5f);
+            Assert.AreEqual(0.66f, WaveHpScaling.LateGrowth(40, 30, 0.06f), 1e-5f);
+            Assert.AreEqual(1.26f, WaveHpScaling.LateGrowth(50, 30, 0.06f), 1e-5f);
+        }
+
+        [Test] public void LateGrowth_OnTopOfTheWaveGrowth()
+        {
+            // ふつうの敵：ウェーブ50で 1 + 0.04 × 49 + 0.06 × 21 = 4.22
+            Assert.AreEqual(4.22f, WaveHpScaling.Multiplier(50, 0.04f) + WaveHpScaling.LateGrowth(50, 30, 0.06f), 1e-4f);
+        }
+
+        [Test] public void LateGrowth_InvalidArguments_Throw()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => WaveHpScaling.LateGrowth(0, 30, 0.06f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => WaveHpScaling.LateGrowth(5, 0, 0.06f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => WaveHpScaling.LateGrowth(5, 30, -0.01f));
+        }
     }
 }

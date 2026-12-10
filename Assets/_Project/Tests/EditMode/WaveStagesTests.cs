@@ -52,5 +52,31 @@ namespace PictoArcher.Tests.EditMode
             Assert.Throws<System.ArgumentOutOfRangeException>(() => WaveStages.Split(3, 0));
             Assert.Throws<System.ArgumentOutOfRangeException>(() => WaveStages.Split(-1, 1));
         }
+
+        [Test] public void Seconds_ShrinkEvenlyFromFirstToLastWave()
+        {
+            Assert.AreEqual(6f, WaveStages.Seconds(1, 50, 6f, 3f), 1e-4f);
+            Assert.AreEqual(6f - 3f * 10f / 49f, WaveStages.Seconds(11, 50, 6f, 3f), 1e-4f);   // 約5.4秒
+            Assert.AreEqual(6f - 3f * 25f / 49f, WaveStages.Seconds(26, 50, 6f, 3f), 1e-4f);   // 約4.5秒
+            Assert.AreEqual(3f, WaveStages.Seconds(50, 50, 6f, 3f), 1e-4f);
+        }
+
+        [Test] public void Seconds_PastTheLastWave_StaysAtTheLastSeconds()
+        {
+            Assert.AreEqual(3f, WaveStages.Seconds(60, 50, 6f, 3f), 1e-4f);
+        }
+
+        [Test] public void Seconds_SingleWave_UsesTheLastSeconds()
+        {
+            Assert.AreEqual(3f, WaveStages.Seconds(1, 1, 6f, 3f), 1e-4f);
+        }
+
+        [Test] public void Seconds_InvalidArguments_Throw()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => WaveStages.Seconds(0, 50, 6f, 3f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => WaveStages.Seconds(1, 0, 6f, 3f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => WaveStages.Seconds(1, 50, 0f, 3f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => WaveStages.Seconds(1, 50, 6f, 0f));
+        }
     }
 }
