@@ -23,10 +23,9 @@ namespace PictoArcher.Tests.PlayMode
         public IEnumerator Music_FollowsTheScenes_AndShootingPlaysTheShot()
         {
             _loaded = true;
-            SceneManager.LoadScene(SceneTransform.RootSceneName);
-            yield return null;
-            yield return WaitForActiveScene("Home");
-            yield return null;
+            yield return RootLoader.LoadToHome();
+            // タイトルを押した音と重ならないよう、同じ効果音の間隔（MinInterval）より長く待つ。バッチモードではフレームが短いので時間で待つ
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime) yield return null;
 
             var root = Object.FindAnyObjectByType<RootScene>();
             var table = (SoundTable)typeof(RootScene).GetField("_sounds", Flags).GetValue(root);
