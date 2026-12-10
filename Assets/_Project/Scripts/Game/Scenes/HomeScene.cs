@@ -48,7 +48,8 @@ namespace PictoArcher.Game
             if (_context.Audio.Clicked(_backButton.ConsumeClicked()))
             {
                 _weaponSelect.Close();
-                _startButton.ConsumeClicked();   // 開いている間の ▶ の記録は捨てる
+                _startButton.ConsumeClicked();   // 開いている間の ▶ と 🏆 の記録は捨てる
+                _rankingButton.ConsumeClicked();
                 return;
             }
             if (_gunButton.ConsumeClicked()) Begin(WeaponId.Gun);
@@ -70,6 +71,7 @@ namespace PictoArcher.Game
             _laserButton.ConsumeClicked();
             _launcherButton.ConsumeClicked();
             _backButton.ConsumeClicked();
+            _rankingButton.ConsumeClicked();   // ▶ と同じフレームに押された 🏆 を、閉じたあとに開かない
             _weaponSelect.Open(_context.Weapon);
         }
 

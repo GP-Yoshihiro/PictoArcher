@@ -1,4 +1,3 @@
-using System;
 using PictoArcher.Core;
 using TMPro;
 using UnityEngine;
@@ -21,9 +20,12 @@ namespace PictoArcher.Game
         [SerializeField] Image _weapon;
         [SerializeField, Range(0f, 1f), Tooltip("記録がない行の不透明度")] float _emptyAlpha = 0.25f;
 
+        bool _isEmpty;
+
         public void Show(RankingLine line, UiIconVisual icons)
         {
             _group.alpha = 1f;
+            _isEmpty = false;
             ShowRank(line.Rank, icons);
             _clearIcon.gameObject.SetActive(line.IsCleared);
             _timerIcon.gameObject.SetActive(line.IsCleared);
@@ -34,7 +36,7 @@ namespace PictoArcher.Game
             }
             _valueText.gameObject.SetActive(true);
             _valueText.text = line.ValueText;
-            bool hasWeapon = Enum.TryParse(line.Weapon, out WeaponId weapon) && Enum.IsDefined(typeof(WeaponId), weapon);
+            bool hasWeapon = WeaponIdNames.TryParse(line.Weapon, out WeaponId weapon);
             _weapon.gameObject.SetActive(hasWeapon);
             if (hasWeapon) _weapon.sprite = icons.WeaponIconOf(weapon);
         }
@@ -43,6 +45,7 @@ namespace PictoArcher.Game
         public void ShowEmpty(int rank, UiIconVisual icons)
         {
             _group.alpha = _emptyAlpha;
+            _isEmpty = true;
             ShowRank(rank, icons);
             _clearIcon.gameObject.SetActive(false);
             _timerIcon.gameObject.SetActive(false);
@@ -50,7 +53,7 @@ namespace PictoArcher.Game
             _weapon.gameObject.SetActive(false);
         }
 
-        public bool IsEmpty => _group.alpha < 1f;
+        public bool IsEmpty => _isEmpty;
 
         void ShowRank(int rank, UiIconVisual icons)
         {

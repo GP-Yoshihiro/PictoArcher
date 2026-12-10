@@ -186,6 +186,56 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Ranking_ShowsSavedRecords_AndEscClosesIt()
+        {
+            // クリアした記録（レーザー）と、クリアしていない記録（ランチャー）を保存しておく
+            new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Save(new PictoArcher.Core.SaveData(50, true, 754f, 0, "Gun", true,
+                new[] { new PictoArcher.Core.RankingEntry(50, true, 754f, "Laser"), new PictoArcher.Core.RankingEntry(23, false, 300f, "Launcher") }));
+            yield return LoadRoot();
+            Click<HomeScene>("_rankingButton");
+            yield return WaitForSceneLoaded("Ranking");
+            yield return null;
+            var view = View<RankingView>();
+            var icons = Field<UiIconVisual>(Object.FindAnyObjectByType<RankingScene>(), "_icons");
+
+            var first = view.RowAt(0);
+            Assert.IsFalse(first.IsEmpty);
+            Assert.AreSame(icons.MedalOf(1), Field<Image>(first, "_medal").sprite, "1位は金のメダル");
+            Assert.IsTrue(Field<Image>(first, "_clearIcon").gameObject.activeSelf, "クリアした記録は 🏆");
+            Assert.IsTrue(Field<Image>(first, "_timerIcon").gameObject.activeSelf, "クリアした記録は ⏱");
+            Assert.AreSame(icons.WeaponIconOf(WeaponId.Laser), Field<Image>(first, "_weapon").sprite, "使った武器の絵");
+
+            var second = view.RowAt(1);
+            Assert.IsFalse(second.IsEmpty);
+            Assert.IsFalse(Field<Image>(second, "_clearIcon").gameObject.activeSelf, "クリアしていない記録に 🏆 は出さない");
+            Assert.AreEqual("23/50", Field<TMPro.TMP_Text>(second, "_valueText").text);
+            Assert.AreSame(icons.WeaponIconOf(WeaponId.Launcher), Field<Image>(second, "_weapon").sprite);
+            Assert.IsTrue(view.RowAt(2).IsEmpty, "3位から下は記録がない");
+
+            // バッチモードでは画面にフォーカスがないので、テストの間だけフォーカスを気にせず入力を受けるようにする
+            var settings = InputSystem.settings;
+            var oldBackground = settings.backgroundBehavior;
+            var oldEditor = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                keyboard.MakeCurrent();
+                yield return TapEscape(keyboard);
+                for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Ranking").isLoaded; i++) yield return null;
+                Assert.IsFalse(SceneManager.GetSceneByName("Ranking").isLoaded, "Esc で閉じる");
+                Assert.AreEqual("Home", SceneManager.GetActiveScene().name);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = oldBackground;
+                settings.editorInputBehaviorInPlayMode = oldEditor;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Home_ChoosingLaser_StartsBattleWithLaser_AndMarksItNextTime()
         {
             yield return LoadRoot();
