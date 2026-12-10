@@ -35,6 +35,12 @@ MonoBehaviour:
   _medalGold: {fileID: 21300000, guid: 388d63afc6ae24b15a31ea26a274ee29, type: 3}
   _medalSilver: {fileID: 21300000, guid: 1653fe472926143e5a5f23105c50447d, type: 3}
   _medalBronze: {fileID: 21300000, guid: 61cc60a63b6b942a9a76baf5f0ab7707, type: 3}
+  _music: {fileID: 21300000, guid: 4e4e430d5205d4fbf9e274fd7e8355d9, type: 3}
+  _musicMute: {fileID: 21300000, guid: d4ac4856975134900a9745a46ada45ec, type: 3}
+  _volumeMute: {fileID: 21300000, guid: e632ad7bb87824e3cb1c3fddf90acafe, type: 3}
+  _minus: {fileID: 21300000, guid: 7b83d8938efa040c4b010226309e1280, type: 3}
+  _plus: {fileID: 21300000, guid: d8af136fe9d274410a0dc18092245d8d, type: 3}
+  _back: {fileID: 21300000, guid: 57ea10a443b0849709d649d2f6f16d58, type: 3}
   _guideArrowKey: {fileID: 21300000, guid: d648fbe7147c47d1b9fdfc8c92971316, type: 3}
   _guideMouse: {fileID: 21300000, guid: 2be3dcb5596d4de1a8bf7fc6d0806a87, type: 3}
   _guideHand: {fileID: 21300000, guid: c855676cecde43d48cd1a3a9400ad5b3, type: 3}

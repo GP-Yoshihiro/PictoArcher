@@ -17,6 +17,7 @@ namespace PictoArcher.Game
         [SerializeField] UiButtonRelay _launcherButton;
         [SerializeField] UiButtonRelay _backButton;
         [SerializeField] UiButtonRelay _rankingButton;
+        [SerializeField] UiButtonRelay _settingsButton;
 
         GameContext _context;
         bool _starting;
@@ -30,6 +31,7 @@ namespace PictoArcher.Game
             _launcherButton.Init();
             _backButton.Init();
             _rankingButton.Init();
+            _settingsButton.Init();
             _view.Show(context.Records, _icons);
             _weaponSelect.Init(_icons);
             context.Audio.PlayHomeMusic();
@@ -43,13 +45,15 @@ namespace PictoArcher.Game
             {
                 if (_context.Audio.Clicked(_startButton.ConsumeClicked())) OpenWeaponSelect();
                 else if (_rankingButton.ConsumeClicked() && _context.OpenOverlay(OverlayId.Ranking)) _context.Audio.Play(SoundId.Button);
+                else if (_settingsButton.ConsumeClicked() && _context.OpenOverlay(OverlayId.Settings)) _context.Audio.Play(SoundId.Button);
                 return;
             }
             if (_context.Audio.Clicked(_backButton.ConsumeClicked()))
             {
                 _weaponSelect.Close();
-                _startButton.ConsumeClicked();   // 開いている間の ▶ と 🏆 の記録は捨てる
+                _startButton.ConsumeClicked();   // 開いている間の ▶ と 🏆 と ⚙ の記録は捨てる
                 _rankingButton.ConsumeClicked();
+                _settingsButton.ConsumeClicked();
                 return;
             }
             if (_gunButton.ConsumeClicked()) Begin(WeaponId.Gun);
@@ -61,6 +65,7 @@ namespace PictoArcher.Game
         {
             // 重ねシーンを読み込んでいる間に押したボタンの記録は捨てる（閉じた直後に開き直したり、武器選びが開いたりしないように）
             _rankingButton.ConsumeClicked();
+            _settingsButton.ConsumeClicked();
             _startButton.ConsumeClicked();
         }
 
@@ -71,7 +76,8 @@ namespace PictoArcher.Game
             _laserButton.ConsumeClicked();
             _launcherButton.ConsumeClicked();
             _backButton.ConsumeClicked();
-            _rankingButton.ConsumeClicked();   // ▶ と同じフレームに押された 🏆 を、閉じたあとに開かない
+            _rankingButton.ConsumeClicked();   // ▶ と同じフレームに押された 🏆 と ⚙ を、閉じたあとに開かない
+            _settingsButton.ConsumeClicked();
             _weaponSelect.Open(_context.Weapon);
         }
 
@@ -84,6 +90,7 @@ namespace PictoArcher.Game
 
         public override void Dispose()
         {
+            _settingsButton.Dispose();
             _rankingButton.Dispose();
             _backButton.Dispose();
             _launcherButton.Dispose();

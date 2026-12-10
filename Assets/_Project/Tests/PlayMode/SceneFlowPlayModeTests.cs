@@ -236,6 +236,90 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Home_Gear_OpensSettings_ChangesVolume_AndSavesOnClose()
+        {
+            yield return LoadRoot();
+            Click<HomeScene>("_settingsButton");
+            yield return WaitForSceneLoaded("Settings");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "設定は重ねて開く（ホームは残る）");
+            yield return null;
+            var view = View<SettingsView>();
+            Assert.AreEqual(PictoArcher.Core.VolumeSettings.Steps, view.MusicRow.LitSteps, "はじめは全部ついている");
+
+            // 曲を2つ下げる。効果音は 0 まで下げて、消音の絵に変わる
+            Click<SettingsScene>("_musicDownButton");
+            yield return null;
+            Click<SettingsScene>("_musicDownButton");
+            yield return null;
+            for (int i = 0; i < PictoArcher.Core.VolumeSettings.Steps + 2; i++) { Click<SettingsScene>("_effectsDownButton"); yield return null; }
+            Assert.AreEqual(8, view.MusicRow.LitSteps);
+            Assert.IsFalse(view.MusicRow.ShowsMuted);
+            Assert.AreEqual(0, view.EffectsRow.LitSteps);
+            Assert.IsTrue(view.EffectsRow.ShowsMuted, "0 にしたら消音の絵");
+            Click<SettingsScene>("_effectsUpButton");
+            yield return null;
+            Assert.AreEqual(1, view.EffectsRow.LitSteps, "＋ で1つ上がる");
+
+            Click<SettingsScene>("_closeButton");
+            for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Settings").isLoaded; i++) yield return null;
+            Assert.IsFalse(SceneManager.GetSceneByName("Settings").isLoaded, "← で閉じる");
+            var saved = new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Load().Volume;
+            Assert.AreEqual(8, saved.MusicStep, "閉じたときに保存する");
+            Assert.AreEqual(1, saved.EffectsStep);
+            yield return null;
+            Assert.IsFalse(View<WeaponSelectView>().IsOpen, "⚙ で武器選びは開かない");
+
+            // 閉じたあとはまたホームのボタンが効く
+            Click<HomeScene>("_startButton");
+            yield return null;
+            Assert.IsTrue(View<WeaponSelectView>().IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_Gear_OpensSettingsOnTop_AndEscReturnsToPause()
+        {
+            yield return LoadRoot();
+            yield return StartWith("_gunButton");
+            yield return WaitForActiveScene("Battle");
+            Click<BattleScene>("_pauseButton");
+            yield return WaitForSceneLoaded("Pause");
+            yield return null;
+
+            Click<PauseScene>("_settingsButton");
+            yield return WaitForSceneLoaded("Settings");
+            CollectionAssert.AreEquivalent(new[] { "Root", "Battle", "Pause", "Settings" }, LoadedSceneNames(), "⏸ の上に重ねて開く");
+            yield return null;
+            Assert.AreEqual(0f, Time.timeScale, "設定の間も時間は止まったまま");
+
+            var settings = InputSystem.settings;
+            var oldBackground = settings.backgroundBehavior;
+            var oldEditor = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                keyboard.MakeCurrent();
+                yield return TapEscape(keyboard);
+                for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Settings").isLoaded; i++) yield return null;
+                yield return null;
+                CollectionAssert.AreEquivalent(new[] { "Root", "Battle", "Pause" }, LoadedSceneNames(), "Esc で設定だけ閉じて ⏸ に戻る");
+                Assert.AreEqual(0f, Time.timeScale);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = oldBackground;
+                settings.editorInputBehaviorInPlayMode = oldEditor;
+            }
+
+            // ⏸ のボタンはまた効く
+            Click<PauseScene>("_resumeButton");
+            yield return WaitForSceneCount(2);
+            CollectionAssert.AreEquivalent(new[] { "Root", "Battle" }, LoadedSceneNames());
+        }
+
+        [UnityTest]
         public IEnumerator Home_ChoosingLaser_StartsBattleWithLaser_AndMarksItNextTime()
         {
             yield return LoadRoot();
