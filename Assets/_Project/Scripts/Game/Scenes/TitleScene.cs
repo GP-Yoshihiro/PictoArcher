@@ -3,7 +3,7 @@ using UnityEngine;
 namespace PictoArcher.Game
 {
     /// <summary>
-    /// タイトルのシーン。起動するたびに最初に出す。文字のないロゴと、ゆっくり明るさの変わる ▶ を出し、
+    /// タイトルのシーン。起動するたびに最初に出す。ゲームの名前の絵（文字はここだけ。設計書 v3 §5）、人のロゴと、ゆっくり明るさの変わる ▶ を出し、
     /// 画面のどこを押しても Home へ進む。曲は Home の曲をそのまま流す。
     /// </summary>
     public sealed class TitleScene : SceneBase

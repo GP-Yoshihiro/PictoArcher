@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
-"""タイトル画面のロゴ（文字のないピクトグラム）を描くスクリプト。
+"""タイトル画面の絵（ロゴ・タイトルの文字・背景）を描くスクリプト。
 
-ゲームの名前は「ピクトガンマン」（Pictogunman）。画面には文字を出さないので、ロゴは
-「銃を構えたピクトグラムの人」と「狙いの印」の絵だけで作る。
+ゲームの名前は「ピクトガンマン」（Pictogunman）。書き出すのは次の3枚。
+- TitleLogo.png（512×512）：銃を構えたピクトグラムの人と、狙いの印。文字なし
+- TitleWordmark.png（1024×512）：タイトルの文字「PICTO / GUNMAN」。文字を使ってよいのは
+  タイトル画面のゲームの名前だけ（設計書 v3 §5）。字は Fredoka（OFL、Fonts/ にあるもの）の Bold
+- TitleBackdrop.png（540×960）：暗い地に、真ん中が少し明るいスポットライト
 
 絵の担当の絵が届いたら、同じファイルに上書きするだけで済むよう、ファイル名と大きさ
-（512×512）は変えない（.meta と GUID はそのまま）。
+は変えない（.meta と GUID はそのまま）。
 
 決まり（CLAUDE.md の文字ゼロのルール）
-- 文字を描かない。形と色だけ
-- 人は白、縁取りは暗い色。狙いの印だけを赤（攻撃）にする
+- タイトルの文字のほかは文字を描かない。形と色だけ
+- 人と文字は白、縁取りは暗い色。狙いの印だけを赤（攻撃）にする。背景は意味の5色を使わない
 
 使い方：python3 tools/art/build_title_art.py   （Pillow が要る）
 """
 import os
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT_DIR = os.path.join(ROOT, "Assets", "_Project", "Art", "UI", "Title")
+FONT = os.path.join(ROOT, "Assets", "_Project", "Fonts", "Fredoka-Variable.ttf")
 
 SIZE = 512
 S = 4               # 大きく描いてから縮める倍率
@@ -120,11 +124,68 @@ def build_logo():
     return im.resize((SIZE, SIZE), Image.LANCZOS)
 
 
+def bold(size):
+    font = ImageFont.truetype(FONT, size)
+    font.set_variation_by_name("Bold")
+    return font
+
+
+def text_layer(w, h, lines):
+    """lines は (文字, 大きさ, 中心の y, 字間)。白い字を真ん中にそろえて描く。"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for text, size, cy, tracking in lines:
+        font = bold(size)
+        widths = [d.textlength(c, font=font) for c in text]
+        total = sum(widths) + tracking * (len(text) - 1)
+        x = (w - total) / 2
+        for c, cw in zip(text, widths):
+            d.text((x, cy), c, font=font, fill=WHITE, anchor="lm")
+            x += cw + tracking
+    return im
+
+
+def build_wordmark():
+    """PICTO を小さく上に、GUNMAN を大きく下に。暗い縁取りと、下へずらした灰色の影を付ける。"""
+    w, h = 1024 * 2, 512 * 2
+    body = text_layer(w, h, [("PICTO", 300, 300, 18), ("GUNMAN", 400, 690, 10)])
+    alpha = body.split()[3]
+    edge = Image.new("RGBA", body.size, DARK)
+    edge.putalpha(alpha.filter(ImageFilter.MaxFilter(OUTLINE * 2 * 2 + 1)))
+    shadow = Image.new("RGBA", body.size, GUN)
+    shadow.putalpha(ImageChops.offset(edge.split()[3], 0, 28))
+    im = Image.alpha_composite(shadow, edge)
+    im = Image.alpha_composite(im, body)
+    return im.resize((1024, 512), Image.LANCZOS)
+
+
+def build_backdrop():
+    """暗い地。真ん中の上（人の後ろ）を少し明るくし、下へ行くほど暗くする。"""
+    w, h = 540, 960
+    base = (18, 20, 28)
+    light = (52, 58, 78)
+    im = Image.new("RGB", (w, h), base)
+    glow = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(glow).ellipse((-120, 220, w + 120, 820), fill=255)
+    glow = glow.filter(ImageFilter.GaussianBlur(120))
+    im = Image.composite(Image.new("RGB", (w, h), light), im, glow)
+    # 足もとの床の線（ごく薄く）
+    d = ImageDraw.Draw(im)
+    d.line((40, 640, w - 40, 640), fill=(60, 66, 88), width=3)
+    return im.convert("RGBA")
+
+
+def save(im, name):
+    path = os.path.join(OUT_DIR, name)
+    im.save(path)
+    print("書き出した:", os.path.relpath(path, ROOT))
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    path = os.path.join(OUT_DIR, "TitleLogo.png")
-    build_logo().save(path)
-    print("書き出した:", os.path.relpath(path, ROOT))
+    save(build_logo(), "TitleLogo.png")
+    save(build_wordmark(), "TitleWordmark.png")
+    save(build_backdrop(), "TitleBackdrop.png")
 
 
 if __name__ == "__main__":
