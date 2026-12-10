@@ -5,10 +5,11 @@ using UnityEngine.UI;
 
 namespace PictoArcher.Game
 {
-    /// <summary>ホームの画面。▶ の絵と、これまでの最高記録（クリア済みなら ⏱ 最短タイム、まだなら 23/50）を出す。</summary>
+    /// <summary>ホームの画面。▶ と 🏆（ランキング）の絵と、これまでの最高記録（クリア済みなら ⏱ 最短タイム、まだなら 23/50）を出す。</summary>
     public sealed class HomeView : MonoBehaviour
     {
         [SerializeField] Image _startIcon;
+        [SerializeField] Image _rankingIcon;
         [SerializeField] GameObject _recordRow;
         [SerializeField] TMP_Text _bestWaveText;
         [SerializeField] GameObject _bestTimeGroup;
@@ -19,6 +20,7 @@ namespace PictoArcher.Game
         public void Show(BestRecord record, UiIconVisual icons)
         {
             _startIcon.sprite = icons.Play;
+            _rankingIcon.sprite = icons.Trophy;
             _timerIcon.sprite = icons.Timer;
             _recordRow.SetActive(record.HasPlayed);
             if (!record.HasPlayed) return;

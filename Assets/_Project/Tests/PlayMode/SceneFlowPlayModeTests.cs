@@ -162,6 +162,30 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Home_Trophy_OpensRanking_AndHomeClosesIt()
+        {
+            yield return LoadRoot();
+            Click<HomeScene>("_rankingButton");
+            yield return WaitForSceneLoaded("Ranking");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "ランキングは重ねて開く（ホームは残る）");
+            var view = View<RankingView>();
+            Assert.AreEqual(10, view.RowCount);
+            Assert.IsTrue(view.RowAt(0).IsEmpty, "記録がまだないので空の枠");
+            Assert.IsFalse(View<WeaponSelectView>().IsOpen, "🏆 で武器選びは開かない");
+
+            Click<RankingScene>("_closeButton");
+            for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Ranking").isLoaded; i++) yield return null;
+            Assert.IsFalse(SceneManager.GetSceneByName("Ranking").isLoaded, "🏠 で閉じる");
+            yield return null;
+            Assert.IsFalse(View<WeaponSelectView>().IsOpen, "閉じたあとも武器選びは開かない");
+
+            // 閉じたあとはまたホームのボタンが効く
+            Click<HomeScene>("_startButton");
+            yield return null;
+            Assert.IsTrue(View<WeaponSelectView>().IsOpen);
+        }
+
+        [UnityTest]
         public IEnumerator Home_ChoosingLaser_StartsBattleWithLaser_AndMarksItNextTime()
         {
             yield return LoadRoot();

@@ -4,7 +4,7 @@ namespace PictoArcher.Game
 {
     /// <summary>
     /// ホームのシーン。▶ と最高記録を出す。▶ が押されたら武器を選ぶ画面を出し、武器が選ばれたらその武器で Battle へ進む。
-    /// 武器を選ぶ画面の 🏠 で、選ばずにホームへ戻る。
+    /// 武器を選ぶ画面の 🏠 で、選ばずにホームへ戻る。🏆 でランキングを重ねて開く。
     /// </summary>
     public sealed class HomeScene : SceneBase
     {
@@ -16,6 +16,7 @@ namespace PictoArcher.Game
         [SerializeField] UiButtonRelay _laserButton;
         [SerializeField] UiButtonRelay _launcherButton;
         [SerializeField] UiButtonRelay _backButton;
+        [SerializeField] UiButtonRelay _rankingButton;
 
         GameContext _context;
         bool _starting;
@@ -28,6 +29,7 @@ namespace PictoArcher.Game
             _laserButton.Init();
             _launcherButton.Init();
             _backButton.Init();
+            _rankingButton.Init();
             _view.Show(context.Records, _icons);
             _weaponSelect.Init(_icons);
             context.Audio.PlayHomeMusic();
@@ -40,6 +42,7 @@ namespace PictoArcher.Game
             if (!_weaponSelect.IsOpen)
             {
                 if (_context.Audio.Clicked(_startButton.ConsumeClicked())) OpenWeaponSelect();
+                else if (_rankingButton.ConsumeClicked() && _context.OpenOverlay(OverlayId.Ranking)) _context.Audio.Play(SoundId.Button);
                 return;
             }
             if (_context.Audio.Clicked(_backButton.ConsumeClicked()))
@@ -51,6 +54,13 @@ namespace PictoArcher.Game
             if (_gunButton.ConsumeClicked()) Begin(WeaponId.Gun);
             else if (_laserButton.ConsumeClicked()) Begin(WeaponId.Laser);
             else if (_launcherButton.ConsumeClicked()) Begin(WeaponId.Launcher);
+        }
+
+        public override void OnOverlayClosed(OverlayId id, int result)
+        {
+            // 重ねシーンを読み込んでいる間に押したボタンの記録は捨てる（閉じた直後に開き直したり、武器選びが開いたりしないように）
+            _rankingButton.ConsumeClicked();
+            _startButton.ConsumeClicked();
         }
 
         void OpenWeaponSelect()
@@ -72,6 +82,7 @@ namespace PictoArcher.Game
 
         public override void Dispose()
         {
+            _rankingButton.Dispose();
             _backButton.Dispose();
             _launcherButton.Dispose();
             _laserButton.Dispose();
