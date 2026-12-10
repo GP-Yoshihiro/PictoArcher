@@ -175,5 +175,68 @@ namespace PictoArcher.Tests.EditMode
             context.SelectWeapon(WeaponId.Laser);
             Assert.IsTrue(store.Saved.TutorialDone);
         }
+        [Test] public void FinishRun_AddsToTheRanking_AndKeepsTheRank()
+        {
+            var store = new MemoryStore();
+            var (flow, context) = Running(store: store);
+            Assert.AreEqual(-1, context.LastRank);
+            context.FinishRun(new RunResult(RunOutcome.Died, 9, 200f, 0, WeaponId.Laser, null, 30));
+            Assert.AreEqual(1, context.LastRank);
+            Assert.AreEqual(1, context.Ranking.Count);
+            Assert.AreEqual("Laser", context.Ranking[0].Weapon);
+            Assert.AreEqual(1, store.Saved.Ranking.Count);
+        }
+
+        [Test] public void FinishRun_LowerThanTheTop_GetsItsRank()
+        {
+            var ranking = new[] { new RankingEntry(20, false, 100f, "Gun") };
+            var (_, context) = Running(new SaveData(20, false, 0f, 0, "Gun", true, ranking));
+            context.FinishRun(new RunResult(RunOutcome.Died, 5, 50f, 0, WeaponId.Gun, null));
+            Assert.AreEqual(2, context.LastRank);
+        }
+
+        [Test] public void FinishRun_AddsToTheStats()
+        {
+            var store = new MemoryStore();
+            var (_, context) = Running(new SaveData(0, false, 0f, 0, "Gun", true, null, new PlayStats(2, 0, 10, 100f)), store);
+            context.FinishRun(new RunResult(RunOutcome.Cleared, 50, 900f, 0, WeaponId.Gun, null, 400));
+            Assert.AreEqual(3, context.Stats.Plays);
+            Assert.AreEqual(1, context.Stats.Clears);
+            Assert.AreEqual(410, context.Stats.Kills);
+            Assert.AreEqual(1000f, context.Stats.PlaySeconds);
+            Assert.AreEqual(3, store.Saved.Stats.Plays);
+        }
+
+        [Test] public void Volume_IsReadFromTheSave()
+        {
+            var (_, context) = Running(new SaveData(0, false, 0f, 0, "Gun", false, null, null, new VolumeSettings(4, 6)));
+            Assert.AreEqual(4, context.Volume.MusicStep);
+            Assert.AreEqual(6, context.Volume.EffectsStep);
+        }
+
+        [Test] public void ChangeVolume_DoesNotSave_UntilSaveVolume()
+        {
+            var store = new MemoryStore();
+            var (_, context) = Running(store: store);
+            context.ChangeVolume(new VolumeSettings(3, 5));
+            Assert.AreEqual(3, context.Volume.MusicStep);
+            Assert.AreEqual(0, store.SaveCount, "動かしている間は保存しない");
+            context.SaveVolume();
+            Assert.AreEqual(1, store.SaveCount);
+            Assert.AreEqual(3, store.Saved.Volume.MusicStep);
+            context.SaveVolume();
+            Assert.AreEqual(1, store.SaveCount, "変わっていなければ保存しない");
+        }
+
+        [Test] public void OtherSaves_KeepTheRankingStatsAndVolume()
+        {
+            var store = new MemoryStore();
+            var ranking = new[] { new RankingEntry(20, false, 100f, "Gun") };
+            var (_, context) = Running(new SaveData(20, false, 0f, 0, "Gun", true, ranking, new PlayStats(1, 0, 5, 60f), new VolumeSettings(2, 2)), store);
+            context.SelectWeapon(WeaponId.Laser);
+            Assert.AreEqual(1, store.Saved.Ranking.Count);
+            Assert.AreEqual(1, store.Saved.Stats.Plays);
+            Assert.AreEqual(2, store.Saved.Volume.MusicStep);
+        }
     }
 }

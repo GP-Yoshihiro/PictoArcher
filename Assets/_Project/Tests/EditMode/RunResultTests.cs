@@ -26,5 +26,8 @@ namespace PictoArcher.Tests.EditMode
         [Test] public void InfiniteTime_Throws() => Assert.Throws<ArgumentOutOfRangeException>(() => new RunResult(RunOutcome.Cleared, 50, float.PositiveInfinity, 0, WeaponId.Gun, null));
         [Test] public void NegativeTime_Throws() => Assert.Throws<ArgumentOutOfRangeException>(() => new RunResult(RunOutcome.Died, 3, -1f, 0, WeaponId.Gun, null));
         [Test] public void IsCleared_FollowsOutcome() => Assert.IsTrue(new RunResult(RunOutcome.Cleared, 50, 1f, 0, WeaponId.Gun, null).IsCleared);
+        [Test] public void Kills_DefaultToZero() => Assert.AreEqual(0, new RunResult(RunOutcome.Died, 3, 1f, 0, WeaponId.Gun, null).Kills);
+        [Test] public void Kills_AreKept() => Assert.AreEqual(42, new RunResult(RunOutcome.Died, 3, 1f, 0, WeaponId.Gun, null, 42).Kills);
+        [Test] public void NegativeKills_Throw() => Assert.Throws<ArgumentOutOfRangeException>(() => new RunResult(RunOutcome.Died, 3, 1f, 0, WeaponId.Gun, null, -1));
     }
 }

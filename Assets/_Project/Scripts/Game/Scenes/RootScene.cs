@@ -39,6 +39,7 @@ namespace PictoArcher.Game
             _context.Shake.Tick(deltaTime);
             var position = _cameraHome + (Vector3)_context.Shake.Offset;
             if (_camera.position != position) _camera.position = position;
+            _audio.SetVolume(_context.Volume.Music, _context.Volume.Effects);
             _audio.LateTick(deltaTime);
         }
 

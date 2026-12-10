@@ -76,5 +76,51 @@ namespace PictoArcher.Tests.EditMode
             Assert.IsTrue(new SaveData(0, false, 0f, 0, "Gun", true).TutorialDone);
             Assert.IsTrue(SaveData.From(new BestRecord(), 0, "Gun", true).TutorialDone);
         }
+        [Test] public void Empty_HasNoRankingZeroStats_AndFullVolume()
+        {
+            var data = SaveData.Empty();
+            Assert.AreEqual(0, data.Ranking.Count);
+            Assert.AreEqual(0, data.Stats.Plays);
+            Assert.AreEqual(VolumeSettings.Full(), data.Volume);
+        }
+
+        [Test] public void Ctor_KeepsRankingStatsAndVolume()
+        {
+            var ranking = new[] { new RankingEntry(12, false, 300f, "Gun"), new RankingEntry(50, true, 900f, "Laser") };
+            var data = new SaveData(50, true, 900f, 0, "Gun", true, ranking, new PlayStats(4, 1, 250, 2000f), new VolumeSettings(3, 8));
+            Assert.AreEqual(2, data.Ranking.Count);
+            Assert.IsTrue(data.Ranking[0].Cleared, "並べ直して入れる");
+            Assert.AreEqual(4, data.Stats.Plays);
+            Assert.AreEqual(250, data.Stats.Kills);
+            Assert.AreEqual(3, data.Volume.MusicStep);
+            Assert.AreEqual(8, data.Volume.EffectsStep);
+        }
+
+        [Test] public void Ctor_CopiesTheRanking()
+        {
+            var ranking = new[] { new RankingEntry(12, false, 300f, "Gun") };
+            var data = new SaveData(12, false, 0f, 0, "Gun", false, ranking);
+            ranking[0] = new RankingEntry(1, false, 0f, "Gun");
+            Assert.AreEqual(12, data.Ranking[0].ReachedWave);
+        }
+
+        [Test] public void From_TakesTheTable()
+        {
+            var table = new RankingTable();
+            table.Add(new RankingEntry(7, false, 100f, "Gun"));
+            var data = SaveData.From(new BestRecord(7, false, 0f), 0, "Gun", false, table, PlayStats.Zero().Add(false, 3, 100f), new VolumeSettings(1, 2));
+            Assert.AreEqual(1, data.Ranking.Count);
+            Assert.AreEqual(1, data.Stats.Plays);
+            Assert.AreEqual(1, data.Volume.MusicStep);
+        }
+
+        [Test] public void ToRanking_IsANewTable()
+        {
+            var data = new SaveData(7, false, 0f, 0, "Gun", false, new[] { new RankingEntry(7, false, 100f, "Gun") });
+            var table = data.ToRanking();
+            table.Add(new RankingEntry(9, false, 1f, "Gun"));
+            Assert.AreEqual(1, data.Ranking.Count);
+            Assert.AreEqual(2, table.Count);
+        }
     }
 }
