@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using PictoArcher.Core;
 using PictoArcher.Game;
 
 namespace PictoArcher.Tests.EditMode
@@ -46,6 +47,7 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Result", typeof(ResultScene))]
         [TestCase("Pause", typeof(PauseScene))]
         [TestCase("Ranking", typeof(RankingScene))]
+        [TestCase("Settings", typeof(SettingsScene))]
         public void Scene_HasOneRootSceneBaseOfType(string name, Type type) => WithScene(name, scene =>
         {
             var roots = scene.GetRootGameObjects()
@@ -81,12 +83,19 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Home", typeof(HomeScene), "_launcherButton")]
         [TestCase("Home", typeof(HomeScene), "_backButton")]
         [TestCase("Home", typeof(HomeScene), "_rankingButton")]
+        [TestCase("Home", typeof(HomeScene), "_settingsButton")]
         [TestCase("Battle", typeof(BattleScene), "_pauseButton")]
         [TestCase("Result", typeof(ResultScene), "_homeButton")]
         [TestCase("Result", typeof(ResultScene), "_retryButton")]
         [TestCase("Pause", typeof(PauseScene), "_resumeButton")]
         [TestCase("Pause", typeof(PauseScene), "_homeButton")]
+        [TestCase("Pause", typeof(PauseScene), "_settingsButton")]
         [TestCase("Ranking", typeof(RankingScene), "_closeButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_musicDownButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_musicUpButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_effectsDownButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_effectsUpButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_closeButton")]
         public void Button_IsWiredAndHasNoText(string sceneName, Type sceneType, string field) => WithScene(sceneName, scene =>
         {
             var owner = scene.GetRootGameObjects()
@@ -113,6 +122,9 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Battle", typeof(BattleScene), "_hitFeelSettings")]
         [TestCase("Ranking", typeof(RankingScene), "_view")]
         [TestCase("Ranking", typeof(RankingScene), "_icons")]
+        [TestCase("Settings", typeof(SettingsScene), "_view")]
+        [TestCase("Settings", typeof(SettingsScene), "_icons")]
+        [TestCase("Pause", typeof(PauseScene), "_settingsIcon")]
         public void SceneField_IsWired(string sceneName, Type sceneType, string field) => WithScene(sceneName, scene =>
         {
             var owner = scene.GetRootGameObjects()
@@ -140,6 +152,8 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Result", typeof(DefeatView))]
         [TestCase("Ranking", typeof(RankingView))]
         [TestCase("Ranking", typeof(RankingRowView))]
+        [TestCase("Settings", typeof(SettingsView))]
+        [TestCase("Settings", typeof(VolumeRowView))]
         public void ViewFields_AreWired(string sceneName, Type viewType) => WithScene(sceneName, scene =>
         {
             // 同じ View が何個もあるもの（ランキングの行）は、すべてを確かめる
@@ -163,6 +177,28 @@ namespace PictoArcher.Tests.EditMode
             var view = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<RankingView>(true)).Single();
             Assert.AreEqual(10, view.RowCount);
         });
+
+        // 音量の行は2つ（曲と効果音）で、どちらも VolumeSettings.Steps 個の目盛り
+        [Test]
+        public void Settings_HasTwoRowsWithAllSteps() => WithScene("Settings", scene =>
+        {
+            var rows = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<VolumeRowView>(true)).ToArray();
+            Assert.AreEqual(2, rows.Length);
+            foreach (var row in rows) Assert.AreEqual(VolumeSettings.Steps, row.StepCount, row.name + " の目盛りの数");
+        });
+
+        // 設定は ⏸ の上にも開くので、⏸ より前に描く
+        [Test]
+        public void SettingsCanvas_IsInFrontOfPause()
+        {
+            int pause = 0, settings = 0;
+            WithScene("Pause", scene => pause = RootCanvas(scene).sortingOrder);
+            WithScene("Settings", scene => settings = RootCanvas(scene).sortingOrder);
+            Assert.Greater(settings, pause);
+        }
+
+        static Canvas RootCanvas(Scene scene) =>
+            scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Canvas>(true)).First(c => c.isRootCanvas);
 
         // 重ねシーンは下のシーンより前に描き、全面の板で下のボタンを押せないようにする。
         [TestCaseSource(nameof(OverlayScenes))]
