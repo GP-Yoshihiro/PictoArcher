@@ -39,6 +39,11 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("🏆 クリア")] Sprite _trophy;
         [SerializeField, Tooltip("💀 死亡")] Sprite _defeat;
 
+        [Header("ランキング")]
+        [SerializeField, Tooltip("🥇 1位")] Sprite _medalGold;
+        [SerializeField, Tooltip("🥈 2位")] Sprite _medalSilver;
+        [SerializeField, Tooltip("🥉 3位")] Sprite _medalBronze;
+
         [Header("操作案内")]
         [SerializeField, Tooltip("矢印キー（上向き。回して4方向に使う。キーに英字を描かない）")] Sprite _guideArrowKey;
         [SerializeField, Tooltip("マウス（左ボタンを押した形）")] Sprite _guideMouse;
@@ -75,6 +80,18 @@ namespace PictoArcher.Game
         }
         public Sprite Trophy => _trophy;
         public Sprite Defeat => _defeat;
+
+        /// <summary>順位（1〜3）のメダルの絵。それ以外は null。</summary>
+        public Sprite MedalOf(int place)
+        {
+            switch (place)
+            {
+                case 1: return _medalGold;
+                case 2: return _medalSilver;
+                case 3: return _medalBronze;
+                default: return null;
+            }
+        }
         public Sprite GuideArrowKey => _guideArrowKey;
         public Sprite GuideMouse => _guideMouse;
         public Sprite GuideHand => _guideHand;

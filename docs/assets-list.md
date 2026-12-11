@@ -41,6 +41,7 @@ M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）�
 | `Assets/_Project/Art/Placeholder/UI/Skills/` の26枚（強化のアイコン。`SkillId` と同じ名前） | なし（自作。`tools/art/build_ui_icons.py` で描いた） | なし（自作） | `Data/Skills/` の各 `SkillDefinition` のアイコン（カードと HUD の強化の一覧） | 仕様書「強化」シートの「アイコンの絵」の列のとおり。6 は自機＋向きの矢印、11 は爆発＋│／─／◯。色は意味の色だけ（回復＝緑、攻撃＝赤、氷＝青、経験値＝黄、レア＝紫。毒は黄土色）。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `GuideArrowKey` `GuideMouse` `GuideHand`（操作案内） | なし（自作） | なし（自作） | `UiIconVisual.asset` の操作案内の枠、`Prefabs/UI/ControlGuide.prefab` | 矢印キーは矢印だけで英字を描いていない。マウスと手は形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/UI/Title/TitleLogo.png`（タイトルのロゴ。512×512） | なし（自作。`tools/art/build_title_art.py` で描いた） | なし（自作） | `Title.unity` のロゴの Image | 銃を構えたピクトグラムの人（白）、灰色の銃、赤い狙いの印、足元の影。文字なしを目で確認した。届いた絵があれば同じファイル名で上書きする |
+| `Assets/_Project/Art/Placeholder/UI/MedalGold.png`・`MedalSilver.png`・`MedalBronze.png`（ランキングの 🥇🥈🥉。128×128） | なし（自作。`tools/art/build_medal_icons.py` で描いた） | なし（自作） | `UiIconVisual` の `_medalGold`・`_medalSilver`・`_medalBronze`（ランキングの1〜3位） | 灰色のリボンと、くすんだ金・銀・銅の面に順位の数字（ゲームと同じ数字のフォント）。数字のほかに文字なしを目で確認した。金は黄とまぎれないよう彩度を落とした。届いた絵があれば同じファイル名で上書きする |
 | `Assets/_Project/Art/Placeholder/Effects/PullRing_0`〜`PullRing_5`（吸い寄せの渦、48×48・6コマ） | なし（自作。Pillow で描いた） | なし（自作） | `Data/Visuals/Effects/PullRing.asset`（強化「敵の死亡時に吸い寄せ」とカードの実演） | 縮む輪と回る腕だけ。白と濃い灰で、5色と文字なしを目で確認した |
 
 ## 音

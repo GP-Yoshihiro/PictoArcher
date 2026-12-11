@@ -23,5 +23,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Pause.unity
     guid: 6346319c769ca4a62b20722ad32dac16
+  - enabled: 1
+    path: Assets/_Project/Scenes/Ranking.unity
+    guid: 42d8758a59c5842eebda6e03b6082c40
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

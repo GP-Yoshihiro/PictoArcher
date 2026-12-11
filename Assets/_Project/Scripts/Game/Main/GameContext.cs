@@ -124,6 +124,6 @@ namespace PictoArcher.Game
 
         // 名前が武器の種類にない（空、古い名前、壊れている）なら銃
         static WeaponId WeaponFromName(string name) =>
-            Enum.TryParse(name, false, out WeaponId id) && Enum.IsDefined(typeof(WeaponId), id) ? id : WeaponId.Gun;
+            WeaponIdNames.TryParse(name, out WeaponId id) ? id : WeaponId.Gun;
     }
 }
