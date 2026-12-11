@@ -92,6 +92,7 @@ namespace PictoArcher.Game
             }
             // 近い順に「すり抜けの数＋1」体まで当たり、上限まで当たったら最後の敵で光線が止まる
             reach = BeamPath.Resolve(origin, unit, reach, hitRadius * Traits.AreaScale, _beamPositions, Traits.Pierce, _beamHits);
+            // 当たる敵を別の一覧に移してから当てる（当てている間に一覧が変わっても困らない）
             _struck.Clear();
             for (int i = 0; i < _beamHits.Count; i++) _struck.Add(_beamCandidates[_beamHits[i]]);
             int scaled = Traits.ScaleDamage(damage);

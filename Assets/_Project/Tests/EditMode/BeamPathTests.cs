@@ -99,5 +99,32 @@ namespace PictoArcher.Tests.EditMode
             CollectionAssert.AreEqual(new[] { 1 }, hits);
             Assert.AreEqual(3f, reach, 1e-4f);
         }
+
+        [Test]
+        public void Resolve_EnemyJustBehindTheOrigin_IsHit_AndTheBeamStopsAtTheOrigin()
+        {
+            var hits = new List<int>();
+            float reach = Resolve(new[] { new Vector2(-0.3f, 0f), new Vector2(3f, 0f) }, 0, hits);
+            CollectionAssert.AreEqual(new[] { 0 }, hits, "起点の後ろでも半径の内なら当たり、いちばん近い");
+            Assert.AreEqual(0f, reach, 1e-4f, "距離は 0 に丸める");
+        }
+
+        [Test]
+        public void Resolve_EnemyJustPastTheEnd_IsHit_AndTheBeamKeepsItsLength()
+        {
+            var hits = new List<int>();
+            float reach = Resolve(new[] { new Vector2(10.3f, 0f) }, 0, hits);
+            CollectionAssert.AreEqual(new[] { 0 }, hits, "先端の先でも半径の内なら当たる");
+            Assert.AreEqual(10f, reach, 1e-4f, "距離は長さに丸める");
+        }
+
+        [Test]
+        public void Resolve_WithNoDirection_HitsNothing_AndReachesNowhere()
+        {
+            var hits = new List<int> { 3 };
+            float reach = BeamPath.Resolve(Vector2.zero, Vector2.zero, 10f, 0.5f, InLine, 99, hits);
+            CollectionAssert.IsEmpty(hits);
+            Assert.AreEqual(0f, reach, 1e-4f);
+        }
     }
 }

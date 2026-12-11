@@ -13,13 +13,15 @@ namespace PictoArcher.Core
         /// origin から direction の向きへ長さ length（壁があれば壁まで）、太さの半分 radius の光線を出す。
         /// 当たる点の番号を近い順に hitIndices へ入れ（先に空にする）、光線の長さを返す。
         /// 当たるのは近い順に「貫通の数＋1」個まで（同じ距離なら一覧の先のもの）。上限まで当たったら最後に当たった点まで、
-        /// そうでなければ length まで伸びる。direction は向きだけを使う。pierce が負なら 0。
+        /// そうでなければ length まで伸びる。direction は向きだけを使い、向きがなければ何にも当たらず 0 を返す。pierce が負なら 0。
         /// </summary>
         public static float Resolve(Vector2 origin, Vector2 direction, float length, float radius,
             IReadOnlyList<Vector2> points, int pierce, List<int> hitIndices)
         {
             hitIndices.Clear();
-            var unit = direction.sqrMagnitude > 0f ? direction.normalized : Vector2.zero;
+            // 向きのない光線はどこにも届かない
+            if (direction.sqrMagnitude <= 0f) return 0f;
+            var unit = direction.normalized;
             for (int i = 0; i < points.Count; i++)
             {
                 if (!BeamHit.Hits(origin, unit, length, radius, points[i])) continue;
