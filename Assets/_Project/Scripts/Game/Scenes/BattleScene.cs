@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace PictoArcher.Game
 {
@@ -13,6 +14,7 @@ namespace PictoArcher.Game
     public sealed class BattleScene : SceneBase
     {
         [SerializeField] UiButtonRelay _pauseButton;
+        [SerializeField, Tooltip("⏸ ボタンの絵")] Image _pauseIcon;
         [SerializeField] RunDefinition _run;
         [SerializeField] PlayerView _playerPrefab;
         [SerializeField] PlayerProjectileView _shotPrefab;
@@ -77,6 +79,7 @@ namespace PictoArcher.Game
         {
             _context = context;
             _pauseButton.Init();
+            _pauseIcon.sprite = _icons.Pause;
             _pauseKey = new PauseKeyInput();
             _enemies = new EnemyRegistry();
             // 武器はプレイの前に選んだもの（GameContext.Weapon）
