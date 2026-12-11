@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace PictoArcher.Tests.EditMode
 {
-    public class BeamPathTests
+    public sealed class BeamPathTests
     {
         static readonly Vector2[] InLine = { new Vector2(8f, 0f), new Vector2(3f, 0f), new Vector2(5f, 0.3f) };
 
