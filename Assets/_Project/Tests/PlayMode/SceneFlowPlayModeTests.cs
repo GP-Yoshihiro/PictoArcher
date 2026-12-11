@@ -20,6 +20,27 @@ namespace PictoArcher.Tests.PlayMode
         const int MaxFrames = 300;
 
         [UnityTest]
+        public IEnumerator Root_ShowsTheTitleFirst_AndThePlayIconPulses()
+        {
+            SceneManager.LoadScene(SceneTransform.RootSceneName);
+            yield return null;
+            yield return RootLoader.WaitForActiveScene("Title");
+            Assert.AreEqual("Title", SceneManager.GetActiveScene().name, "起動するとタイトルが出る");
+            CollectionAssert.AreEquivalent(new[] { "Root", "Title" }, LoadedSceneNames());
+            yield return null;
+            var view = Object.FindAnyObjectByType<TitleView>();
+            float first = view.PlayAlpha;
+            float lowest = first;
+            // バッチモードではフレームが短いので、時間で待つ
+            for (float t = 0f; t < 1.5f; t += Time.unscaledDeltaTime) { yield return null; lowest = Mathf.Min(lowest, view.PlayAlpha); }
+            Assert.Less(lowest, first - 0.1f, "▶ の明るさがゆっくり変わる");
+            RootLoader.PressTitle();
+            yield return RootLoader.WaitForActiveScene("Home");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "どこを押してもホームへ");
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Root_GoesToHome_ThenStartGoesToBattle()
         {
             yield return LoadRoot();
@@ -474,16 +495,10 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         /// <summary>
-        /// Root を読み込み、Home が始まるまで待つ。毎回新しい Main になる。テストの一時シーンは Assets の外にあるので、
+        /// Root を読み込み、タイトルを押して Home が始まるまで待つ。毎回新しい Main になる。テストの一時シーンは Assets の外にあるので、
         /// Main は警告だけを出し、エラーは出さない（Expect していないエラーと例外は、テストを落とす）。
         /// </summary>
-        static IEnumerator LoadRoot()
-        {
-            SceneManager.LoadScene(SceneTransform.RootSceneName);
-            yield return null;
-            yield return WaitForActiveScene("Home");
-            Assert.AreEqual("Home", SceneManager.GetActiveScene().name);
-        }
+        static IEnumerator LoadRoot() => RootLoader.LoadToHome();
 
         /// <summary>テスト用のシーンを作ってアクティブにする（外からの切り替え。今の中身は外される）。</summary>
         static HostScene OpenHostScene(string name)

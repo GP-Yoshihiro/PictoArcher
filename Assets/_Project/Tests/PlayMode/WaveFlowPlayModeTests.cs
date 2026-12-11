@@ -431,9 +431,7 @@ namespace PictoArcher.Tests.PlayMode
         {
             SaveFileIsolation.ClearWithTutorialDone();   // 2回目以降のプレイ（ウェーブ1から、操作案内なし）
             _battleLoaded = true;
-            SceneManager.LoadScene(SceneTransform.RootSceneName);
-            yield return null;   // 前のテストの Home が残っていても、読み込み直しを待つ
-            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Home"; i++) yield return null;
+            yield return RootLoader.LoadToHome();
             var home = Object.FindAnyObjectByType<HomeScene>();
             var start = (UiButtonRelay)typeof(HomeScene).GetField("_startButton", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(home);
             start.GetComponent<Button>().onClick.Invoke();
@@ -562,9 +560,7 @@ namespace PictoArcher.Tests.PlayMode
         IEnumerator StartFirstPlayBattle()
         {
             _battleLoaded = true;
-            SceneManager.LoadScene(SceneTransform.RootSceneName);
-            yield return null;
-            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Home"; i++) yield return null;
+            yield return RootLoader.LoadToHome();
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             var home = Object.FindAnyObjectByType<HomeScene>();
             ((UiButtonRelay)typeof(HomeScene).GetField("_startButton", flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();

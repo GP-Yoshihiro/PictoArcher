@@ -24,9 +24,7 @@ namespace PictoArcher.Tests.PlayMode
         public IEnumerator KillingTheBoss_StopsAndShakes_ThenTheCameraReturns()
         {
             _battleLoaded = true;
-            SceneManager.LoadScene(SceneTransform.RootSceneName);
-            yield return null;
-            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Home"; i++) yield return null;
+            yield return RootLoader.LoadToHome();
             var home = Object.FindAnyObjectByType<HomeScene>();
             ((UiButtonRelay)typeof(HomeScene).GetField("_startButton", Flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
             yield return null;

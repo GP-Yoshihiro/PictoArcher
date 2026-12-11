@@ -40,6 +40,7 @@ namespace PictoArcher.Tests.EditMode
         });
 
         [TestCase("Root", typeof(RootScene))]
+        [TestCase("Title", typeof(TitleScene))]
         [TestCase("Home", typeof(HomeScene))]
         [TestCase("Battle", typeof(BattleScene))]
         [TestCase("Result", typeof(ResultScene))]
@@ -72,6 +73,7 @@ namespace PictoArcher.Tests.EditMode
         }
 
         // 文字ゼロのルール：ボタンは絵だけで、文字の部品を持たない。
+        [TestCase("Title", typeof(TitleScene), "_startButton")]
         [TestCase("Home", typeof(HomeScene), "_startButton")]
         [TestCase("Home", typeof(HomeScene), "_gunButton")]
         [TestCase("Home", typeof(HomeScene), "_laserButton")]
@@ -94,6 +96,8 @@ namespace PictoArcher.Tests.EditMode
             Assert.IsEmpty(button.GetComponentsInChildren<TMP_Text>(true));
         });
 
+        [TestCase("Title", typeof(TitleScene), "_view")]
+        [TestCase("Title", typeof(TitleScene), "_icons")]
         [TestCase("Home", typeof(HomeScene), "_view")]
         [TestCase("Home", typeof(HomeScene), "_icons")]
         [TestCase("Home", typeof(HomeScene), "_weaponSelect")]
@@ -124,6 +128,7 @@ namespace PictoArcher.Tests.EditMode
         });
 
         // View の部品がすべてつながっている（null のままだと開いたときに例外になる）
+        [TestCase("Title", typeof(TitleView))]
         [TestCase("Home", typeof(HomeView))]
         [TestCase("Result", typeof(ClearView))]
         [TestCase("Result", typeof(DefeatView))]
