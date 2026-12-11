@@ -2,6 +2,7 @@
 
 取り込んだ素材をここに書く。取り込む前に、文字が入っていないか確認する。
 フリー素材は、表記（クレジット）の要らないもの（CC0、OFL のフォントなど）だけを使う。クレジットは作らないので、CC-BY など表記が要る素材は使わない。ライセンス文が要るもの（OFL など）は、素材の隣に置く。
+Unity Asset Store の無料の素材も、表記の要らないものは使ってよい。ただし素材のファイルそのものはリポジトリに入れない（ファイルを配ることを禁じている素材が多い）。各自が Package Manager の My Assets でダウンロードし、スクリプトで組み立てた絵だけを入れる。
 
 | ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
 |---|---|---|---|---|
@@ -19,6 +20,14 @@
 | `Assets/_Project/Art/Tiles/Obstacle_MachineBox.png`（32×32。タイル 46・47／58・59 を 2×2 に並べ、黄色の部分を灰色に塗り替え、上と左の切れ目を縁取りで閉じた） | https://kenney.nl/assets/tiny-factory | CC0 | `Data/Visuals/Obstacles/MachineBox.asset` | 灰色の機械。文字なしを目で確認した |
 | `Assets/_Project/Art/Tiles/Obstacle_Pillar.png`（16×32。タイル 72／84 を縦に並べた） | https://kenney.nl/assets/tiny-factory | CC0 | `Data/Visuals/Obstacles/Pillar.asset` | 背の高い灰色の棚。文字なしを目で確認した |
 
+## 強化のアイコン
+
+Rasterloom「60 Free Game UI Icons - SVG, PNG & Tintable Sprites」（Unity Asset Store、無料）の白い線の絵（256×256、24 マスの格子に太さ 2 の線）を元に、`python3 tools/art/build_skill_icons.py` で 26 枚を組み立てた。スクリプトは、Package Manager でダウンロードした `.unitypackage`（`~/Library/Unity/Asset Store-5.x/Rasterloom/...`）を展開せずに読む。素材のファイルはリポジトリに入れていない（ライセンスで、アイコンのファイルそのものを配ることが禁じられている。組み合わせ・色の塗り替え・ゲームの中で使うことはできる。表記は要らない）。素材のデモのシーンとスクリプト（`IconTint.cs` など）は取り込んでいない。火（Fire）・雷（Lightning）・杖（Wildcard）の3枚は、素材の絵1枚に色と縁取りを付けて大きさを変えたもので、線は描き足していない（素材のファイルそのものではないが、元の絵に近い）。リポジトリは非公開で扱い、ゲームの中の絵としてだけ使う。
+
+| ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
+|---|---|---|---|---|
+| `Assets/_Project/Art/UI/Skills/` の26枚（128×128。`SkillId` と同じ名前） | https://assetstore.unity.com/packages/slug/407082 | 標準 Unity Asset Store EULA と Rasterloom のライセンス（表記不要。アイコンのファイルそのものの再配布は不可） | `Data/Skills/` の各 `SkillDefinition` のアイコン（カードと HUD の強化の一覧） | 素材の60枚すべてに文字がないことを目で確認した。使った絵：heart、crossroads（＋）、sword、kick（走る人）、gun、skull、fire、lightning、dye（しずく）、wand。自機・矢印・壁・雪の結晶・渦・輪・ひし形は同じ太さの線で描き足した。色は意味の色だけ（回復＝緑、攻撃＝赤、氷＝青、経験値＝黄、レア＝紫。毒は黄土色、敵は灰色） |
+
 ## エフェクト
 
 M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）から、コマの部分だけを切り出した。黒い背景は透明にした。Set 2 のシートの下の方には文字のクレジットが入っているので、シートごとは取り込んでいない（コマの部分だけを切り出し、クレジットの部分は使っていない）。30×30 のコマは透明で囲んで 32×32 にした。色の意味に合わせ、範囲の爆発（攻撃）は赤のまま、敵が消える煙と当てた火花は白〜灰色に塗り替えた。
@@ -31,14 +40,14 @@ M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）�
 
 ## 仮の絵（自作）
 
-本番の絵が届くまで見た目の表に入れておく絵。外から取り込んでいないので入手先とライセンスはない（この PJ で描いた）。本番の絵に差し替えたら行を消す。アイコンの絵が届かないときは、仮の絵のまま出す。届いたら同じファイル名で上書きする（`.meta` と取り込み設定はそのまま）。強化と武器のアイコンは `python3 tools/art/build_ui_icons.py` で作り直せる。
+本番の絵が届くまで見た目の表に入れておく絵。外から取り込んでいないので入手先とライセンスはない（この PJ で描いた）。本番の絵に差し替えたら行を消す。アイコンの絵が届かないときは、仮の絵のまま出す。届いたら同じファイル名で上書きする（`.meta` と取り込み設定はそのまま）。強化（控え）と武器のアイコンは `python3 tools/art/build_ui_icons.py` で作り直せる。
 
 | ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
 |---|---|---|---|---|
 | `Assets/_Project/Art/Placeholder/UI/` の `Play` `Pause` `Retry` `Home` `Settings` `Locked` `Volume`（ボタン） | なし（自作） | なし（自作） | `Data/Visuals/UiIconVisual.asset` のボタンの枠 | 図形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `Health` `Coin` `Experience` `Level` `Timer` `Boss` `Warning` `BarFill`（HUD） | なし（自作） | なし（自作） | `UiIconVisual.asset` の HUD の枠、HUD のバー | 図形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `WeaponGun` `WeaponLaser` `WeaponLauncher` `CardFrame` `Trophy`（武器・カード・結果） | なし（自作。武器3種は `tools/art/build_ui_icons.py` で描いた） | なし（自作） | `UiIconVisual.asset` の武器・カード・結果の枠 | 図形だけ。武器は形で見分ける（拳銃／光線銃と光の線／太い筒と弾頭）。文字なしを目で確認した |
-| `Assets/_Project/Art/Placeholder/UI/Skills/` の26枚（強化のアイコン。`SkillId` と同じ名前） | なし（自作。`tools/art/build_ui_icons.py` で描いた） | なし（自作） | `Data/Skills/` の各 `SkillDefinition` のアイコン（カードと HUD の強化の一覧） | 仕様書「強化」シートの「アイコンの絵」の列のとおり。6 は自機＋向きの矢印、11 は爆発＋│／─／◯。色は意味の色だけ（回復＝緑、攻撃＝赤、氷＝青、経験値＝黄、レア＝紫。毒は黄土色）。文字なしを目で確認した |
+| `Assets/_Project/Art/Placeholder/UI/Skills/` の26枚（強化のアイコン。`SkillId` と同じ名前） | なし（自作。`tools/art/build_ui_icons.py` で描いた） | なし（自作） | 今は使っていない（W8-09 で `Art/UI/Skills/` に替えた）。素材がダウンロードできないときの控え | 仕様書「強化」シートの「アイコンの絵」の列のとおり。6 は自機＋向きの矢印、11 は爆発＋│／─／◯。色は意味の色だけ（回復＝緑、攻撃＝赤、氷＝青、経験値＝黄、レア＝紫。毒は黄土色）。文字なしを目で確認した |
 | `Assets/_Project/Art/Placeholder/UI/` の `GuideArrowKey` `GuideMouse` `GuideHand`（操作案内） | なし（自作） | なし（自作） | `UiIconVisual.asset` の操作案内の枠、`Prefabs/UI/ControlGuide.prefab` | 矢印キーは矢印だけで英字を描いていない。マウスと手は形だけ。文字なしを目で確認した |
 | `Assets/_Project/Art/UI/Title/TitleLogo.png`（タイトルのロゴ。512×512） | なし（自作。`tools/art/build_title_art.py` で描いた） | なし（自作） | `Title.unity` のロゴの Image | 銃を構えたピクトグラムの人（白）、灰色の銃、赤い狙いの印、足元の影。文字なしを目で確認した。届いた絵があれば同じファイル名で上書きする |
 | `Assets/_Project/Art/UI/Title/TitleWordmark.png`（タイトルの文字。1024×512） | なし（自作。`tools/art/build_title_art.py` で描いた。字は Fredoka の Bold） | なし（自作。字は SIL Open Font License 1.1） | `Title.unity` の Wordmark の Image | ゲームの名前「PICTO / GUNMAN」（白、暗い縁取り、灰色の影）。文字を使ってよいのはこの絵だけ（設計書 v3 §5 の例外） |
