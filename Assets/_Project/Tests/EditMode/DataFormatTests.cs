@@ -173,8 +173,8 @@ namespace PictoArcher.Tests.EditMode
             Assert.IsNotNull(launcher.ProjectileVisual);
             Assert.IsNotNull(launcher.BlastVisual);
 
-            // レーザーは全部貫く。レーザーとランチャーは弾が消えず・爆発するので、貫通と跳ね返りは候補から外す（設計書 §4）
-            CollectionAssert.AreEqual(new[] { SkillId.WallBounce, SkillId.EnemyBounce, SkillId.Pierce }, laser.ExcludedSkills);
+            // レーザーは跳ね返りを候補から外す。貫通は強化で取る（取るまでは最初の敵で止まる）。ランチャーは爆発するので貫通と跳ね返りを外す（設計書 §4）
+            CollectionAssert.AreEqual(new[] { SkillId.WallBounce, SkillId.EnemyBounce }, laser.ExcludedSkills);
             Assert.AreEqual(0, gun.ExcludedSkills.Count);
             CollectionAssert.AreEqual(new[] { SkillId.WallBounce, SkillId.EnemyBounce, SkillId.Pierce }, launcher.ExcludedSkills);
 

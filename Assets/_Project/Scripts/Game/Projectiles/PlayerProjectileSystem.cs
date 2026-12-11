@@ -8,7 +8,7 @@ namespace PictoArcher.Game
     /// <summary>
     /// プレイヤーの弾・光線・爆発の発射と、飛んでいる弾の Tick（寿命、当たり）。シーンが Init で作り、Tick で1行呼び、Dispose で片付ける。
     /// 弾は1体にだけ当たって消える。爆発する弾は敵か壁に当たった所で爆発し、半径の内の敵すべてに当たる。壁（障害物も Wall）に触れたら消える。
-    /// 光線は撃ったその場で、壁までの線の上の敵すべてに当たる。当たりは CollisionRelay2D が記録したものを Tick で見る。
+    /// 光線は撃ったその場で、線の上の敵に近い順に当たる。すり抜けの数だけ敵を抜け、その次の敵（すり抜けなしなら最初の敵）か壁で止まる。当たりは CollisionRelay2D が記録したものを Tick で見る。
     /// </summary>
     public sealed class PlayerProjectileSystem : ITickable, IDisposable, IPlayerShotPort
     {
@@ -39,6 +39,9 @@ namespace PictoArcher.Game
         readonly List<Effect> _effects = new List<Effect>();
         readonly List<Collider2D> _entered = new List<Collider2D>();
         readonly List<IEnemyTarget> _struck = new List<IEnemyTarget>();
+        readonly List<IEnemyTarget> _beamCandidates = new List<IEnemyTarget>();
+        readonly List<Vector2> _beamPositions = new List<Vector2>();
+        readonly List<int> _beamHits = new List<int>();
         const float WallPushDistance = 0.05f;
 
         public PlayerProjectileSystem(EnemyRegistry enemies, PlayerProjectileView prefab, ShotEffectView effectPrefab)
@@ -78,12 +81,19 @@ namespace PictoArcher.Game
             float reach = wall.collider != null ? wall.distance : length;
 
             // 当てると死んで一覧が変わることがあるので、先に当たる敵を集めてから当てる
-            _struck.Clear();
+            _beamCandidates.Clear();
+            _beamPositions.Clear();
             var active = _enemies.Active;
             for (int i = 0; i < active.Count; i++)
             {
-                if (active[i].IsAlive && BeamHit.Hits(origin, unit, reach, hitRadius * Traits.AreaScale, active[i].Position)) _struck.Add(active[i]);
+                if (!active[i].IsAlive) continue;
+                _beamCandidates.Add(active[i]);
+                _beamPositions.Add(active[i].Position);
             }
+            // 近い順に「すり抜けの数＋1」体まで当たり、上限まで当たったら最後の敵で光線が止まる
+            reach = BeamPath.Resolve(origin, unit, reach, hitRadius * Traits.AreaScale, _beamPositions, Traits.Pierce, _beamHits);
+            _struck.Clear();
+            for (int i = 0; i < _beamHits.Count; i++) _struck.Add(_beamCandidates[_beamHits[i]]);
             int scaled = Traits.ScaleDamage(damage);
             for (int i = 0; i < _struck.Count; i++)
             {
