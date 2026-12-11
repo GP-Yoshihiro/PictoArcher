@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Shrink
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.SkillDefinition
   _id: 18
-  _icon: {fileID: 21300000, guid: 1c4e38d62e8704be08d7324a68bcfe2e, type: 3}
+  _icon: {fileID: 21300000, guid: c2303d54640e45ffa07ab1f43fffb0bd, type: 3}
   _maxStacks: 2
   _weight: 10
   _amountPerStack: 0.2
