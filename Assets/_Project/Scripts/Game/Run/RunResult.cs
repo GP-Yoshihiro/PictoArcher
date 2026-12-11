@@ -9,8 +9,9 @@ namespace PictoArcher.Game
     {
         readonly List<SkillId> _skills = new List<SkillId>();
 
-        public RunResult(RunOutcome outcome, int reachedWave, float clearSeconds, int coins, WeaponId weapon, IReadOnlyList<SkillId> skills)
+        public RunResult(RunOutcome outcome, int reachedWave, float clearSeconds, int coins, WeaponId weapon, IReadOnlyList<SkillId> skills, int kills = 0)
         {
+            if (kills < 0) throw new ArgumentOutOfRangeException(nameof(kills));
             if (reachedWave < 0 || reachedWave > WaveLayout.TotalWaves) throw new ArgumentOutOfRangeException(nameof(reachedWave));
             if (clearSeconds < 0f || float.IsNaN(clearSeconds) || float.IsInfinity(clearSeconds)) throw new ArgumentOutOfRangeException(nameof(clearSeconds));
             Outcome = outcome;
@@ -18,6 +19,7 @@ namespace PictoArcher.Game
             ClearSeconds = clearSeconds;
             Coins = coins;
             Weapon = weapon;
+            Kills = kills;
             if (skills == null) return;
             // 同じ強化を重ねて取っても1つだけ、取った順に
             for (int i = 0; i < skills.Count; i++)
@@ -33,6 +35,8 @@ namespace PictoArcher.Game
         public float ClearSeconds { get; }
         public int Coins { get; }
         public WeaponId Weapon { get; }
+        /// <summary>倒した敵の数（分かれた敵や呼ばれた敵も1体ずつ数える）。</summary>
+        public int Kills { get; }
         /// <summary>取った強化（重なりを除いて取った順）。</summary>
         public IReadOnlyList<SkillId> Skills => _skills;
     }
