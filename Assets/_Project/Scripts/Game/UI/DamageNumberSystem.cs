@@ -7,6 +7,7 @@ namespace PictoArcher.Game
     /// <summary>
     /// 敵が受けたダメージの数字を、当たった所に出して浮かせ、消えたら使い回しに戻す。
     /// 数字はあらかじめ決まった数だけ作っておき、全部出ているときは、いちばん古いものを使い回す。
+    /// ほぼ同時に近い所へ出た数字（増えた弾が同じ敵に当たったときなど）は、重ならないようにずらす。
     /// </summary>
     public sealed class DamageNumberSystem : ITickable, IDisposable
     {
@@ -16,6 +17,7 @@ namespace PictoArcher.Game
         readonly FloatingNumber[] _motions;
         readonly Vector2[] _origins;
         readonly SlotPool _pool;
+        readonly NumberStack _stack;
 
         public DamageNumberSystem(IEnemyEvents events, DamageNumberSettings settings)
         {
@@ -26,6 +28,8 @@ namespace PictoArcher.Game
             _motions = new FloatingNumber[size];
             _origins = new Vector2[size];
             _pool = new SlotPool(size);
+            _stack = new NumberStack(size, settings.StackWindow, settings.StackRadius, settings.StackStep, settings.MaxStack,
+                settings.Duration, settings.RiseDistance);
             for (int i = 0; i < size; i++)
             {
                 _views[i] = UnityEngine.Object.Instantiate(settings.Prefab);
@@ -41,7 +45,7 @@ namespace PictoArcher.Game
         void HandleDamaged(DamageReport report)
         {
             int slot = _pool.Rent();
-            var origin = report.Position + _settings.SpawnOffset;
+            var origin = report.Position + _settings.SpawnOffset + _stack.Place(slot, report.Position);
             _origins[slot] = origin;
             _motions[slot].Begin();
             float scale = report.Killed ? _settings.KillScale : _settings.Scale;
@@ -50,6 +54,7 @@ namespace PictoArcher.Game
 
         public void Tick(float deltaTime)
         {
+            _stack.Tick(deltaTime);
             for (int i = 0; i < _views.Length; i++)
             {
                 if (!_pool.IsInUse(i)) continue;
@@ -58,6 +63,7 @@ namespace PictoArcher.Game
                 {
                     _views[i].Hide();
                     _pool.Return(i);
+                    _stack.Release(i);
                     continue;
                 }
                 _views[i].Show(_origins[i] + new Vector2(0f, motion.Rise), motion.Alpha);

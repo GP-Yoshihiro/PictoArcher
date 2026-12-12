@@ -84,6 +84,38 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HitsAtTheSameTime_OnTheSameEnemy_AreSpreadSoNoneOverlap()
+        {
+            var at = new Vector2(3f, 4f);
+            for (int i = 0; i < 3; i++) _enemies.Hit(at, 10 + i);
+            yield return null;
+            var shown = Shown();
+            Assert.AreEqual(3, shown.Length);
+            for (int a = 0; a < shown.Length; a++)
+            {
+                for (int b = a + 1; b < shown.Length; b++)
+                {
+                    float gap = Vector2.Distance(shown[a].transform.position, shown[b].transform.position);
+                    Assert.Greater(gap, 0.3f, "同時に当たった数字は同じ所に重ならない");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HitsWithTimeBetween_AreNotSpread()
+        {
+            var at = new Vector2(3f, 4f);
+            _enemies.Hit(at, 10);
+            TickFor(_settings.StackWindow + 0.1f);
+            _enemies.Hit(at, 11);
+            yield return null;
+            var second = Array.Find(Shown(), v => v.GetComponentInChildren<TMP_Text>().text == "11");
+            Assert.IsNotNull(second);
+            Assert.AreEqual(3f + _settings.SpawnOffset.x, second.transform.position.x, 0.01f, "時間が空いた当たりは横にずらさない");
+            Assert.AreEqual(4f + _settings.SpawnOffset.y, second.transform.position.y, 0.01f, "時間が空いた当たりは上にずらさない");
+        }
+
+        [UnityTest]
         public IEnumerator Dispose_UnsubscribesAndRemovesTheViews()
         {
             _system.Dispose();

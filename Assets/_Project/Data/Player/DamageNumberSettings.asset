@@ -21,3 +21,7 @@ MonoBehaviour:
   _color: {r: 1, g: 1, b: 1, a: 1}
   _scale: 1
   _killScale: 1.4
+  _stackWindow: 0.1
+  _stackRadius: 1
+  _stackStep: {x: 0.7, y: 0.5}
+  _maxStack: 6

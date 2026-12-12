@@ -28,13 +28,13 @@ namespace PictoArcher.Core
         /// <summary>進み具合（0〜1）。</summary>
         public float Progress => Math.Min(_elapsed / _duration, 1f);
         /// <summary>今、上へ浮いている距離。</summary>
-        public float Rise
+        public float Rise => RiseAt(_elapsed, _duration, _riseDistance);
+
+        /// <summary>出てから elapsed 秒たったときに浮いている距離。出した直後が速く、だんだん止まる。</summary>
+        public static float RiseAt(float elapsed, float duration, float riseDistance)
         {
-            get
-            {
-                float remaining = 1f - Progress;
-                return _riseDistance * (1f - remaining * remaining);   // 出した直後が速く、だんだん止まる
-            }
+            float remaining = 1f - Math.Min(Math.Max(elapsed / duration, 0f), 1f);
+            return riseDistance * (1f - remaining * remaining);
         }
         /// <summary>今の濃さ（1 が元の濃さ、0 が消えた）。</summary>
         public float Alpha
