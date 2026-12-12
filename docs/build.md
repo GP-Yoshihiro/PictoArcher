@@ -40,7 +40,7 @@ P=$(pwd)
 "$UNITY" -batchmode -nographics -quit -projectPath "$P" -buildTarget Win64 -buildWindows64Player "$P/Builds/Windows/Pictogunman.exe" -logFile "$P/Logs/build-windows.log"
 ```
 
-- Mac のコマンドは実行して確かめた。Windows のコマンドは、Windows Build Support を入れていないのでまだ確かめていない。
+- どちらのコマンドも Mac で実行して確かめた（2026-12-12。Windows 版は Windows Build Support (Mono) を入れてから）。
 - 終了コードが 0 で、ログの最後のほうに `Build Finished, Result: Success.` があれば成功。
 - ビルドのあと、`Assets/Settings/` の URP の設定や `ProjectSettings/ProjectSettings.asset` に Unity が書き足すことがある。ビルドのためだけの変更なので、コミットしない（`git checkout -- <ファイル>` で戻す）。
 
@@ -58,7 +58,10 @@ P=$(pwd)
 
 ## 作ったら確かめること
 
-2026-12-05 の時点で、Mac 版は起動してエラーがなく、540×960 で開くところまで確かめた。画面の見た目・全画面・Windows 版は、まだ確かめていない。
+2026-12-12 に Mac 版で、下の項目を操作して確かめた（Title → Home → 武器選び → 戦い → ⏸ → 🏠、全画面の出入り）。Windows 版は、この Mac で作れることまでを確かめた（起動は Windows の PC で確かめる）。
+
+- Retina の Mac では、540×960 ピクセルのウィンドウは 270×480 ポイントで、画面の上では小さく見える（設定どおり）。全画面にすると 3 倍などの整数倍に広がる。
+- 全画面のとき、戦いの盤面は中央に整数倍で出て左右が黒い帯になるが、HUD（★、コイン、HP のバー、⏸）は Canvas が画面全体に広がるので、黒い帯の側の画面の端に出る。
 
 - ウィンドウが縦長 540×960 で開き、Root → Title → Home と進む。
 - 画面に文字が出ていない（スプラッシュ画面もない）。
