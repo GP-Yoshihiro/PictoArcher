@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19033ee80767043a98f2b3650df30367, type: 3}
+  m_Name: MenuBackdropSettings
+  m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.MenuBackdropSettings
+  _walkFrames:
+  - {fileID: 21300000, guid: 1675d284c45f441818fb2b879348faae, type: 3}
+  - {fileID: 21300000, guid: a01b651293fac43b2bac2b4e1d37b38a, type: 3}
+  - {fileID: 21300000, guid: dda6a8887beb14417b764e2b0ada0d0a, type: 3}
+  - {fileID: 21300000, guid: 0941085c8fe1a4d9fb5f59af4e86daeb, type: 3}
+  _farSpeed: 36
+  _nearSpeed: 84
+  _farWalkFps: 5
+  _nearWalkFps: 7
+  _hopHeight: 10
+  _hopsPerSecond: 1.6
+  _wrapMargin: 180
+  _farTint: {r: 0.21, g: 0.22, b: 0.28, a: 1}
+  _nearTint: {r: 0.26, g: 0.27, b: 0.33, a: 1}
+  _dustRiseMin: 8
+  _dustRiseMax: 26
+  _dustSway: 14
+  _dustSwaySeconds: 6
+  _dustColor: {r: 0.9, g: 0.91, b: 0.94, a: 0.45}

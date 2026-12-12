@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""タイトル画面の絵（ロゴ・タイトルの文字・背景）を描くスクリプト。
+"""タイトル画面の絵（ロゴ・タイトルの文字）を描くスクリプト。
 
-ゲームの名前は「ピクトガンマン」（Pictogunman）。書き出すのは次の3枚。
+ゲームの名前は「ピクトガンマン」（Pictogunman）。書き出すのは次の2枚。
 - TitleLogo.png（512×512）：銃を構えたピクトグラムの人と、狙いの印。文字なし
 - TitleWordmark.png（1024×512）：タイトルの文字「PICTO / GUNMAN」。文字を使ってよいのは
   タイトル画面のゲームの名前だけ（設計書 v3 §5）。字は Fredoka（OFL、Fonts/ にあるもの）の Bold
-- TitleBackdrop.png（540×960）：暗い地に、真ん中が少し明るいスポットライト
+背景はホームと同じものを使う（tools/art/build_menu_backdrop.py の Art/UI/Menu/）。
 
 絵の担当の絵が届いたら、同じファイルに上書きするだけで済むよう、ファイル名と大きさ
 は変えない（.meta と GUID はそのまま）。
@@ -159,22 +159,6 @@ def build_wordmark():
     return im.resize((1024, 512), Image.LANCZOS)
 
 
-def build_backdrop():
-    """暗い地。真ん中の上（人の後ろ）を少し明るくし、下へ行くほど暗くする。"""
-    w, h = 540, 960
-    base = (18, 20, 28)
-    light = (52, 58, 78)
-    im = Image.new("RGB", (w, h), base)
-    glow = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(glow).ellipse((-120, 220, w + 120, 820), fill=255)
-    glow = glow.filter(ImageFilter.GaussianBlur(120))
-    im = Image.composite(Image.new("RGB", (w, h), light), im, glow)
-    # 足もとの床の線（ごく薄く）
-    d = ImageDraw.Draw(im)
-    d.line((40, 640, w - 40, 640), fill=(60, 66, 88), width=3)
-    return im.convert("RGBA")
-
-
 def save(im, name):
     path = os.path.join(OUT_DIR, name)
     im.save(path)
@@ -185,7 +169,6 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     save(build_logo(), "TitleLogo.png")
     save(build_wordmark(), "TitleWordmark.png")
-    save(build_backdrop(), "TitleBackdrop.png")
 
 
 if __name__ == "__main__":
