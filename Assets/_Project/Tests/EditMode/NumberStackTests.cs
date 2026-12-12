@@ -9,8 +9,11 @@ namespace PictoArcher.Tests.EditMode
         const float Window = 0.1f;
         const float Radius = 1f;
         static readonly Vector2 Step = new Vector2(0.5f, 0.3f);
+        const float Duration = 0.6f;
+        const float NoRise = 0f;   // 並べ方だけを見るテストは、数字を浮かせない
 
-        static NumberStack Make(int size = 8, int maxStack = 6) => new NumberStack(size, Window, Radius, Step, maxStack);
+        static NumberStack Make(int size = 8, int maxStack = 6, float riseDistance = NoRise)
+            => new NumberStack(size, Window, Radius, Step, maxStack, Duration, riseDistance);
 
         static void AreEqual(Vector2 expected, Vector2 actual, string message = "")
         {
@@ -94,6 +97,34 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void Place_ALittleLaterJustAbove_KeepsApartFromTheRisingNumber()
+        {
+            const float rise = 1f;
+            const float later = 0.06f;
+            var stack = Make(riseDistance: rise);
+            var first = Vector2.zero;
+            var second = new Vector2(0f, 0.45f);   // 出た瞬間は1段より上だが、先の数字が浮いて追いつく
+            var firstShown = first + stack.Place(0, first);
+            var a = new FloatingNumber(Duration, rise, 1f);
+            a.Begin();
+            stack.Tick(later);
+            a.Tick(later);
+            var secondShown = second + stack.Place(1, second);
+            var b = new FloatingNumber(Duration, rise, 1f);
+            b.Begin();
+
+            const float dt = 0.01f;
+            do
+            {
+                var gap = (firstShown + new Vector2(0f, a.Rise)) - (secondShown + new Vector2(0f, b.Rise));
+                bool apart = Mathf.Abs(gap.x) >= Step.x - 0.0001f || Mathf.Abs(gap.y) >= Step.y - 0.0001f;
+                Assert.IsTrue(apart, "表示している間、1つ目と1段より近づかない（差 " + gap + "）");
+                b.Tick(dt);
+            }
+            while (a.Tick(dt));
+        }
+
+        [Test]
         public void Release_FreesItsPlace_ForTheNextNumber()
         {
             var stack = Make();
@@ -132,8 +163,9 @@ namespace PictoArcher.Tests.EditMode
         [Test]
         public void Constructor_RejectsSizeOrMaxStackBelowOne()
         {
-            Assert.Throws<System.ArgumentOutOfRangeException>(() => new NumberStack(0, Window, Radius, Step, 6));
-            Assert.Throws<System.ArgumentOutOfRangeException>(() => new NumberStack(8, Window, Radius, Step, 0));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new NumberStack(0, Window, Radius, Step, 6, Duration, NoRise));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new NumberStack(8, Window, Radius, Step, 0, Duration, NoRise));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new NumberStack(8, Window, Radius, Step, 6, 0f, NoRise));
         }
     }
 }

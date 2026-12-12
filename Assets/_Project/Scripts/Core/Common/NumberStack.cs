@@ -7,7 +7,9 @@ namespace PictoArcher.Core
     /// ほぼ同時に近い所へ出た数字（ダメージ数字など）を、重ならないようにずらす位置を決める。
     /// 1つ目はずらさず、2つ目から右・左と交互に広げながら少しずつ上へ積む。
     /// 段は、ずらしたあとの表示の位置が、近くに出ている数字の表示の位置と重ならない、いちばん低い段を選ぶ。
-    /// 数字の置き場（スロット）ごとに、元の位置・表示の位置・出てからの時間を覚えておく。表示の方法は持たない。
+    /// 数字は出てから上へ浮く（<see cref="FloatingNumber"/>）ので、先に出た数字は後の数字より少し上にいる。
+    /// その差も入れて、両方が出ている間ずっと重ならない段を選ぶ。
+    /// 数字の置き場（スロット）ごとに、元の位置・出た瞬間の表示の位置・出てからの時間を覚えておく。表示の方法は持たない。
     /// </summary>
     public sealed class NumberStack
     {
@@ -20,6 +22,8 @@ namespace PictoArcher.Core
         readonly float _radiusSquared;
         readonly Vector2 _step;
         readonly int _maxStack;
+        readonly float _duration;
+        readonly float _riseDistance;
         readonly Vector2[] _bases;
         readonly Vector2[] _shown;
         readonly float[] _ages;
@@ -30,14 +34,19 @@ namespace PictoArcher.Core
         /// <param name="radius">近いとみなす距離（ユニット）。</param>
         /// <param name="step">1段ずらす量（x は左右、y は上）。</param>
         /// <param name="maxStack">積む段の上限。これより多いときは、空いた段か下の段に戻って重ねる。</param>
-        public NumberStack(int size, float window, float radius, Vector2 step, int maxStack)
+        /// <param name="duration">数字が出てから消えるまでの秒数（<see cref="FloatingNumber"/> と同じ値）。</param>
+        /// <param name="riseDistance">数字が消えるまでに上へ浮く距離（<see cref="FloatingNumber"/> と同じ値）。</param>
+        public NumberStack(int size, float window, float radius, Vector2 step, int maxStack, float duration, float riseDistance)
         {
             if (size < 1) throw new ArgumentOutOfRangeException(nameof(size));
             if (maxStack < 1) throw new ArgumentOutOfRangeException(nameof(maxStack));
+            if (duration <= 0f) throw new ArgumentOutOfRangeException(nameof(duration));
             _window = window;
             _radiusSquared = radius * radius;
             _step = step;
             _maxStack = maxStack;
+            _duration = duration;
+            _riseDistance = riseDistance;
             _bases = new Vector2[size];
             _shown = new Vector2[size];
             _ages = new float[size];
@@ -89,7 +98,7 @@ namespace PictoArcher.Core
         bool IsNearby(int i, Vector2 basePosition)
             => _inUse[i] && _ages[i] <= _window && (_bases[i] - basePosition).sqrMagnitude <= _radiusSquared;
 
-        /// <summary>この表示の位置が、近くに出ている数字のどれかと重なるか。</summary>
+        /// <summary>この位置に今出す数字が、近くに出ている数字のどれかと、両方が出ている間に重なるか。</summary>
         bool Overlaps(Vector2 shown, Vector2 basePosition)
         {
             float stepX = Mathf.Max(Mathf.Abs(_step.x), MinStep);
@@ -98,10 +107,23 @@ namespace PictoArcher.Core
             {
                 if (!IsNearby(i, basePosition)) continue;
                 float dx = (_shown[i].x - shown.x) / stepX;
-                float dy = (_shown[i].y - shown.y) / stepY;
+                float dy = ClosestRiseGap(_shown[i].y - shown.y, _ages[i]) / stepY;
                 if (dx * dx + dy * dy < ApartSquared - Tolerance) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// 先に出た数字（age 秒前）と今の数字の上下の差（出た瞬間の差 gap）が、両方が出ている間にいちばん 0 に近づく値。
+        /// 先の数字が余分に浮いている量は、浮き方がだんだんゆっくりになるので、今が最大で、先の数字が消えるときが最小。
+        /// </summary>
+        float ClosestRiseGap(float gap, float age)
+        {
+            float most = FloatingNumber.RiseAt(age, _duration, _riseDistance);
+            float least = _riseDistance - FloatingNumber.RiseAt(_duration - age, _duration, _riseDistance);
+            if (gap + least > 0f) return gap + least;
+            if (gap + most < 0f) return gap + most;
+            return 0f;
         }
 
         /// <summary>段ごとのずらす量。0 段はそのまま、奇数の段は右、偶数の段は左へ広げ、段の数だけ上へ。</summary>

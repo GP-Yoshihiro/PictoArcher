@@ -28,7 +28,8 @@ namespace PictoArcher.Game
             _motions = new FloatingNumber[size];
             _origins = new Vector2[size];
             _pool = new SlotPool(size);
-            _stack = new NumberStack(size, settings.StackWindow, settings.StackRadius, settings.StackStep, settings.MaxStack);
+            _stack = new NumberStack(size, settings.StackWindow, settings.StackRadius, settings.StackStep, settings.MaxStack,
+                settings.Duration, settings.RiseDistance);
             for (int i = 0; i < size; i++)
             {
                 _views[i] = UnityEngine.Object.Instantiate(settings.Prefab);
