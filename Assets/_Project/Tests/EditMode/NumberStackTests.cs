@@ -71,6 +71,29 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void Place_OneStepDownLeft_IsNotPushedOntoTheFirstNumber()
+        {
+            var stack = Make();
+            var first = Vector2.zero;
+            var second = first - Step;   // 近いが、ずらさなくても斜めに1段離れている
+            var firstShown = first + stack.Place(0, first);
+            var secondShown = second + stack.Place(1, second);
+            AreEqual(second, secondShown, "ずらさずに出す");
+            Assert.Greater((secondShown - firstShown).magnitude, 0.1f, "1つ目と同じ所に出さない");
+        }
+
+        [Test]
+        public void Place_NearbyWhereTheFirstLevelIsTaken_GoesToTheNextFreeLevel()
+        {
+            var stack = Make();
+            stack.Place(0, Vector2.zero);
+            stack.Place(1, Vector2.zero);   // 1段目 (0.5, 0.3) に出る
+            var near = new Vector2(0.5f, 0.3f) - Step + new Vector2(0.05f, 0f);   // そのままだと1つ目に重なり、1段目だと2つ目に重なる
+            var shown = near + stack.Place(2, near);
+            AreEqual(near + new Vector2(-0.5f, 0.6f), shown, "空いている2段目に出す");
+        }
+
+        [Test]
         public void Release_FreesItsPlace_ForTheNextNumber()
         {
             var stack = Make();

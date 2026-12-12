@@ -6,19 +6,24 @@ namespace PictoArcher.Core
     /// <summary>
     /// ほぼ同時に近い所へ出た数字（ダメージ数字など）を、重ならないようにずらす位置を決める。
     /// 1つ目はずらさず、2つ目から右・左と交互に広げながら少しずつ上へ積む。
-    /// 数字の置き場（スロット）ごとに、出た位置・積んだ段・出てからの時間を覚えておく。表示の方法は持たない。
+    /// 段は、ずらしたあとの表示の位置が、近くに出ている数字の表示の位置と重ならない、いちばん低い段を選ぶ。
+    /// 数字の置き場（スロット）ごとに、元の位置・表示の位置・出てからの時間を覚えておく。表示の方法は持たない。
     /// </summary>
     public sealed class NumberStack
     {
+        // 表示の位置が、左右に1段・上に1段の斜めの間隔より近いと重なるとみなす（同じ所に積んだ隣の段どうしがちょうどこの間隔）
+        const float ApartSquared = 2f;
+        const float Tolerance = 0.001f;
+        const float MinStep = 0.0001f;
+
         readonly float _window;
         readonly float _radiusSquared;
         readonly Vector2 _step;
         readonly int _maxStack;
         readonly Vector2[] _bases;
-        readonly int[] _levels;
+        readonly Vector2[] _shown;
         readonly float[] _ages;
         readonly bool[] _inUse;
-        readonly bool[] _taken;
 
         /// <param name="size">スロットの数（数字の使い回しの数と同じ）。</param>
         /// <param name="window">ほぼ同時とみなす秒数。これより前に出た数字とはぶつからないとみなす。</param>
@@ -34,42 +39,38 @@ namespace PictoArcher.Core
             _step = step;
             _maxStack = maxStack;
             _bases = new Vector2[size];
-            _levels = new int[size];
+            _shown = new Vector2[size];
             _ages = new float[size];
             _inUse = new bool[size];
-            _taken = new bool[maxStack];
         }
 
         /// <summary>
         /// スロットに新しい数字を置き、元の位置からずらす量を返す。
-        /// ほぼ同時に近くへ出ている数字が使っていない、いちばん低い段に置く。
+        /// ずらしたあとの表示の位置が、ほぼ同時に近くへ出ている数字と重ならない、いちばん低い段に置く。
         /// </summary>
         public Vector2 Place(int slot, Vector2 basePosition)
         {
             _inUse[slot] = false;   // 使い回すスロットは、自分の古い位置とぶつからない
-            Array.Clear(_taken, 0, _taken.Length);
             int crowd = 0;
             for (int i = 0; i < _inUse.Length; i++)
             {
-                if (!_inUse[i] || _ages[i] > _window) continue;
-                if ((_bases[i] - basePosition).sqrMagnitude > _radiusSquared) continue;
-                _taken[_levels[i]] = true;
-                crowd++;
+                if (IsNearby(i, basePosition)) crowd++;
             }
 
-            int level = crowd % _maxStack;   // 全部の段がふさがっているときは、下の段から重ねていく
+            int level = crowd % _maxStack;   // 全部の段が重なるときは、下の段から重ねていく
             for (int l = 0; l < _maxStack; l++)
             {
-                if (_taken[l]) continue;
+                if (Overlaps(basePosition + OffsetOf(l), basePosition)) continue;
                 level = l;
                 break;
             }
 
+            var offset = OffsetOf(level);
             _bases[slot] = basePosition;
-            _levels[slot] = level;
+            _shown[slot] = basePosition + offset;
             _ages[slot] = 0f;
             _inUse[slot] = true;
-            return OffsetOf(level);
+            return offset;
         }
 
         /// <summary>時間を進める。</summary>
@@ -83,6 +84,25 @@ namespace PictoArcher.Core
 
         /// <summary>数字が消えたので、そのスロットの段を空ける。</summary>
         public void Release(int slot) => _inUse[slot] = false;
+
+        /// <summary>ほぼ同時に、近い所へ出ている数字か。</summary>
+        bool IsNearby(int i, Vector2 basePosition)
+            => _inUse[i] && _ages[i] <= _window && (_bases[i] - basePosition).sqrMagnitude <= _radiusSquared;
+
+        /// <summary>この表示の位置が、近くに出ている数字のどれかと重なるか。</summary>
+        bool Overlaps(Vector2 shown, Vector2 basePosition)
+        {
+            float stepX = Mathf.Max(Mathf.Abs(_step.x), MinStep);
+            float stepY = Mathf.Max(Mathf.Abs(_step.y), MinStep);
+            for (int i = 0; i < _inUse.Length; i++)
+            {
+                if (!IsNearby(i, basePosition)) continue;
+                float dx = (_shown[i].x - shown.x) / stepX;
+                float dy = (_shown[i].y - shown.y) / stepY;
+                if (dx * dx + dy * dy < ApartSquared - Tolerance) return true;
+            }
+            return false;
+        }
 
         /// <summary>段ごとのずらす量。0 段はそのまま、奇数の段は右、偶数の段は左へ広げ、段の数だけ上へ。</summary>
         Vector2 OffsetOf(int level)
