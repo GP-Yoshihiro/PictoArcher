@@ -89,13 +89,28 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
-        public void Place_MoreThanTheLimit_StaysWithinTheLimit()
+        public void Place_MoreThanTheLimit_WrapsBackToTheBottom()
         {
             var stack = Make(size: 8, maxStack: 3);
             for (int i = 0; i < 3; i++) stack.Place(i, Vector2.zero);
-            var fourth = stack.Place(3, Vector2.zero);
-            Assert.LessOrEqual(fourth.y, Step.y * 2f + 0.0001f, "上限より高く積まない");
-            Assert.LessOrEqual(Mathf.Abs(fourth.x), Step.x + 0.0001f, "上限より広げない");
+            AreEqual(Vector2.zero, stack.Place(3, Vector2.zero), "段が全部ふさがっていたら、一番下の段に戻る");
+            AreEqual(new Vector2(Step.x, Step.y), stack.Place(4, Vector2.zero), "その次は1段目");
+        }
+
+        [Test]
+        public void Place_ExactlyAtTheWindow_IsStillSpread()
+        {
+            var stack = Make();
+            stack.Place(0, Vector2.zero);
+            stack.Tick(Window);
+            AreEqual(new Vector2(Step.x, Step.y), stack.Place(1, Vector2.zero));
+        }
+
+        [Test]
+        public void Constructor_RejectsSizeOrMaxStackBelowOne()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new NumberStack(0, Window, Radius, Step, 6));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new NumberStack(8, Window, Radius, Step, 0));
         }
     }
 }
