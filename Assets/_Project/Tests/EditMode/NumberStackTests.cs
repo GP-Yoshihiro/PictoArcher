@@ -1,0 +1,101 @@
+using NUnit.Framework;
+using PictoArcher.Core;
+using UnityEngine;
+
+namespace PictoArcher.Tests.EditMode
+{
+    public class NumberStackTests
+    {
+        const float Window = 0.1f;
+        const float Radius = 1f;
+        static readonly Vector2 Step = new Vector2(0.5f, 0.3f);
+
+        static NumberStack Make(int size = 8, int maxStack = 6) => new NumberStack(size, Window, Radius, Step, maxStack);
+
+        static void AreEqual(Vector2 expected, Vector2 actual, string message = "")
+        {
+            Assert.AreEqual(expected.x, actual.x, 0.0001f, message + " x");
+            Assert.AreEqual(expected.y, actual.y, 0.0001f, message + " y");
+        }
+
+        [Test]
+        public void Place_Alone_HasNoOffset()
+        {
+            AreEqual(Vector2.zero, Make().Place(0, new Vector2(3f, 4f)));
+        }
+
+        [Test]
+        public void Place_AtTheSameTimeAndPlace_SpreadsRightThenLeftAndStacksUp()
+        {
+            var stack = Make();
+            var at = new Vector2(3f, 4f);
+            AreEqual(Vector2.zero, stack.Place(0, at));
+            AreEqual(new Vector2(0.5f, 0.3f), stack.Place(1, at));
+            AreEqual(new Vector2(-0.5f, 0.6f), stack.Place(2, at));
+            AreEqual(new Vector2(1f, 0.9f), stack.Place(3, at));
+            AreEqual(new Vector2(-1f, 1.2f), stack.Place(4, at));
+        }
+
+        [Test]
+        public void Place_WithinTheWindow_CountsAsTheSameTime()
+        {
+            var stack = Make();
+            stack.Place(0, Vector2.zero);
+            stack.Tick(Window * 0.5f);
+            AreEqual(new Vector2(0.5f, 0.3f), stack.Place(1, Vector2.zero));
+        }
+
+        [Test]
+        public void Place_AfterTheWindow_HasNoOffset()
+        {
+            var stack = Make();
+            stack.Place(0, Vector2.zero);
+            stack.Tick(Window + 0.01f);
+            AreEqual(Vector2.zero, stack.Place(1, Vector2.zero));
+        }
+
+        [Test]
+        public void Place_FarAway_HasNoOffset()
+        {
+            var stack = Make();
+            stack.Place(0, Vector2.zero);
+            AreEqual(Vector2.zero, stack.Place(1, new Vector2(Radius + 0.1f, 0f)));
+        }
+
+        [Test]
+        public void Place_Nearby_CountsAsTheSamePlace()
+        {
+            var stack = Make();
+            stack.Place(0, Vector2.zero);
+            AreEqual(new Vector2(0.5f, 0.3f), stack.Place(1, new Vector2(Radius * 0.5f, 0f)));
+        }
+
+        [Test]
+        public void Release_FreesItsPlace_ForTheNextNumber()
+        {
+            var stack = Make();
+            stack.Place(0, Vector2.zero);
+            stack.Place(1, Vector2.zero);
+            stack.Release(0);
+            AreEqual(Vector2.zero, stack.Place(2, Vector2.zero));
+        }
+
+        [Test]
+        public void Place_OnASlotStillInUse_ForgetsItsOldPlace()
+        {
+            var stack = Make();
+            stack.Place(0, Vector2.zero);
+            AreEqual(Vector2.zero, stack.Place(0, Vector2.zero), "使い回した数字は自分の古い位置とぶつからない");
+        }
+
+        [Test]
+        public void Place_MoreThanTheLimit_StaysWithinTheLimit()
+        {
+            var stack = Make(size: 8, maxStack: 3);
+            for (int i = 0; i < 3; i++) stack.Place(i, Vector2.zero);
+            var fourth = stack.Place(3, Vector2.zero);
+            Assert.LessOrEqual(fourth.y, Step.y * 2f + 0.0001f, "上限より高く積まない");
+            Assert.LessOrEqual(Mathf.Abs(fourth.x), Step.x + 0.0001f, "上限より広げない");
+        }
+    }
+}
