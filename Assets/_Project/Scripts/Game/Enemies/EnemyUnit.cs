@@ -66,6 +66,7 @@ namespace PictoArcher.Game
             _telegraphPrefab = telegraphPrefab;
             _projectiles = projectiles;
             _route = route;
+            _hazards = hazards;
             _damageMultiplier = damageMultiplier;
             var look = view.Look;
             _flash = new HitFlash(look != null ? look.FlashSeconds : 0f);
