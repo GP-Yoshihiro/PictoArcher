@@ -8,7 +8,6 @@ namespace PictoArcher.Core
     /// </summary>
     public sealed class MenuIntro
     {
-        const float MaxElapsed = 3600f;   // 長く置いても足し続けないよう、ここで止める（出方はとうに終わっている）
 
         readonly float _coverSeconds;
         readonly float _riseDelay;
@@ -40,6 +39,8 @@ namespace PictoArcher.Core
         /// <summary>黒い板が消え、count 個がみな上がりきったか。</summary>
         public bool IsFinished(int count) => CoverAlpha <= 0f && (count <= 0 || Rise(count - 1) >= 1f);
 
-        public void Tick(float deltaTime) => _elapsed = Math.Min(MaxElapsed, _elapsed + deltaTime);
+        // 上限で止めない（止めると、それより長い秒数の設定で終わらなくなる）。長く置いて float の足し算が進まなくなっても、
+        // 値は減らないので、出方は終わったままになる。
+        public void Tick(float deltaTime) => _elapsed += deltaTime;
     }
 }

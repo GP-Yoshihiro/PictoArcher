@@ -24,6 +24,7 @@ namespace PictoArcher.Game
         [SerializeField] MenuMotionView _motion;
 
         GameContext _context;
+        bool _startNext;   // 武器が選ばれた。縮んだボタンを1フレーム見せてから Battle を頼む
         bool _starting;
 
         public override void Init(GameContext context)
@@ -49,6 +50,13 @@ namespace PictoArcher.Game
             _motion.Tick(deltaTime);
             // 選んだあと Battle が読み込まれるまでに別の武器を押しても、選び直さない
             if (_starting) return;
+            if (_startNext)
+            {
+                _startNext = false;
+                _starting = _context.RequestScene(SceneId.Battle);
+                if (!_starting) ConsumeWeaponClicks();   // 断られたら、待つ間に押された武器は捨てて、選び直せるようにする
+                return;
+            }
             if (!_weaponSelect.IsOpen)
             {
                 if (_context.Audio.Clicked(_startButton.ConsumeClicked())) OpenWeaponSelect();
@@ -79,18 +87,22 @@ namespace PictoArcher.Game
 
         void OpenWeaponSelect()
         {
-            // 隠れている間の記録が残っていても、開いた直後に選ばれないよう捨てる
-            _gunButton.ConsumeClicked();
-            _laserButton.ConsumeClicked();
-            _launcherButton.ConsumeClicked();
-            _backButton.ConsumeClicked();
+            ConsumeWeaponClicks();   // 隠れている間の記録が残っていても、開いた直後に選ばれないよう捨てる
             _rankingButton.ConsumeClicked();   // ▶ と同じフレームに押された 🏆 と ⚙ を、閉じたあとに開かない
             _settingsButton.ConsumeClicked();
             _motion.Press(_startButton.transform);
             _weaponSelect.Open(_context.Weapon);
         }
 
-        // 重ねシーンは閉じるまでこのシーンの Tick を止めるので、縮んだボタンは閉じたあとに戻りきる
+        void ConsumeWeaponClicks()
+        {
+            _gunButton.ConsumeClicked();
+            _laserButton.ConsumeClicked();
+            _launcherButton.ConsumeClicked();
+            _backButton.ConsumeClicked();
+        }
+
+        // 重ねシーンは閉じるまでこのシーンの Tick を止めるので、縮んだボタンは開いている間は縮んだまま見え、閉じたあとに戻りきる
         void Pressed(UiButtonRelay button)
         {
             _context.Audio.Play(SoundId.Button);
@@ -101,7 +113,7 @@ namespace PictoArcher.Game
         {
             Pressed(button);
             _context.SelectWeapon(weapon);
-            _starting = _context.RequestScene(SceneId.Battle);
+            _startNext = true;   // すぐ頼むと、縮んだボタンが描かれる前に Home が外される
         }
 
         public override void Dispose()

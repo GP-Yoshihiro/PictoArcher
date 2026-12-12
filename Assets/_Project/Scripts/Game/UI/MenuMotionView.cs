@@ -59,12 +59,18 @@ namespace PictoArcher.Game
             Apply();
         }
 
-        /// <summary>押されたボタンを縮めて戻す（前に押したものが戻りきっていなければ、元の大きさに戻してから）。</summary>
+        /// <summary>
+        /// 押されたボタンを、押したその場で一番縮んだ大きさにし、Tick で元に戻す（前に押したものが戻りきっていなければ、元の大きさに戻してから）。
+        /// 押した直後に別のシーンへ移ったり重ねシーンが開いたりしてこのシーンの Tick が止まっても、縮んだのが見える。
+        /// 止まったあとは、縮んだところから続けて戻る。
+        /// </summary>
         public void Press(Transform button)
         {
             if (_pressed != null) _pressed.localScale = Vector3.one;
             _pressed = (RectTransform)button;
             _press.Start();
+            _press.Tick(_settings.PressSeconds * 0.5f);   // 山の真ん中（一番縮んだ所）から始める
+            Apply();
         }
 
         /// <summary>黒い板の今の不透明度（テスト用）。</summary>

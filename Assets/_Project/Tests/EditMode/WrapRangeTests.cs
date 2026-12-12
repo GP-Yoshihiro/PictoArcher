@@ -29,6 +29,15 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(9f, range.Wrap(-21f), 1e-4f);
         }
 
+        [Test] public void JustLeftOfTheLeftEnd_StaysBelowTheRightEnd()
+        {
+            // -1e-7 は丸めると幅ちょうどになるが、返す値は右の端より小さい（右の端は左の端と同じ所）
+            var range = new WrapRange(0f, 10f);
+            float wrapped = range.Wrap(-1e-7f);
+            Assert.Less(wrapped, 10f);
+            Assert.GreaterOrEqual(wrapped, 0f);
+        }
+
         [Test] public void EmptyRange_IsRefused()
         {
             Assert.Throws<ArgumentException>(() => new WrapRange(5f, 5f));

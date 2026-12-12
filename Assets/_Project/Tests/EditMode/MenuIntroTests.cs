@@ -56,5 +56,16 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(1f, intro.Rise(0));
             Assert.AreEqual(0f, intro.Rise(1));
         }
+
+        [Test] public void VeryLongTimes_StillFinish()
+        {
+            // 設定で選べる長い秒数（1時間を超える）でも、時間がたてば幕が消えて終わる
+            var intro = new MenuIntro(3601f, 3600f, 2f, 1f);
+            intro.Tick(3600.5f);
+            Assert.Greater(intro.CoverAlpha, 0f, "まだ消えきっていない");
+            intro.Tick(5f);
+            Assert.AreEqual(0f, intro.CoverAlpha, "3601 秒たてば消える");
+            Assert.IsTrue(intro.IsFinished(3), "3600+1×2+2 秒で3つとも出きる");
+        }
     }
 }
