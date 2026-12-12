@@ -76,10 +76,31 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Laser_HitsEveryEnemyOnTheLine_ButStopsAtAWall()
+        public IEnumerator Laser_WithoutPierce_StopsAtTheFirstEnemy()
         {
             var registry = new EnemyRegistry();
             var shots = NewShots(registry);
+            var second = AddEnemy(registry, new Vector2(4f, 0.3f));
+            var first = AddEnemy(registry, new Vector2(2f, 0f));
+            var dead = AddEnemy(registry, new Vector2(1f, 0f));
+            dead.IsAlive = false;
+
+            Laser.Create().Fire(Vector2.zero, Vector2.right, shots);
+
+            Assert.AreEqual(1, first.Hits, "すり抜けの強化がなければ、最初に当たった敵だけ");
+            Assert.AreEqual(0, second.Hits, "最初の敵の向こうには届かない");
+            Assert.AreEqual(0, dead.Hits, "死んだ敵は光線を止めない");
+            Assert.AreEqual(1, shots.EffectCount, "光線が見える");
+            yield return null;
+            shots.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator Laser_WithPierce_HitsEveryEnemyOnTheLine_ButStopsAtAWall()
+        {
+            var registry = new EnemyRegistry();
+            var shots = NewShots(registry);
+            shots.Traits.Pierce = 99;
             var first = AddEnemy(registry, new Vector2(2f, 0f));
             var second = AddEnemy(registry, new Vector2(4f, 0.3f));
             var aside = AddEnemy(registry, new Vector2(3f, 3f));
@@ -90,7 +111,7 @@ namespace PictoArcher.Tests.PlayMode
 
             Laser.Create().Fire(Vector2.zero, Vector2.right, shots);
 
-            Assert.AreEqual(1, first.Hits, "線の上の敵すべてに1回ずつ当たる");
+            Assert.AreEqual(1, first.Hits, "すり抜けの強化があれば、線の上の敵すべてに1回ずつ当たる");
             Assert.AreEqual(1, second.Hits);
             Assert.AreEqual(0, aside.Hits, "線から離れた敵には当たらない");
             Assert.AreEqual(0, dead.Hits, "死んだ敵には当たらない");

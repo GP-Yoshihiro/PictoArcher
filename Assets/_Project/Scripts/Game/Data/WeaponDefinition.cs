@@ -12,7 +12,7 @@ namespace PictoArcher.Game
         [SerializeField] WeaponId _id;
         [SerializeField, Tooltip("撃つ間隔（秒）")] float _fireInterval = 0.5f;
         [SerializeField, Tooltip("1回の威力")] int _damage = 10;
-        [SerializeField, Tooltip("この武器では強化の候補に出さないもの（レーザーの貫通など）")] SkillId[] _excludedSkills = new SkillId[0];
+        [SerializeField, Tooltip("この武器では強化の候補に出さないもの（レーザーの跳ね返りなど）")] SkillId[] _excludedSkills = new SkillId[0];
 
         public WeaponId Id => _id;
         public float FireInterval => _fireInterval;
