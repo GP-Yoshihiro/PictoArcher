@@ -38,6 +38,14 @@ M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）�
 | `Assets/_Project/Art/Effects/EnemyDeath_0`〜`7.png`（32×32。Set 2 の 30×30 の火花の玉・赤の段の 8 コマを白〜灰色に） | https://opengameart.org/content/explosion-set-2-m484-games | CC0 | `Data/Visuals/Effects/EnemyDeath.asset`（敵が消える） | 白い玉が散るだけ。文字なしを1コマずつ目で確認した |
 | `Assets/_Project/Art/Effects/Hit_0`〜`3.png`（16×16。Set 2 の 16×16 の火花の玉・赤の段の初めの 4 コマを白に） | https://opengameart.org/content/explosion-set-2-m484-games | CC0 | `Data/Visuals/Effects/Hit.asset`（当てた火花） | 白い玉だけ。文字なしを1コマずつ目で確認した |
 
+## キャラ
+
+最後のボスは、Redshrike「Mech-48x48」（OpenGameArt、CC0）の `Mech/Walk.png`（48×48 のコマ）から、正面を向いた歩きの初めの2コマを、同じ 32×32 の枠（コマの左上から x 8・y 6）で縮めずに切り出した。色のルールに合わせ、紺・青緑の体を灰色に、金色の光を桃色に塗り替え、怒ったときの色（掛け算）が見えるよう全体を明るくした。元のシート（`MechSheet.png` の紫の背景など）は取り込んでいない。仮の絵（`Art/Placeholder/Characters/FinalBoss_0`・`_1`）は控えとして残す。
+
+| ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
+|---|---|---|---|---|
+| `Assets/_Project/Art/Characters/Enemies/Enemy_FinalBoss.png`（64×32。32×32 の2コマ） | https://opengameart.org/content/mech-48x48 | CC0 | `Data/Visuals/Characters/FinalBoss.asset`（最後のボス。待機は1コマ目、移動は2コマ、攻撃と倒れは2コマ目） | 灰色の機械の人型と桃色の光だけ。文字なしを1コマずつ目で確認した |
+
 ## 仮の絵（自作）
 
 本番の絵が届くまで見た目の表に入れておく絵。外から取り込んでいないので入手先とライセンスはない（この PJ で描いた）。本番の絵に差し替えたら行を消す。アイコンの絵が届かないときは、仮の絵のまま出す。届いたら同じファイル名で上書きする（`.meta` と取り込み設定はそのまま）。強化（控え）と武器のアイコンは `python3 tools/art/build_ui_icons.py` で作り直せる。
