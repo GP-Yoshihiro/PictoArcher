@@ -9,8 +9,9 @@ PC 向けに、縦長のウィンドウで遊べるアプリを作る手順。
 | ウィンドウ | 540×960（基準 270×480 の2倍）。起動はウィンドウ表示（Fullscreen Mode は Windowed）。大きさは変えられる |
 | 全画面 | 切り替えてよい（Allow Fullscreen Switch）。Pixel Perfect Camera（`Prefabs/System/MainCamera.prefab`、Crop Frame は Windowbox）が整数倍で拡大し、余りは黒い帯になる |
 | スプラッシュ画面 | 出さない（Show Splash Screen はオフ） |
-| 最初のシーン | Build の 0 番の `Root.unity`。そのあと Home が出る |
+| 最初のシーン | Build の 0 番の `Root.unity`。そのあと Title、Home と進む |
 | スクリプトの実行方式 | Mono（PC 向けの既定） |
+| アプリ名 | Pictogunman（Product Name。OS がウィンドウやメニューに出す名前で、画面の中ではない） |
 
 ウィンドウの大きさを変えても 9:16 の比は保たれ、余りは黒い帯になる。
 
@@ -25,7 +26,7 @@ PC 向けに、縦長のウィンドウで遊べるアプリを作る手順。
 
 1. File → Build Profiles を開く。
 2. 左の一覧から macOS か Windows を選び、Switch Platform を押す（初めてのときは時間がかかる）。
-3. Scene List が Root、Home、Battle、Result、Pause の順で、全部にチェックが入っていることを確かめる。
+3. Scene List が Root、Title、Home、Battle、Result、Pause、Ranking、Settings の順で、全部にチェックが入っていることを確かめる。
 4. Build を押し、出力先にリポジトリ直下の `Builds/Mac/` か `Builds/Windows/` を選ぶ。`Builds/` は git に入らない。
 
 ## コマンドで作る
@@ -35,8 +36,8 @@ PC 向けに、縦長のウィンドウで遊べるアプリを作る手順。
 ```bash
 UNITY=/Applications/Unity/Hub/Editor/6000.5.10f1/Unity.app/Contents/MacOS/Unity
 P=$(pwd)
-"$UNITY" -batchmode -nographics -quit -projectPath "$P" -buildTarget OSXUniversal -buildOSXUniversalPlayer "$P/Builds/Mac/PictoArcher.app" -logFile "$P/Logs/build-mac.log"
-"$UNITY" -batchmode -nographics -quit -projectPath "$P" -buildTarget Win64 -buildWindows64Player "$P/Builds/Windows/PictoArcher.exe" -logFile "$P/Logs/build-windows.log"
+"$UNITY" -batchmode -nographics -quit -projectPath "$P" -buildTarget OSXUniversal -buildOSXUniversalPlayer "$P/Builds/Mac/Pictogunman.app" -logFile "$P/Logs/build-mac.log"
+"$UNITY" -batchmode -nographics -quit -projectPath "$P" -buildTarget Win64 -buildWindows64Player "$P/Builds/Windows/Pictogunman.exe" -logFile "$P/Logs/build-windows.log"
 ```
 
 - Mac のコマンドは実行して確かめた。Windows のコマンドは、Windows Build Support を入れていないのでまだ確かめていない。
@@ -45,21 +46,21 @@ P=$(pwd)
 
 ## できるもの
 
-- Mac：`Builds/Mac/PictoArcher.app`（Intel と Apple シリコンの両方で動く）。
-- Windows：`Builds/Windows/` のフォルダごと（`PictoArcher.exe`、`PictoArcher_Data/`、`UnityPlayer.dll` など）。exe だけでは動かない。
-- `PictoArcher_BurstDebugInformation_DoNotShip` は調べもの用。人に渡すものに入れない。
+- Mac：`Builds/Mac/Pictogunman.app`（Intel と Apple シリコンの両方で動く）。
+- Windows：`Builds/Windows/` のフォルダごと（`Pictogunman.exe`、`Pictogunman_Data/`、`UnityPlayer.dll` など）。exe だけでは動かない。
+- `Pictogunman_BurstDebugInformation_DoNotShip` は調べもの用。人に渡すものに入れない。
 
 ## 渡すときと開くとき
 
 - Mac のアプリには署名がない。ダウンロードしたアプリを開くと止められるので、一度開こうとしてから、システム設定 → プライバシーとセキュリティ の「このまま開く」を押す。自分の Mac で作ったアプリはそのまま開ける。
 - Windows では SmartScreen の画面が出ることがある。「詳細情報」→「実行」で開く。
-- 保存のファイルは `Application.persistentDataPath` に置かれる（Mac は `~/Library/Application Support/DefaultCompany/PictoArcher/`）。会社名（Company Name）を変えると場所が変わり、前の保存は読まれなくなる。
+- 保存のファイルは `Application.persistentDataPath` に置かれる（Mac は `~/Library/Application Support/DefaultCompany/Pictogunman/`、Windows は `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Pictogunman\`）。会社名（Company Name）を変えると場所が変わり、前の保存は読まれなくなる。
 
 ## 作ったら確かめること
 
 2026-12-05 の時点で、Mac 版は起動してエラーがなく、540×960 で開くところまで確かめた。画面の見た目・全画面・Windows 版は、まだ確かめていない。
 
-- ウィンドウが縦長 540×960 で開き、Root → Home と進む。
+- ウィンドウが縦長 540×960 で開き、Root → Title → Home と進む。
 - 画面に文字が出ていない（スプラッシュ画面もない）。
 - 全画面にすると、整数倍で拡大され、余りが黒い帯になる。
 - ▶ で戦いが始まり、⏸ で止まる。
