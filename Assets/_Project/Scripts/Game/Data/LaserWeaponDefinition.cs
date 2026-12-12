@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace PictoArcher.Game
 {
-    /// <summary>レーザー：一瞬でまっすぐ伸び、線の上の敵すべてに当たる（壁で止まる）。撃つのは遅め。</summary>
+    /// <summary>レーザー：一瞬でまっすぐ伸び、最初に当たった敵で止まる（すり抜けの強化を取ると線の上の敵を貫く。壁で止まる）。撃つのは遅め。</summary>
     [CreateAssetMenu(menuName = "PictoArcher/Weapon/Laser")]
     public sealed class LaserWeaponDefinition : WeaponDefinition
     {

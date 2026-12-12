@@ -20,6 +20,27 @@ namespace PictoArcher.Tests.PlayMode
         const int MaxFrames = 300;
 
         [UnityTest]
+        public IEnumerator Root_ShowsTheTitleFirst_AndThePlayIconPulses()
+        {
+            SceneManager.LoadScene(SceneTransform.RootSceneName);
+            yield return null;
+            yield return RootLoader.WaitForActiveScene("Title");
+            Assert.AreEqual("Title", SceneManager.GetActiveScene().name, "起動するとタイトルが出る");
+            CollectionAssert.AreEquivalent(new[] { "Root", "Title" }, LoadedSceneNames());
+            yield return null;
+            var view = Object.FindAnyObjectByType<TitleView>();
+            float first = view.PlayAlpha;
+            float lowest = first;
+            // バッチモードではフレームが短いので、時間で待つ
+            for (float t = 0f; t < 1.5f; t += Time.unscaledDeltaTime) { yield return null; lowest = Mathf.Min(lowest, view.PlayAlpha); }
+            Assert.Less(lowest, first - 0.1f, "▶ の明るさがゆっくり変わる");
+            RootLoader.PressTitle();
+            yield return RootLoader.WaitForActiveScene("Home");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "どこを押してもホームへ");
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Root_GoesToHome_ThenStartGoesToBattle()
         {
             yield return LoadRoot();
@@ -138,6 +159,164 @@ namespace PictoArcher.Tests.PlayMode
             Assert.IsFalse(select.IsOpen, "🏠 で閉じる");
             yield return null;
             Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "閉じてもホームのまま");
+        }
+
+        [UnityTest]
+        public IEnumerator Home_Trophy_OpensRanking_AndHomeClosesIt()
+        {
+            yield return LoadRoot();
+            Click<HomeScene>("_rankingButton");
+            yield return WaitForSceneLoaded("Ranking");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "ランキングは重ねて開く（ホームは残る）");
+            var view = View<RankingView>();
+            Assert.AreEqual(10, view.RowCount);
+            Assert.IsTrue(view.RowAt(0).IsEmpty, "記録がまだないので空の枠");
+            Assert.IsFalse(View<WeaponSelectView>().IsOpen, "🏆 で武器選びは開かない");
+
+            Click<RankingScene>("_closeButton");
+            for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Ranking").isLoaded; i++) yield return null;
+            Assert.IsFalse(SceneManager.GetSceneByName("Ranking").isLoaded, "🏠 で閉じる");
+            yield return null;
+            Assert.IsFalse(View<WeaponSelectView>().IsOpen, "閉じたあとも武器選びは開かない");
+
+            // 閉じたあとはまたホームのボタンが効く
+            Click<HomeScene>("_startButton");
+            yield return null;
+            Assert.IsTrue(View<WeaponSelectView>().IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Ranking_ShowsSavedRecords_AndEscClosesIt()
+        {
+            // クリアした記録（レーザー）と、クリアしていない記録（ランチャー）を保存しておく
+            new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Save(new PictoArcher.Core.SaveData(50, true, 754f, 0, "Gun", true,
+                new[] { new PictoArcher.Core.RankingEntry(50, true, 754f, "Laser"), new PictoArcher.Core.RankingEntry(23, false, 300f, "Launcher") }));
+            yield return LoadRoot();
+            Click<HomeScene>("_rankingButton");
+            yield return WaitForSceneLoaded("Ranking");
+            yield return null;
+            var view = View<RankingView>();
+            var icons = Field<UiIconVisual>(Object.FindAnyObjectByType<RankingScene>(), "_icons");
+
+            var first = view.RowAt(0);
+            Assert.IsFalse(first.IsEmpty);
+            Assert.AreSame(icons.MedalOf(1), Field<Image>(first, "_medal").sprite, "1位は金のメダル");
+            Assert.IsTrue(Field<Image>(first, "_clearIcon").gameObject.activeSelf, "クリアした記録は 🏆");
+            Assert.IsTrue(Field<Image>(first, "_timerIcon").gameObject.activeSelf, "クリアした記録は ⏱");
+            Assert.AreSame(icons.WeaponIconOf(WeaponId.Laser), Field<Image>(first, "_weapon").sprite, "使った武器の絵");
+
+            var second = view.RowAt(1);
+            Assert.IsFalse(second.IsEmpty);
+            Assert.IsFalse(Field<Image>(second, "_clearIcon").gameObject.activeSelf, "クリアしていない記録に 🏆 は出さない");
+            Assert.AreEqual("23/50", Field<TMPro.TMP_Text>(second, "_valueText").text);
+            Assert.AreSame(icons.WeaponIconOf(WeaponId.Launcher), Field<Image>(second, "_weapon").sprite);
+            Assert.IsTrue(view.RowAt(2).IsEmpty, "3位から下は記録がない");
+
+            // バッチモードでは画面にフォーカスがないので、テストの間だけフォーカスを気にせず入力を受けるようにする
+            var settings = InputSystem.settings;
+            var oldBackground = settings.backgroundBehavior;
+            var oldEditor = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                keyboard.MakeCurrent();
+                yield return TapEscape(keyboard);
+                for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Ranking").isLoaded; i++) yield return null;
+                Assert.IsFalse(SceneManager.GetSceneByName("Ranking").isLoaded, "Esc で閉じる");
+                Assert.AreEqual("Home", SceneManager.GetActiveScene().name);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = oldBackground;
+                settings.editorInputBehaviorInPlayMode = oldEditor;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Home_Gear_OpensSettings_ChangesVolume_AndSavesOnClose()
+        {
+            yield return LoadRoot();
+            Click<HomeScene>("_settingsButton");
+            yield return WaitForSceneLoaded("Settings");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "設定は重ねて開く（ホームは残る）");
+            yield return null;
+            var view = View<SettingsView>();
+            Assert.AreEqual(PictoArcher.Core.VolumeSettings.Steps, view.MusicRow.LitSteps, "はじめは全部ついている");
+
+            // 曲を2つ下げる。効果音は 0 まで下げて、消音の絵に変わる
+            Click<SettingsScene>("_musicDownButton");
+            yield return null;
+            Click<SettingsScene>("_musicDownButton");
+            yield return null;
+            for (int i = 0; i < PictoArcher.Core.VolumeSettings.Steps + 2; i++) { Click<SettingsScene>("_effectsDownButton"); yield return null; }
+            Assert.AreEqual(8, view.MusicRow.LitSteps);
+            Assert.IsFalse(view.MusicRow.ShowsMuted);
+            Assert.AreEqual(0, view.EffectsRow.LitSteps);
+            Assert.IsTrue(view.EffectsRow.ShowsMuted, "0 にしたら消音の絵");
+            Click<SettingsScene>("_effectsUpButton");
+            yield return null;
+            Assert.AreEqual(1, view.EffectsRow.LitSteps, "＋ で1つ上がる");
+
+            Click<SettingsScene>("_closeButton");
+            for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Settings").isLoaded; i++) yield return null;
+            Assert.IsFalse(SceneManager.GetSceneByName("Settings").isLoaded, "← で閉じる");
+            var saved = new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Load().Volume;
+            Assert.AreEqual(8, saved.MusicStep, "閉じたときに保存する");
+            Assert.AreEqual(1, saved.EffectsStep);
+            yield return null;
+            Assert.IsFalse(View<WeaponSelectView>().IsOpen, "⚙ で武器選びは開かない");
+
+            // 閉じたあとはまたホームのボタンが効く
+            Click<HomeScene>("_startButton");
+            yield return null;
+            Assert.IsTrue(View<WeaponSelectView>().IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_Gear_OpensSettingsOnTop_AndEscReturnsToPause()
+        {
+            yield return LoadRoot();
+            yield return StartWith("_gunButton");
+            yield return WaitForActiveScene("Battle");
+            Click<BattleScene>("_pauseButton");
+            yield return WaitForSceneLoaded("Pause");
+            yield return null;
+
+            Click<PauseScene>("_settingsButton");
+            yield return WaitForSceneLoaded("Settings");
+            CollectionAssert.AreEquivalent(new[] { "Root", "Battle", "Pause", "Settings" }, LoadedSceneNames(), "⏸ の上に重ねて開く");
+            yield return null;
+            Assert.AreEqual(0f, Time.timeScale, "設定の間も時間は止まったまま");
+
+            var settings = InputSystem.settings;
+            var oldBackground = settings.backgroundBehavior;
+            var oldEditor = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                keyboard.MakeCurrent();
+                yield return TapEscape(keyboard);
+                for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Settings").isLoaded; i++) yield return null;
+                yield return null;
+                CollectionAssert.AreEquivalent(new[] { "Root", "Battle", "Pause" }, LoadedSceneNames(), "Esc で設定だけ閉じて ⏸ に戻る");
+                Assert.AreEqual(0f, Time.timeScale);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = oldBackground;
+                settings.editorInputBehaviorInPlayMode = oldEditor;
+            }
+
+            // ⏸ のボタンはまた効く
+            Click<PauseScene>("_resumeButton");
+            yield return WaitForSceneCount(2);
+            CollectionAssert.AreEquivalent(new[] { "Root", "Battle" }, LoadedSceneNames());
         }
 
         [UnityTest]
@@ -474,16 +653,10 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         /// <summary>
-        /// Root を読み込み、Home が始まるまで待つ。毎回新しい Main になる。テストの一時シーンは Assets の外にあるので、
+        /// Root を読み込み、タイトルを押して Home が始まるまで待つ。毎回新しい Main になる。テストの一時シーンは Assets の外にあるので、
         /// Main は警告だけを出し、エラーは出さない（Expect していないエラーと例外は、テストを落とす）。
         /// </summary>
-        static IEnumerator LoadRoot()
-        {
-            SceneManager.LoadScene(SceneTransform.RootSceneName);
-            yield return null;
-            yield return WaitForActiveScene("Home");
-            Assert.AreEqual("Home", SceneManager.GetActiveScene().name);
-        }
+        static IEnumerator LoadRoot() => RootLoader.LoadToHome();
 
         /// <summary>テスト用のシーンを作ってアクティブにする（外からの切り替え。今の中身は外される）。</summary>
         static HostScene OpenHostScene(string name)

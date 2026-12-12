@@ -11,11 +11,18 @@ namespace PictoArcher.Tests.EditMode
     {
         const string Enemies = "Assets/_Project/Data/Enemies/";
 
-        // 設計書 §8：通常の敵と、初めて出るウェーブ
+        // 設計書 §8：通常の敵と、初めて出るウェーブ（組の A は組の1回目、B は2回目）
         static readonly (string name, int firstWave)[] Introduced =
         {
-            ("Shooter", 1), ("Chaser", 1), ("SpreadShooter", 6), ("Bomber", 6), ("Lobber", 11),
-            ("Hammerer", 11), ("BurstShooter", 16), ("Burner", 16), ("Striker", 21), ("TimeLimiter", 26),
+            ("Shooter", 1), ("Chaser", 2), ("SpreadShooter", 6), ("Bomber", 7), ("Lobber", 11),
+            ("Hammerer", 12), ("BurstShooter", 16), ("Burner", 17), ("Striker", 21), ("TimeLimiter", 22),
+        };
+
+        // 設計書 §6：5ウェーブで1組の雑魚 A・B
+        static readonly (string a, string b)[] Groups =
+        {
+            ("Shooter", "Chaser"), ("SpreadShooter", "Bomber"), ("Lobber", "Hammerer"), ("BurstShooter", "Burner"), ("Striker", "TimeLimiter"),
+            ("Shooter", "Bomber"), ("SpreadShooter", "Hammerer"), ("Lobber", "Burner"), ("BurstShooter", "TimeLimiter"), ("Striker", "Chaser"),
         };
 
         RunDefinition _run;
@@ -45,6 +52,21 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void NormalEnemyHp_GrowsWithWaves()
+        {
+            Assert.Greater(_run.EnemyHpGrowthPerWave, 0f, "ふつうの敵の HP は、ウェーブが進むほど増える（調整値）");
+        }
+
+        [Test]
+        public void LaterWaves_AreSplitIntoStages()
+        {
+            var bands = _run.ExtraStageFromWaves;
+            Assert.AreEqual(1, PictoArcher.Core.WaveStages.Count(1, bands, 8), "ウェーブ1は1段");
+            Assert.Greater(PictoArcher.Core.WaveStages.Count(49, bands, 8), 1, "後のウェーブは段階に分けて出す");
+            Assert.Greater(_run.StageSeconds, 0f);
+        }
+
+        [Test]
         public void WaveDefinition_DefaultsToTier0()
         {
             var wave = ScriptableObject.CreateInstance<WaveDefinition>();
@@ -66,24 +88,47 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
-        public void BossWaves_AreAtTheDesignedPlaces_AndAlone()
+        public void BossWaves_AreAtTheDesignedPlaces_BossFirst_ThenTheGroup()
         {
             for (int n = 1; n <= 50; n++)
             {
                 var spawns = _run.WaveFor(n).Spawns;
                 EnemyDefinition boss = n == 50 ? _finalBoss : n % 10 == 0 ? _bossA : n % 10 == 5 ? _splitter : null;
-                if (boss == null)
+                int first = 0;
+                if (boss != null)
                 {
-                    foreach (var s in spawns)
-                    {
-                        Assert.AreNotSame(_splitter, s.Enemy, "ウェーブ " + n);
-                        Assert.AreNotSame(_bossA, s.Enemy, "ウェーブ " + n);
-                        Assert.AreNotSame(_finalBoss, s.Enemy, "ウェーブ " + n);
-                    }
-                    continue;
+                    Assert.AreSame(boss, spawns[0].Enemy, "ウェーブ " + n + " は中ボス・ボスが先頭");
+                    first = 1;
                 }
-                Assert.AreEqual(1, spawns.Count, "ウェーブ " + n + " は中ボス・ボスだけ");
-                Assert.AreSame(boss, spawns[0].Enemy, "ウェーブ " + n);
+                for (int i = first; i < spawns.Count; i++)
+                {
+                    Assert.AreNotSame(_splitter, spawns[i].Enemy, "ウェーブ " + n);
+                    Assert.AreNotSame(_bossA, spawns[i].Enemy, "ウェーブ " + n);
+                    Assert.AreNotSame(_finalBoss, spawns[i].Enemy, "ウェーブ " + n);
+                }
+            }
+        }
+
+        [Test]
+        public void EveryWave_UsesItsGroup_InTheDesignedCounts()
+        {
+            for (int n = 1; n <= 50; n++)
+            {
+                var wave = _run.WaveFor(n);
+                var (nameA, nameB) = Groups[PictoArcher.Core.WaveGroupPlan.Group(n)];
+                Assert.AreEqual(nameA, wave.GroupA.name, "ウェーブ " + n + " の組 A");
+                Assert.AreEqual(nameB, wave.GroupB.name, "ウェーブ " + n + " の組 B");
+
+                int scale = n <= 10 ? 1 : n <= 25 ? 2 : 3;
+                PictoArcher.Core.WaveGroupPlan.Counts(n, scale, out int expectedA, out int expectedB);
+                int a = 0, b = 0;
+                foreach (var s in wave.Spawns)
+                {
+                    if (s.Enemy == wave.GroupA) a++;
+                    else if (s.Enemy == wave.GroupB) b++;
+                }
+                Assert.AreEqual(expectedA, a, "ウェーブ " + n + " の A の数");
+                Assert.AreEqual(expectedB, b, "ウェーブ " + n + " の B の数");
             }
         }
 
@@ -101,7 +146,7 @@ namespace PictoArcher.Tests.EditMode
             {
                 if (n % 5 == 0) continue;
                 var spawns = _run.WaveFor(n).Spawns;
-                Assert.That(spawns.Count, Is.InRange(3, 8), "ウェーブ " + n + " の敵の数");
+                Assert.That(spawns.Count, Is.InRange(3, 12), "ウェーブ " + n + " の敵の数");
                 foreach (var s in spawns)
                 {
                     int first = FirstWaveOf(s.Enemy);

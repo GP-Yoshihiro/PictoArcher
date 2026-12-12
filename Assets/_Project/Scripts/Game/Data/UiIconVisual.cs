@@ -39,6 +39,19 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("🏆 クリア")] Sprite _trophy;
         [SerializeField, Tooltip("💀 死亡")] Sprite _defeat;
 
+        [Header("ランキング")]
+        [SerializeField, Tooltip("🥇 1位")] Sprite _medalGold;
+        [SerializeField, Tooltip("🥈 2位")] Sprite _medalSilver;
+        [SerializeField, Tooltip("🥉 3位")] Sprite _medalBronze;
+
+        [Header("設定")]
+        [SerializeField, Tooltip("♪ 曲の音量")] Sprite _music;
+        [SerializeField, Tooltip("曲を 0 にしたとき（♪ と ×）")] Sprite _musicMute;
+        [SerializeField, Tooltip("効果音を 0 にしたとき（🔊 と ×）")] Sprite _volumeMute;
+        [SerializeField, Tooltip("− 下げる")] Sprite _minus;
+        [SerializeField, Tooltip("＋ 上げる")] Sprite _plus;
+        [SerializeField, Tooltip("← 閉じて戻る")] Sprite _back;
+
         [Header("操作案内")]
         [SerializeField, Tooltip("矢印キー（上向き。回して4方向に使う。キーに英字を描かない）")] Sprite _guideArrowKey;
         [SerializeField, Tooltip("マウス（左ボタンを押した形）")] Sprite _guideMouse;
@@ -75,6 +88,25 @@ namespace PictoArcher.Game
         }
         public Sprite Trophy => _trophy;
         public Sprite Defeat => _defeat;
+
+        /// <summary>順位（1〜3）のメダルの絵。それ以外は null。</summary>
+        public Sprite MedalOf(int place)
+        {
+            switch (place)
+            {
+                case 1: return _medalGold;
+                case 2: return _medalSilver;
+                case 3: return _medalBronze;
+                default: return null;
+            }
+        }
+        public Sprite Music => _music;
+        public Sprite MusicMute => _musicMute;
+        public Sprite VolumeMute => _volumeMute;
+        public Sprite Minus => _minus;
+        public Sprite Plus => _plus;
+        public Sprite Back => _back;
+
         public Sprite GuideArrowKey => _guideArrowKey;
         public Sprite GuideMouse => _guideMouse;
         public Sprite GuideHand => _guideHand;

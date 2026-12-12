@@ -24,6 +24,8 @@ namespace PictoArcher.Game
         AudioSource _music;
         AudioSource _fadingMusic;
         float _outgoingScale = 1f;
+        float _musicSetting = 1f;
+        float _effectsSetting = 1f;
 
         /// <summary>効果音を鳴らしたとき（間引かれたものは届かない）。テストで使う。</summary>
         public event Action<SoundId> Played;
@@ -52,6 +54,16 @@ namespace PictoArcher.Game
         /// <summary>今流している（入ってきている）曲。止めていれば null。</summary>
         public AudioClip CurrentMusic => _music.clip;
 
+        /// <summary>設定の音量（0〜1 の倍率）。曲は SoundTable の音量に、効果音は1つずつの音量に掛ける。変わったら流している曲にもすぐ効く。</summary>
+        public void SetVolume(float music, float effects)
+        {
+            _effectsSetting = Mathf.Clamp01(effects);
+            float clamped = Mathf.Clamp01(music);
+            if (clamped == _musicSetting) return;
+            _musicSetting = clamped;
+            ApplyMusicVolume();
+        }
+
         public void LateTick(float deltaTime)
         {
             for (int i = 0; i < _gates.Length; i++) _gates[i]?.Tick(deltaTime);
@@ -66,7 +78,7 @@ namespace PictoArcher.Game
         {
             var entry = _entries[(int)id];
             if (entry == null || entry.Clip == null || !_gates[(int)id].TryPass()) return;
-            _effects.PlayOneShot(entry.Clip, entry.Volume);
+            if (_effectsSetting > 0f) _effects.PlayOneShot(entry.Clip, entry.Volume * _effectsSetting);
             Played?.Invoke(id);
         }
 
@@ -96,8 +108,9 @@ namespace PictoArcher.Game
 
         void ApplyMusicVolume()
         {
-            _music.volume = _table.MusicVolume * _fade.IncomingVolume;
-            _fadingMusic.volume = _table.MusicVolume * _outgoingScale * _fade.OutgoingVolume;
+            float volume = _table.MusicVolume * _musicSetting;
+            _music.volume = volume * _fade.IncomingVolume;
+            _fadingMusic.volume = volume * _outgoingScale * _fade.OutgoingVolume;
         }
 
         AudioSource NewSource(bool loop)

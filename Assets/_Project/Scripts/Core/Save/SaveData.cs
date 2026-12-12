@@ -1,15 +1,20 @@
 using System;
+using System.Collections.Generic;
 
 namespace PictoArcher.Core
 {
     /// <summary>
-    /// 保存する中身（最高記録、コインの合計、前回の武器、チュートリアルを終えたか）。作ったあとは変わらない。
+    /// 保存する中身（最高記録、コインの合計、前回の武器、チュートリアルを終えたか、ランキング、統計、音量）。作ったあとは変わらない。
     /// 読み込んだファイルが壊れていても続けて遊べるように、作るときにおかしな値を直す（範囲の外、負、NaN、null）。
     /// 武器は Core が武器の種類を知らないので名前の文字列で持つ（読み戻しは Game）。
     /// </summary>
     public sealed class SaveData
     {
-        public SaveData(int bestWave, bool hasCleared, float bestClearSeconds, int coins, string weapon, bool tutorialDone = false)
+        readonly RankingEntry[] _ranking;
+
+        /// <summary>ranking・stats・volume を省いたら、空・0・はじめの音量。ranking は並べ直して写す。</summary>
+        public SaveData(int bestWave, bool hasCleared, float bestClearSeconds, int coins, string weapon, bool tutorialDone = false,
+            IReadOnlyList<RankingEntry> ranking = null, PlayStats stats = null, VolumeSettings volume = null)
         {
             bool validTime = !float.IsNaN(bestClearSeconds) && !float.IsInfinity(bestClearSeconds) && bestClearSeconds >= 0f;
             HasCleared = hasCleared && validTime;
@@ -19,15 +24,19 @@ namespace PictoArcher.Core
             Coins = Math.Max(coins, 0);
             Weapon = weapon ?? string.Empty;
             TutorialDone = tutorialDone;
+            _ranking = new RankingTable(ranking).ToArray();
+            Stats = stats ?? PlayStats.Zero();
+            Volume = volume ?? VolumeSettings.Full();
         }
 
         /// <summary>何も保存していないとき（初めての起動、ファイルが壊れていたとき）。</summary>
         public static SaveData Empty() => new SaveData(0, false, 0f, 0, string.Empty);
 
-        public static SaveData From(BestRecord record, int coins, string weapon, bool tutorialDone = false)
+        public static SaveData From(BestRecord record, int coins, string weapon, bool tutorialDone = false,
+            RankingTable ranking = null, PlayStats stats = null, VolumeSettings volume = null)
         {
             if (record == null) throw new ArgumentNullException(nameof(record));
-            return new SaveData(record.BestWave, record.HasCleared, record.BestClearSeconds, coins, weapon, tutorialDone);
+            return new SaveData(record.BestWave, record.HasCleared, record.BestClearSeconds, coins, weapon, tutorialDone, ranking?.ToArray(), stats, volume);
         }
 
         public int BestWave { get; }
@@ -41,6 +50,14 @@ namespace PictoArcher.Core
         /// <summary>チュートリアル（ウェーブ0）を終えたか。終えていれば次のプレイはウェーブ1から始める。</summary>
         public bool TutorialDone { get; }
 
+        /// <summary>ランキング（上から順、多くて RankingTable.Capacity 件）。</summary>
+        public IReadOnlyList<RankingEntry> Ranking => _ranking;
+        public PlayStats Stats { get; }
+        public VolumeSettings Volume { get; }
+
         public BestRecord ToRecord() => new BestRecord(BestWave, HasCleared, BestClearSeconds);
+
+        /// <summary>ランキングを書き換えられる表にして返す（毎回新しく作る）。</summary>
+        public RankingTable ToRanking() => new RankingTable(_ranking);
     }
 }

@@ -8,7 +8,7 @@ namespace PictoArcher.Game
     /// </summary>
     public sealed class RootScene : SceneBase
     {
-        [SerializeField] SceneId _firstScene = SceneId.Home;
+        [SerializeField] SceneId _firstScene = SceneId.Title;
         [SerializeField, Tooltip("Root の MainCamera。揺れの間だけずらし、終われば必ず元の位置 (0,0,-10) に戻す")] Transform _camera;
         [SerializeField, Tooltip("効果音と曲の表（Data/Visuals/SoundTable）")] SoundTable _sounds;
 
@@ -39,6 +39,7 @@ namespace PictoArcher.Game
             _context.Shake.Tick(deltaTime);
             var position = _cameraHome + (Vector3)_context.Shake.Offset;
             if (_camera.position != position) _camera.position = position;
+            _audio.SetVolume(_context.Volume.Music, _context.Volume.Effects);
             _audio.LateTick(deltaTime);
         }
 

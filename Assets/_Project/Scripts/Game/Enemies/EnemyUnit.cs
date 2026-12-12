@@ -40,7 +40,9 @@ namespace PictoArcher.Game
         readonly SplitTracker _splitTracker;
         readonly float _moveSpeed;
         readonly IChaseRoute _route;
+        readonly EnemyPair _pair;   // 出たウェーブの組の雑魚 A・B（ボスのギミック用）
         readonly EnemyHazardSystem _hazards;
+        readonly float _damageMultiplier;   // プレイヤーに与えるダメージの倍率（2周目のふつうの敵だけ 1 より大きい）
         readonly float _bodyRadius;
         bool _deathRaised;
         readonly StatusTracker _status = new StatusTracker();
@@ -53,7 +55,7 @@ namespace PictoArcher.Game
 
         public EnemyUnit(EnemyDefinition definition, EnemyView view, ITarget player, IHittable playerBody,
             AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null, EnemyHazardSystem hazards = null,
-            bool upgraded = false)
+            bool upgraded = false, float hpMultiplier = 1f, EnemyPair pair = default, float damageMultiplier = 1f)
         {
             if (definition.Behavior == null) throw new ArgumentException(definition.name + " に動きと攻撃（Behavior）が入っていません。", nameof(definition));
             if (definition.MoveSpeed < 0f) throw new ArgumentOutOfRangeException(nameof(definition), definition.name + " の速度が負です。");
@@ -64,9 +66,11 @@ namespace PictoArcher.Game
             _telegraphPrefab = telegraphPrefab;
             _projectiles = projectiles;
             _route = route;
+            _damageMultiplier = damageMultiplier;
             var look = view.Look;
             _flash = new HitFlash(look != null ? look.FlashSeconds : 0f);
             IsUpgraded = upgraded;
+            _pair = pair;
             if (upgraded && look != null)
             {
                 // 強化版：少し大きく、色を濃く（5色にはしない。灰色を掛けて元の色のまま暗くする）
@@ -75,7 +79,8 @@ namespace PictoArcher.Game
             }
             _bodyRadius = BodyRadiusOf(view.Body);   // 強化版の大きさを入れたあとに測る
             Tier = tier;
-            _health = new Health(TierScaling.Scale(definition.MaxHp, definition.HpGrowthPerTier, tier));
+            // hpMultiplier はウェーブが進んだぶんの HP の倍率（中ボス・ボスは後半の上乗せだけ。EnemySystem が選んで渡す）
+            _health = new Health(WaveHpScaling.Apply(TierScaling.Scale(definition.MaxHp, definition.HpGrowthPerTier, tier), hpMultiplier));
             _moveSpeed = TierScaling.Scale(definition.MoveSpeed, definition.SpeedGrowthPerTier, tier);
             _splitTracker = definition.Split == null ? null : new SplitTracker(definition.Split.HpThresholds);
             _behavior = definition.Behavior.Create();
@@ -179,7 +184,7 @@ namespace PictoArcher.Game
                 var position = Position;
                 var target = _player.Position;
                 var chasePoint = _route != null ? _route.Waypoint(position, _bodyRadius) : target;
-                var context = new EnemyContext(position, target, chasePoint, _moveSpeed, (float)_health.Current / _health.Max, Tier);
+                var context = new EnemyContext(position, target, chasePoint, _moveSpeed, (float)_health.Current / _health.Max, Tier, _pair);
                 velocity = _behavior.Tick(deltaTime, context, this);
             }
             if (!IsAlive) return;   // 自爆したときは、このあとの動きや見た目を更新しない
@@ -257,7 +262,7 @@ namespace PictoArcher.Game
             foreach (var other in _view.Relay.Touching)
             {
                 if (other == null || other.gameObject.layer != Layers.Player) continue;
-                _playerBody.TakeHit(new Damage(_definition.ContactDamage));
+                _playerBody.TakeHit(new Damage(Scaled(_definition.ContactDamage)));
                 break;
             }
         }
@@ -309,14 +314,17 @@ namespace PictoArcher.Game
             if (progress > _telegraphProgress) _telegraphProgress = progress;
         }
 
-        public void Shoot(EnemyProjectileDefinition projectile, Vector2 direction) => _projectiles.Fire(projectile, Position, direction);
+        public void Shoot(EnemyProjectileDefinition projectile, Vector2 direction) => _projectiles.Fire(projectile, Position, direction, Scaled(projectile.Damage));
+
+        // ウェーブの倍率を掛けたダメージ（倍率 1 なら元のまま）
+        int Scaled(int damage) => WaveDamageScaling.Apply(damage, _damageMultiplier);
 
         public void SelfDestruct(float radius, int damage)
         {
             if (!IsAlive) return;
             if (_player.IsAlive && (_player.Position - Position).sqrMagnitude <= radius * radius)
             {
-                _playerBody.TakeHit(new Damage(damage, DamageKind.Explosion));
+                _playerBody.TakeHit(new Damage(Scaled(damage), DamageKind.Explosion));
             }
             _health.ApplyDamage(_health.Max);
             Die();
@@ -348,12 +356,12 @@ namespace PictoArcher.Game
 
         public void PlaceHazard(in HazardRequest request)
         {
-            if (IsAlive && _hazards != null) _hazards.Place(request);
+            if (IsAlive && _hazards != null) _hazards.Place(request.WithDamage(Scaled(request.Damage)));
         }
 
         public void HitTarget(int damage, DamageKind kind)
         {
-            if (IsAlive && _player.IsAlive) _playerBody.TakeHit(new Damage(damage, kind));
+            if (IsAlive && _player.IsAlive) _playerBody.TakeHit(new Damage(Scaled(damage), kind));
         }
 
         public void SetTint(Color color) => _tint = color;

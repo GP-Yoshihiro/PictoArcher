@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: MaxHpUp
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.SkillDefinition
   _id: 1
-  _icon: {fileID: 21300000, guid: 6b390ad3d96f1420bae799aeb5c129a0, type: 3}
+  _icon: {fileID: 21300000, guid: a3b1c2bef4fd40f8be4373e6874f1798, type: 3}
   _maxStacks: 5
   _weight: 10
   _amountPerStack: 20

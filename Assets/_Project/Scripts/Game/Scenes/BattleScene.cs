@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace PictoArcher.Game
 {
@@ -13,6 +14,7 @@ namespace PictoArcher.Game
     public sealed class BattleScene : SceneBase
     {
         [SerializeField] UiButtonRelay _pauseButton;
+        [SerializeField, Tooltip("⏸ ボタンの絵")] Image _pauseIcon;
         [SerializeField] RunDefinition _run;
         [SerializeField] PlayerView _playerPrefab;
         [SerializeField] PlayerProjectileView _shotPrefab;
@@ -71,11 +73,13 @@ namespace PictoArcher.Game
         HitFeelSystem _hitFeel;
         BattleSoundSystem _sounds;
         bool _leaving;
+        int _kills;
 
         public override void Init(GameContext context)
         {
             _context = context;
             _pauseButton.Init();
+            _pauseIcon.sprite = _icons.Pause;
             _pauseKey = new PauseKeyInput();
             _enemies = new EnemyRegistry();
             // 武器はプレイの前に選んだもの（GameContext.Weapon）
@@ -87,6 +91,7 @@ namespace PictoArcher.Game
             _enemyShots = new EnemyProjectileSystem(_player);
             _enemyPath = new EnemyPathSystem(_enemyPathSettings, _obstacles, _player);
             _enemySystem = new EnemySystem(_enemies, _telegraphPrefab, _telegraphSettings, _attackTelegraphPrefab, _enemyShots, _player, _player, _enemyPath);
+            _enemySystem.Died += HandleEnemyDied;
             _waves = new WaveSpawnSystem(_enemySystem);
             _pickups = new PickupSystem(_pickupPrefab, _pickupSettings, _enemySystem, _player);
             _waves.Cleared += HandleWaveCleared;
@@ -176,7 +181,8 @@ namespace PictoArcher.Game
             _runSystem.ElapsedSeconds,
             _levelUp.Coins + (_runSystem.IsCleared ? _pickups.PendingCoins : 0),
             _context.Weapon,
-            _levelUp.TakenSkills);
+            _levelUp.TakenSkills,
+            _kills);
 
         // ウェーブを全滅させたら、落ちている経験値とコインを全部吸い寄せる。
         void HandleWaveCleared() => _pickups.AttractAll();
@@ -187,6 +193,9 @@ namespace PictoArcher.Game
             if (_player.IsDead) return;
             _context.CompleteTutorial();
         }
+
+        // 統計に残す倒した数（分かれた敵や呼ばれた敵も1体ずつ）
+        void HandleEnemyDied(EnemyDeath death) => _kills++;
 
         void HandleCollected(PickupKind kind, int amount) => _levelUp.Collect(kind, amount);
 
@@ -228,6 +237,7 @@ namespace PictoArcher.Game
             _waves.Cleared -= HandleWaveCleared;
             _pickups.Dispose();
             _waves.Dispose();
+            _enemySystem.Died -= HandleEnemyDied;
             _enemySystem.Dispose();
             _enemyPath.Dispose();
             _enemyShots.Dispose();

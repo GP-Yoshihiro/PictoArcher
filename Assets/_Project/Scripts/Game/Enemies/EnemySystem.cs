@@ -20,6 +20,7 @@ namespace PictoArcher.Game
             public Vector2 Position;
             public int Tier;
             public bool Upgraded;
+            public EnemyPair Pair;
             /// <summary>雑魚呼びのときの呼んだ敵。ふつうの出現は null。</summary>
             public EnemyUnit Summoner;
         }
@@ -37,6 +38,9 @@ namespace PictoArcher.Game
         readonly List<EnemyUnit> _units = new List<EnemyUnit>();
         readonly List<KeyValuePair<EnemyUnit, int>> _splits = new List<KeyValuePair<EnemyUnit, int>>();
         readonly List<EnemyDeath> _deferredDeaths = new List<EnemyDeath>();
+        float _hpMultiplier = 1f;   // 今のウェーブのふつうの敵の HP の倍率
+        float _bossHpMultiplier = 1f;   // 今のウェーブの中ボス・ボスの HP の倍率（後半の上乗せ）
+        float _damageMultiplier = 1f;   // 今のウェーブのふつうの敵の攻撃力の倍率
 
         public EnemySystem(EnemyRegistry registry, SpawnTelegraphView telegraphPrefab, SpawnTelegraphSettings telegraphSettings,
             AttackTelegraphView attackTelegraphPrefab, EnemyProjectileSystem projectiles, ITarget player, IHittable playerBody,
@@ -58,16 +62,25 @@ namespace PictoArcher.Game
         /// <summary>予兆が終わって敵が出たとき。ウェーブの数え方（出した数）に使う。</summary>
         public event Action<IEnemyTarget> Spawned;
 
+        /// <summary>これから出すふつうの敵（呼んだ雑魚・分裂の子も含む）の HP の倍率。中ボス・ボスには掛けない。ウェーブの始めに WaveSpawnSystem が決める。</summary>
+        public void SetHpMultiplier(float multiplier) => _hpMultiplier = multiplier;
+
+        /// <summary>これから出す中ボス・ボスの HP の倍率（後半の上乗せ）。出るたびの伸びのあとに掛ける。ウェーブの始めに WaveSpawnSystem が決める。</summary>
+        public void SetBossHpMultiplier(float multiplier) => _bossHpMultiplier = multiplier;
+
+        /// <summary>これから出すふつうの敵（呼んだ雑魚・分裂の子も含む）がプレイヤーに与えるダメージの倍率。中ボス・ボスには掛けない。ウェーブの始めに WaveSpawnSystem が決める。</summary>
+        public void SetDamageMultiplier(float multiplier) => _damageMultiplier = multiplier;
+
         /// <summary>予兆の途中でまだ出ていない敵の数。</summary>
         public int PendingCount => _pending.Count;
 
         /// <summary>position に予兆を出し、seconds 秒あとにそこへ敵を出す。</summary>
         /// <summary>tier は何回目の登場か（0 が最初）。中ボスなどは tier が上がるほど HP・速さ・分裂の数が増える。定義に予兆の絵があれば、ふつうの予兆の代わりにそれを出す。
-        /// upgraded は強化版（少し大きく、色が濃い。見た目だけ）。</summary>
-        public void Spawn(EnemyDefinition definition, Vector2 position, float seconds, int tier = 0, bool upgraded = false)
-            => AddPending(definition, position, seconds, tier, upgraded, null);
+        /// upgraded は強化版（少し大きく、色が濃い。見た目だけ）。pair はウェーブの組の雑魚 A・B（ボスがギミックと呼ぶ雑魚に使う）。</summary>
+        public void Spawn(EnemyDefinition definition, Vector2 position, float seconds, int tier = 0, bool upgraded = false, EnemyPair pair = default)
+            => AddPending(definition, position, seconds, tier, upgraded, pair, null);
 
-        void AddPending(EnemyDefinition definition, Vector2 position, float seconds, int tier, bool upgraded, EnemyUnit summoner)
+        void AddPending(EnemyDefinition definition, Vector2 position, float seconds, int tier, bool upgraded, EnemyPair pair, EnemyUnit summoner)
         {
             // 時間が正しくないとタイマーが例外を出す。見た目を作る前に作って、予兆が管理されずに残るのを防ぐ
             var timer = new TelegraphTimer(seconds, _telegraphSettings.BlinksPerSecond);
@@ -82,6 +95,7 @@ namespace PictoArcher.Game
                 Position = position,
                 Tier = tier,
                 Upgraded = upgraded,
+                Pair = pair,
                 Summoner = summoner,
             });
         }
@@ -107,11 +121,11 @@ namespace PictoArcher.Game
                 }
                 _pending.RemoveAt(i);
                 UnityEngine.Object.Destroy(pending.View.gameObject);
-                SpawnEnemy(pending.Definition, pending.Position, pending.Tier, pending.Upgraded);
+                SpawnEnemy(pending.Definition, pending.Position, pending.Tier, pending.Upgraded, pending.Pair);
             }
         }
 
-        void SpawnEnemy(EnemyDefinition definition, Vector2 position, int tier, bool upgraded)
+        void SpawnEnemy(EnemyDefinition definition, Vector2 position, int tier, bool upgraded, EnemyPair pair = default)
         {
             var instance = UnityEngine.Object.Instantiate(definition.Prefab);
             EnemyUnit unit;
@@ -119,7 +133,11 @@ namespace PictoArcher.Game
             {
                 var view = instance.GetComponent<EnemyView>();
                 view.Init(position);
-                unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards, upgraded);
+                bool boss = definition.IsBoss;
+                float hpMultiplier = boss ? _bossHpMultiplier : _hpMultiplier;
+                float damageMultiplier = boss ? 1f : _damageMultiplier;
+                unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards, upgraded, hpMultiplier, pair,
+                    damageMultiplier);
             }
             catch
             {
@@ -150,9 +168,13 @@ namespace PictoArcher.Game
 
         void OnUnitDamaged(DamageReport report) => Damaged?.Invoke(report);
 
+        // ボスのバーを出す敵（ボスA・最後のボス）と、出るたびに HP が伸びる敵（中ボス）はボス扱い。ウェーブの HP の倍率の代わりに、後半の上乗せだけを掛ける
         // 呼んだ雑魚はいつも最初の強さ（tier 0）で、強化版にしない
         void OnUnitSummonRequested(EnemyUnit summoner, EnemyDefinition enemy, Vector2 position, float seconds)
-            => AddPending(enemy, position, seconds, 0, false, summoner);
+            => AddPending(enemy, position, seconds, 0, false, default, summoner);   // 呼ばれた雑魚は組を持たない
+
+        /// <summary>ウェーブが出した、まだ予兆の途中の敵をやめる（敵が呼んだ雑魚は残す）。ボスが倒れたときに使う。</summary>
+        public void CancelWaveSpawns() => CancelSummonsOf(null);
 
         // 呼んだ敵が死んだら、まだ予兆の途中の雑魚は出さない（ボスを倒したのにあとから雑魚が出ないように）
         void CancelSummonsOf(EnemyUnit summoner)

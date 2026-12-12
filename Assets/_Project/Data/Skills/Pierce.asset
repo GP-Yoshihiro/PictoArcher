@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Pierce
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.SkillDefinition
   _id: 12
-  _icon: {fileID: 21300000, guid: ed52226f548554724b0212fa5cfd800e, type: 3}
+  _icon: {fileID: 21300000, guid: e0e3d9c064834a7d95162ef26b0761e4, type: 3}
   _maxStacks: 1
   _weight: 10
   _amountPerStack: 99

@@ -26,11 +26,13 @@ namespace PictoArcher.Tests.PlayMode
             public int Hp => 100;
             public int MaxHp => 100;
             public bool IsInvulnerable => false;
-            public void TakeHit(Damage damage) { }
+            public int LastDamage { get; private set; }
+            public void TakeHit(Damage damage) => LastDamage = damage.Amount;
         }
 
         sealed class Rig
         {
+            public const float TestHpGrowthPerWave = 0.04f;
             public readonly EnemyRegistry Registry = new EnemyRegistry();
             public readonly FakePlayer Player = new FakePlayer();
             public readonly List<IEnemyTarget> Spawned = new List<IEnemyTarget>();
@@ -40,11 +42,11 @@ namespace PictoArcher.Tests.PlayMode
             RunDefinition _definition;
             readonly bool _ownsDefinition;
 
-            // definition を渡すとそのアセットで回す（渡さなければ試しの2ウェーブ）
-            public Rig(int startWave, RunDefinition definition = null)
+            // definition を渡すとそのアセットで回す（渡さなければ試しの2ウェーブ。段階に分けるのは stageFromWave から。0 なら分けない）
+            public Rig(int startWave, RunDefinition definition = null, int stageFromWave = 0)
             {
                 _ownsDefinition = definition == null;
-                _definition = _ownsDefinition ? NewTestDefinition(startWave) : definition;
+                _definition = _ownsDefinition ? NewTestDefinition(startWave, stageFromWave) : definition;
 
                 var telegraph = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/SpawnTelegraph.prefab").GetComponent<SpawnTelegraphView>();
                 var settings = AssetDatabase.LoadAssetAtPath<SpawnTelegraphSettings>("Assets/_Project/Data/Enemies/SpawnTelegraphSettings.asset");
@@ -56,7 +58,7 @@ namespace PictoArcher.Tests.PlayMode
                 Run.Begin();
             }
 
-            static RunDefinition NewTestDefinition(int startWave)
+            static RunDefinition NewTestDefinition(int startWave, int stageFromWave)
             {
                 var definition = ScriptableObject.CreateInstance<RunDefinition>();
                 var so = new SerializedObject(definition);
@@ -67,6 +69,10 @@ namespace PictoArcher.Tests.PlayMode
                 so.FindProperty("_startWave").intValue = startWave;
                 so.FindProperty("_restSeconds").floatValue = 1.5f;
                 so.FindProperty("_endDelaySeconds").floatValue = 0.5f;
+                so.FindProperty("_enemyHpGrowthPerWave").floatValue = TestHpGrowthPerWave;
+                var stages = so.FindProperty("_extraStageFromWaves");
+                stages.arraySize = stageFromWave > 0 ? 1 : 0;
+                if (stageFromWave > 0) stages.GetArrayElementAtIndex(0).intValue = stageFromWave;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 return definition;
             }
@@ -205,14 +211,16 @@ namespace PictoArcher.Tests.PlayMode
         {
             var run = AssetDatabase.LoadAssetAtPath<RunDefinition>("Assets/_Project/Data/Waves/RunDefinition.asset");
             var rig = new Rig(1, run);
+            int clears = 0;
+            rig.Waves.Cleared += () => clears++;
             for (int n = 1; n <= 50; n++)
             {
                 Assert.AreEqual(n, rig.Run.CurrentWave);
                 int before = rig.Spawned.Count;
                 rig.Tick(1f);   // 予兆が終わって敵が出る
                 Assert.GreaterOrEqual(rig.Spawned.Count - before, 1, "ウェーブ " + n + " の敵が出る");
-                // 分裂する中ボスは子を出すので、いなくなるまで倒し続ける
-                for (int i = 0; i < 20 && rig.Registry.Active.Count > 0; i++)
+                // 分裂する中ボスは子を出し、後のウェーブは段階に分けて出すので、クリアになるまで倒し続ける
+                for (int i = 0; i < 100 && clears < n; i++)
                 {
                     rig.KillAll(100000);
                     rig.Tick(Step);
@@ -248,6 +256,131 @@ namespace PictoArcher.Tests.PlayMode
             spawner.Dispose();
             rig.Dispose();
             Object.DestroyImmediate(wave);
+            yield return null;
+        }
+
+        static WaveDefinition OneEnemyWave(string enemy)
+        {
+            var wave = ScriptableObject.CreateInstance<WaveDefinition>();
+            var so = new SerializedObject(wave);
+            var spawns = so.FindProperty("_spawns");
+            spawns.arraySize = 1;
+            spawns.GetArrayElementAtIndex(0).FindPropertyRelative("_enemy").objectReferenceValue = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/_Project/Data/Enemies/" + enemy + ".asset");
+            so.FindProperty("_telegraphSeconds").floatValue = 0.3f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return wave;
+        }
+
+        static EnemyUnit SpawnWithHpMultiplier(Rig rig, string enemy, float hpMultiplier, float damageMultiplier = 1f, float bossHpMultiplier = 1f)
+        {
+            rig.Tick(1f);   // ランのウェーブ1の敵を先に出し切る（あとで探す敵と混ざらないように）
+            int before = rig.Spawned.Count;
+            var wave = OneEnemyWave(enemy);
+            var spawner = new WaveSpawnSystem(rig.Enemies);
+            spawner.Begin(wave, hpMultiplier, 1, 1f, damageMultiplier, bossHpMultiplier);
+            for (int i = 0; i < 10; i++) { rig.Enemies.Tick(Step); spawner.Tick(Step); }
+            EnemyUnit unit = null;
+            for (int i = before; i < rig.Spawned.Count && unit == null; i++)
+            {
+                if (((EnemyUnit)rig.Spawned[i]).Definition.name == enemy) unit = (EnemyUnit)rig.Spawned[i];
+            }
+            spawner.Dispose();
+            Object.DestroyImmediate(wave);
+            return unit;
+        }
+
+        [UnityTest]
+        public IEnumerator WaveHpMultiplier_RaisesNormalEnemyHp()
+        {
+            var rig = new Rig(1);
+            var chaser = SpawnWithHpMultiplier(rig, "Chaser", 2f);
+            Assert.IsNotNull(chaser);
+            Assert.AreEqual(chaser.Definition.MaxHp * 2, chaser.MaxHp, "ふつうの敵はウェーブの倍率で HP が増える");
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WaveDamageMultiplier_RaisesNormalEnemyDamage_ButNotBosses()
+        {
+            var rig = new Rig(1);
+            var chaser = SpawnWithHpMultiplier(rig, "Chaser", 1f, 1.5f);
+            Assert.IsNotNull(chaser);
+            chaser.HitTarget(10, DamageKind.Direct);
+            Assert.AreEqual(15, rig.Player.LastDamage, "ふつうの敵はウェーブの倍率でダメージが増える");
+            var boss = SpawnWithHpMultiplier(rig, "BossA", 1f, 1.5f);
+            Assert.IsNotNull(boss);
+            boss.HitTarget(10, DamageKind.Direct);
+            Assert.AreEqual(10, rig.Player.LastDamage, "ボスには掛けない");
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WaveHpMultiplier_SkipsBosses()
+        {
+            var rig = new Rig(1);
+            var boss = SpawnWithHpMultiplier(rig, "BossA", 2f);
+            Assert.IsNotNull(boss);
+            Assert.AreEqual(boss.Definition.MaxHp, boss.MaxHp, "ボスには掛けない（出るたびの伸びだけ）");
+            var splitter = SpawnWithHpMultiplier(rig, "Splitter", 2f);
+            Assert.IsNotNull(splitter);
+            Assert.AreEqual(splitter.Definition.MaxHp, splitter.MaxHp, "中ボスにも掛けない");
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator BossHpMultiplier_RaisesOnlyBossesAndMiniBosses()
+        {
+            var rig = new Rig(1);
+            var boss = SpawnWithHpMultiplier(rig, "BossA", 1f, 1f, 2f);
+            Assert.IsNotNull(boss);
+            Assert.AreEqual(boss.Definition.MaxHp * 2, boss.MaxHp, "ボスには後半の上乗せを掛ける");
+            var splitter = SpawnWithHpMultiplier(rig, "Splitter", 1f, 1f, 2f);
+            Assert.IsNotNull(splitter);
+            Assert.AreEqual(splitter.Definition.MaxHp * 2, splitter.MaxHp, "中ボスにも掛ける");
+            var chaser = SpawnWithHpMultiplier(rig, "Chaser", 1f, 1f, 2f);
+            Assert.IsNotNull(chaser);
+            Assert.AreEqual(chaser.Definition.MaxHp, chaser.MaxHp, "ふつうの敵はウェーブの倍率だけ（上乗せは RunSystem がそちらに足す）");
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WaveHpMultiplier_AlsoRaisesSplitChildren()
+        {
+            var rig = new Rig(1);
+            var splitter = SpawnWithHpMultiplier(rig, "Splitter", 2f);
+            Assert.IsNotNull(splitter);
+            int before = rig.Spawned.Count;
+            splitter.TakeHit(new Damage(110));   // 分裂を頼む（子は次の Tick に出る）
+            rig.Enemies.Tick(Step);
+            var children = rig.Spawned.GetRange(before, rig.Spawned.Count - before);
+            Assert.Greater(children.Count, 0, "分裂の子が出る");
+            foreach (var e in children)
+            {
+                var child = (EnemyUnit)e;
+                Assert.AreEqual(WaveHpScaling.Apply(child.Definition.MaxHp, 2f), child.MaxHp, "分裂の子はウェーブの倍率で出る");
+            }
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator LaterWave_SpawnsNormalEnemiesWithMoreHp()
+        {
+            var rig = new Rig(11);
+            rig.Tick(1f);
+            Assert.Greater(rig.Spawned.Count, 0);
+            float multiplier = WaveHpScaling.Multiplier(11, Rig.TestHpGrowthPerWave);
+            foreach (var e in rig.Spawned)
+            {
+                var unit = (EnemyUnit)e;
+                if (unit.Definition.ShowsBossBar || unit.Definition.HpGrowthPerTier > 0f) continue;   // 中ボス・ボスには掛けない
+                Assert.AreEqual(WaveHpScaling.Apply(unit.Definition.MaxHp, multiplier), unit.MaxHp, unit.Definition.name + " はウェーブ11の倍率で出る");
+            }
+            rig.Dispose();
             yield return null;
         }
 
@@ -298,9 +431,7 @@ namespace PictoArcher.Tests.PlayMode
         {
             SaveFileIsolation.ClearWithTutorialDone();   // 2回目以降のプレイ（ウェーブ1から、操作案内なし）
             _battleLoaded = true;
-            SceneManager.LoadScene(SceneTransform.RootSceneName);
-            yield return null;   // 前のテストの Home が残っていても、読み込み直しを待つ
-            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Home"; i++) yield return null;
+            yield return RootLoader.LoadToHome();
             var home = Object.FindAnyObjectByType<HomeScene>();
             var start = (UiButtonRelay)typeof(HomeScene).GetField("_startButton", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(home);
             start.GetComponent<Button>().onClick.Invoke();
@@ -311,14 +442,28 @@ namespace PictoArcher.Tests.PlayMode
             Assert.AreEqual("Battle", SceneManager.GetActiveScene().name);
             yield return new WaitForSeconds(1.3f);
 
-            Assert.AreEqual(1, Object.FindObjectsByType<PlayerView>(FindObjectsSortMode.None).Length, "プレイヤーが1人");
-            Assert.AreEqual(1, Object.FindObjectsByType<HeadHpView>(FindObjectsSortMode.None).Length, "頭上の HP");
-            Assert.GreaterOrEqual(Object.FindObjectsByType<EnemyView>(FindObjectsSortMode.None).Length, 1, "最初のウェーブの敵が出る");
-            Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>(FindObjectsSortMode.None).Length, "1ウェーブ目の障害物（四隅）が出る");
+            Assert.AreEqual(1, Object.FindObjectsByType<PlayerView>().Length, "プレイヤーが1人");
+            Assert.AreEqual(1, Object.FindObjectsByType<HeadHpView>().Length, "頭上の HP");
+            Assert.GreaterOrEqual(Object.FindObjectsByType<EnemyView>().Length, 1, "最初のウェーブの敵が出る");
+            Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>().Length, "1ウェーブ目の障害物（四隅）が出る");
             var hud = Object.FindAnyObjectByType<HudView>();
             // テストの asmdef は TextMeshPro を参照しないので、文字はリフレクションで読む
             var wave = (Component)typeof(HudView).GetField("_wave", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(hud);
             Assert.AreEqual("1/50", (string)wave.GetType().GetProperty("text").GetValue(wave));
+            var hudFlags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var banner = (Component)typeof(HudView).GetField("_banner", hudFlags).GetValue(hud);
+            Assert.AreEqual("1/50", (string)banner.GetType().GetProperty("text").GetValue(banner), "ウェーブの始まりに真ん中へ大きく出す");
+            Assert.AreEqual(0, hud.ShownStageDots, "1段のウェーブでは段階の点を出さない");
+
+            // 左下のプレイヤーの情報に HP の数字とバーを出す
+            var status = Object.FindAnyObjectByType<HudStatusView>();
+            var hpText = (Component)typeof(HudStatusView).GetField("_hp", hudFlags).GetValue(status);
+            var hpFill = (RectTransform)typeof(HudStatusView).GetField("_hpFill", hudFlags).GetValue(status);
+            var hpParts = ((string)hpText.GetType().GetProperty("text").GetValue(hpText)).Split('/');
+            Assert.AreEqual(2, hpParts.Length, "HP は 今/最大");
+            int hpNow = int.Parse(hpParts[0]), hpMax = int.Parse(hpParts[1]);
+            Assert.Greater(hpMax, 0);
+            Assert.AreEqual((float)hpNow / hpMax, hpFill.anchorMax.x, 0.001f, "HP バーは残りの割合");
 
             // ボスの HP バー：ボスがいない間は隠れていて、ボスが出たら HP の割合を写す
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -366,8 +511,8 @@ namespace PictoArcher.Tests.PlayMode
             var run = (RunSystem)typeof(BattleScene).GetField("_runSystem", flags).GetValue(battle);
             var enemies = (EnemySystem)typeof(BattleScene).GetField("_enemySystem", flags).GetValue(battle);
             Assert.AreEqual(0, run.CurrentWave, "初めて遊ぶとウェーブ0（チュートリアル）から");
-            Assert.AreEqual(1, enemies.PendingCount + Object.FindObjectsByType<EnemyView>(FindObjectsSortMode.None).Length, "敵は1体だけ");
-            Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>(FindObjectsSortMode.None).Length, "障害物は1ウェーブ目の並び（四隅）");
+            Assert.AreEqual(1, enemies.PendingCount + Object.FindObjectsByType<EnemyView>().Length, "敵は1体だけ");
+            Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>().Length, "障害物は1ウェーブ目の並び（四隅）");
             var hud = Object.FindAnyObjectByType<HudView>();
             var wave = (Component)typeof(HudView).GetField("_wave", flags).GetValue(hud);
             Assert.AreEqual(string.Empty, (string)wave.GetType().GetProperty("text").GetValue(wave), "ウェーブ0の間は n/50 を出さない");
@@ -415,9 +560,7 @@ namespace PictoArcher.Tests.PlayMode
         IEnumerator StartFirstPlayBattle()
         {
             _battleLoaded = true;
-            SceneManager.LoadScene(SceneTransform.RootSceneName);
-            yield return null;
-            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Home"; i++) yield return null;
+            yield return RootLoader.LoadToHome();
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             var home = Object.FindAnyObjectByType<HomeScene>();
             ((UiButtonRelay)typeof(HomeScene).GetField("_startButton", flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
@@ -456,6 +599,146 @@ namespace PictoArcher.Tests.PlayMode
             _battleLoaded = false;
             SceneManager.LoadScene(SceneTransform.RootSceneName);
             yield return null;
+            yield return null;
+        }
+
+        // ランのウェーブ1を出し切ってから、別の spawner で Wave_Test_B（Chaser 5体）を段階に分けて出す
+        sealed class StageRig
+        {
+            public readonly Rig Rig = new Rig(1);
+            public readonly WaveSpawnSystem Spawner;
+            public readonly int Before;
+            public bool Cleared;
+            readonly WaveDefinition _wave;
+
+            public StageRig(int stageCount, float stageSeconds, string wavePath = "Assets/_Project/Data/Waves/Wave_Test_B.asset")
+            {
+                _wave = AssetDatabase.LoadAssetAtPath<WaveDefinition>(wavePath);
+                Rig.Tick(1f);
+                Before = Rig.Spawned.Count;
+                Spawner = new WaveSpawnSystem(Rig.Enemies);
+                Spawner.Cleared += () => Cleared = true;
+                Spawner.Begin(_wave, 1f, stageCount, stageSeconds);
+            }
+
+            public int SpawnedCount => Rig.Spawned.Count - Before;
+
+            public void Tick(float seconds)
+            {
+                for (float t = 0f; t < seconds - 0.0001f; t += Step) { Rig.Enemies.Tick(Step); Spawner.Tick(Step); }
+            }
+
+            public void KillSpawned()
+            {
+                for (int i = Before; i < Rig.Spawned.Count; i++) if (Rig.Spawned[i].IsAlive) Rig.Spawned[i].TakeHit(new Damage(1000));
+            }
+
+            public void KillBoss()
+            {
+                for (int i = Before; i < Rig.Spawned.Count; i++)
+                {
+                    if (Rig.Spawned[i] is EnemyUnit unit && unit.Definition.IsBoss) unit.TakeHit(new Damage(1000000));
+                }
+            }
+
+            public void Dispose()
+            {
+                Spawner.Dispose();
+                Rig.Dispose();
+            }
+        }
+
+        const string BossWavePath = "Assets/_Project/Data/Waves/Wave10.asset";   // 中ボスと雑魚2体。2段なら 2・1
+
+        [UnityTest]
+        public IEnumerator Stages_BossDeath_StopsTheRemainingStages_AndTheWaveClearsWhenTheRestDie()
+        {
+            var stages = new StageRig(2, 2f, BossWavePath);
+            stages.Tick(1.5f);
+            Assert.AreEqual(2, stages.SpawnedCount);
+
+            stages.KillBoss();
+            stages.Tick(5f);
+            Assert.AreEqual(0, stages.Rig.Enemies.PendingCount, "ボスが倒れたら、秒数がたっても次の段階の予兆は出ない");
+            Assert.AreEqual(2, stages.SpawnedCount);
+            Assert.IsFalse(stages.Cleared, "残っている雑魚を倒すまではクリアにしない");
+
+            stages.KillSpawned();
+            stages.Tick(0.3f);
+            Assert.IsTrue(stages.Cleared);
+
+            stages.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Stages_BossDeath_CancelsTheNextStageTelegraphs()
+        {
+            var stages = new StageRig(2, 1f, BossWavePath);
+            stages.Tick(1.5f);
+            stages.Tick(0.9f);
+            Assert.AreEqual(1, stages.Rig.Enemies.PendingCount, "秒数がたって次の段階の予兆が出ている");
+
+            stages.KillBoss();
+            stages.Tick(0.1f);
+            Assert.AreEqual(0, stages.Rig.Enemies.PendingCount, "倒された瞬間に、出かけの予兆も消す");
+            stages.Tick(2f);
+            Assert.AreEqual(2, stages.SpawnedCount);
+
+            stages.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Stages_NextStageComesWhenFieldIsCleared_AndWaveClearsAfterTheLast()
+        {
+            var stages = new StageRig(2, 30f);
+            Assert.AreEqual(3, stages.Rig.Enemies.PendingCount, "5体を2段に分けると、最初は3つだけ予兆が出る");
+            stages.Tick(1.5f);
+            Assert.AreEqual(3, stages.SpawnedCount);
+
+            stages.KillSpawned();
+            stages.Tick(0.3f);
+            Assert.IsFalse(stages.Cleared, "途中の段階で0体になってもクリアにしない");
+            Assert.AreEqual(2, stages.Rig.Enemies.PendingCount, "倒しきるとすぐ次の2つの予兆が出る");
+
+            stages.Tick(1.5f);
+            Assert.AreEqual(5, stages.SpawnedCount);
+            Assert.IsFalse(stages.Cleared);
+            stages.KillSpawned();
+            stages.Tick(0.3f);
+            Assert.IsTrue(stages.Cleared, "最後の段階を倒したらクリア");
+
+            stages.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Stages_NextStageComesAfterTime_EvenIfEnemiesRemain()
+        {
+            var stages = new StageRig(2, 2f);
+            stages.Tick(1.5f);
+            Assert.AreEqual(3, stages.SpawnedCount);
+            Assert.AreEqual(0, stages.Rig.Enemies.PendingCount, "決めた秒数がたつまでは次を出さない");
+
+            stages.Tick(1.6f);
+            Assert.AreEqual(2, stages.Rig.Enemies.PendingCount, "敵が残っていても、決めた秒数で次の予兆が出る");
+            stages.Tick(1.2f);
+            Assert.AreEqual(5, stages.SpawnedCount);
+            for (int i = stages.Before; i < stages.Before + 3; i++) Assert.IsTrue(stages.Rig.Spawned[i].IsAlive, "前の段階の敵は残ったまま");
+            Assert.IsFalse(stages.Cleared);
+
+            stages.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator LaterWave_RunSplitsTheWaveIntoStages()
+        {
+            // 試しの定義で、ウェーブ2（Wave_Test_B、5体）から2段にする
+            var rig = new Rig(2, stageFromWave: 2);
+            Assert.AreEqual(3, rig.Enemies.PendingCount, "ランから始めても、段階に分けて出る");
+            rig.Dispose();
             yield return null;
         }
     }

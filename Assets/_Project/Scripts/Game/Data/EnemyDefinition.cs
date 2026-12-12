@@ -24,6 +24,8 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("プログラムで出す動き（揺れ・回転・点滅。Data/Enemies の ...Motion アセット）。空なら動かない")] EnemyMotionDefinition _motion;
         public EnemyBehaviorDefinition Behavior => _behavior;
         public bool ShowsBossBar => _showsBossBar;
+        /// <summary>中ボス・ボス（バーを出すか、登場ごとに強くなる）。ふつうの敵の倍率を掛けず、倒れたらウェーブの残りの段階を出さない。</summary>
+        public bool IsBoss => _showsBossBar || _hpGrowthPerTier > 0f;
         public EnemyMotionDefinition Motion => _motion;
         public SplitDefinition Split => _split;
         public float HpGrowthPerTier => _hpGrowthPerTier;

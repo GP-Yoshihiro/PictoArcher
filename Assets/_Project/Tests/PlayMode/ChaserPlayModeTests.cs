@@ -45,7 +45,7 @@ namespace PictoArcher.Tests.PlayMode
             Assert.Throws<System.ArgumentOutOfRangeException>(() => system.Spawn(definition, Vector2.zero, 0f));
 
             Assert.AreEqual(0, system.PendingCount);
-            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>(FindObjectsSortMode.None).Length, "例外のあとに予兆が残らない");
+            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>().Length, "例外のあとに予兆が残らない");
             system.Dispose();
             yield return null;
         }
@@ -64,7 +64,7 @@ namespace PictoArcher.Tests.PlayMode
             Assert.Throws<System.ArgumentOutOfRangeException>(() => system.Tick(0.2f));
             yield return null;   // Destroy は次のフレームで反映される
 
-            Assert.AreEqual(0, Object.FindObjectsByType<EnemyView>(FindObjectsSortMode.None).Length, "作れなかった敵のオブジェクトが残らない");
+            Assert.AreEqual(0, Object.FindObjectsByType<EnemyView>().Length, "作れなかった敵のオブジェクトが残らない");
             Assert.AreEqual(0, registry.Active.Count);
             system.Dispose();
             Object.DestroyImmediate(broken);
@@ -115,18 +115,21 @@ namespace PictoArcher.Tests.PlayMode
             yield return null;
 
             yield return new WaitForSeconds(0.3f);
-            Assert.AreEqual(0, Object.FindObjectsByType<EnemyView>(FindObjectsSortMode.None).Length, "予兆の間は敵がいない");
-            Assert.AreEqual(1, Object.FindObjectsByType<SpawnTelegraphView>(FindObjectsSortMode.None).Length, "赤い円と ! が出ている");
+            Assert.AreEqual(0, Object.FindObjectsByType<EnemyView>().Length, "予兆の間は敵がいない");
+            Assert.AreEqual(1, Object.FindObjectsByType<SpawnTelegraphView>().Length, "赤い円と ! が出ている");
 
             yield return new WaitForSeconds(0.9f);
-            var enemies = Object.FindObjectsByType<EnemyView>(FindObjectsSortMode.None);
+            var enemies = Object.FindObjectsByType<EnemyView>();
             Assert.AreEqual(1, enemies.Length, "予兆のあとに敵が出る");
-            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>(FindObjectsSortMode.None).Length, "予兆は消える");
+            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>().Length, "予兆は消える");
 
             var enemy = enemies[0];
             float before = ((Vector2)enemy.transform.position).magnitude;
             yield return new WaitForSeconds(1f);
-            Assert.Less(((Vector2)enemy.transform.position).magnitude, before - 0.5f, "プレイヤー（原点）へ近づく");
+            // 最初に出るのは Shooter。射程の内に出たときは近づかずに止まり、出てすぐ赤い線（AttackTelegraphView）を出す
+            bool approached = ((Vector2)enemy.transform.position).magnitude < before - 0.5f;
+            bool telegraphed = Object.FindObjectsByType<AttackTelegraphView>(FindObjectsInactive.Include).Length > 0;
+            Assert.IsTrue(approached || telegraphed, "プレイヤー（原点）へ近づく、または止まって赤い線を出す");
         }
 
         // Sandbox のシーンを動かしたままにすると、あとのテストに敵や当たり判定が混ざる。失敗したときも Root から始め直して片付ける

@@ -39,7 +39,7 @@ namespace PictoArcher.Tests.PlayMode
 
         static DamageNumberView[] Shown()
         {
-            var all = Object.FindObjectsByType<DamageNumberView>(FindObjectsSortMode.None);
+            var all = Object.FindObjectsByType<DamageNumberView>();
             return Array.FindAll(all, v => v.gameObject.activeSelf);
         }
 
@@ -71,12 +71,12 @@ namespace PictoArcher.Tests.PlayMode
         [UnityTest]
         public IEnumerator Views_AreReused_NoneCreatedAfterStart()
         {
-            int before = Object.FindObjectsByType<DamageNumberView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            int before = Object.FindObjectsByType<DamageNumberView>(FindObjectsInactive.Include).Length;
             Assert.AreEqual(_settings.PoolSize, before, "最初に決まった数だけ作る");
             for (int i = 0; i < _settings.PoolSize * 3; i++) _enemies.Hit(Vector2.zero, i + 1);
             yield return null;
             Assert.AreEqual(_settings.PoolSize, Shown().Length, "多すぎるときは古いものを使い回す");
-            int after = Object.FindObjectsByType<DamageNumberView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            int after = Object.FindObjectsByType<DamageNumberView>(FindObjectsInactive.Include).Length;
             Assert.AreEqual(before, after, "数字が増えても作り足さない");
             TickFor(_settings.Duration * 2f);
             _enemies.Hit(Vector2.zero, 7);
@@ -89,7 +89,7 @@ namespace PictoArcher.Tests.PlayMode
             _system.Dispose();
             yield return null;
             Assert.IsFalse(_enemies.HasListeners, "Dispose で購読を外す");
-            Assert.AreEqual(0, Object.FindObjectsByType<DamageNumberView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
+            Assert.AreEqual(0, Object.FindObjectsByType<DamageNumberView>(FindObjectsInactive.Include).Length);
             _system = new DamageNumberSystem(_enemies, _settings);   // TearDown 用
         }
     }

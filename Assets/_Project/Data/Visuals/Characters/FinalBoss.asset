@@ -14,23 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.CharacterVisual
   _idle:
     _frames:
-    - {fileID: 21300000, guid: 8516ab3a2a1db46f7afbb89e3d3797b9, type: 3}
+    - {fileID: -6948386368880857841, guid: 578c78740fb744a58363ae832fae8812, type: 3}
     _framesPerSecond: 8
     _loops: 1
   _move:
     _frames:
-    - {fileID: 21300000, guid: 8516ab3a2a1db46f7afbb89e3d3797b9, type: 3}
-    - {fileID: 21300000, guid: 1d797c7c6aab54037bd84b0fb59356cb, type: 3}
+    - {fileID: -6948386368880857841, guid: 578c78740fb744a58363ae832fae8812, type: 3}
+    - {fileID: 7242581846442534782, guid: 578c78740fb744a58363ae832fae8812, type: 3}
     _framesPerSecond: 6
     _loops: 1
   _attack:
     _frames:
-    - {fileID: 21300000, guid: 1d797c7c6aab54037bd84b0fb59356cb, type: 3}
+    - {fileID: 7242581846442534782, guid: 578c78740fb744a58363ae832fae8812, type: 3}
     _framesPerSecond: 8
     _loops: 0
   _death:
     _frames:
-    - {fileID: 21300000, guid: 1d797c7c6aab54037bd84b0fb59356cb, type: 3}
+    - {fileID: 7242581846442534782, guid: 578c78740fb744a58363ae832fae8812, type: 3}
     _framesPerSecond: 8
     _loops: 0
   _scale: 2

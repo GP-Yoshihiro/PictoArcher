@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using PictoArcher.Core;
 using PictoArcher.Game;
 
 namespace PictoArcher.Tests.EditMode
@@ -40,10 +41,13 @@ namespace PictoArcher.Tests.EditMode
         });
 
         [TestCase("Root", typeof(RootScene))]
+        [TestCase("Title", typeof(TitleScene))]
         [TestCase("Home", typeof(HomeScene))]
         [TestCase("Battle", typeof(BattleScene))]
         [TestCase("Result", typeof(ResultScene))]
         [TestCase("Pause", typeof(PauseScene))]
+        [TestCase("Ranking", typeof(RankingScene))]
+        [TestCase("Settings", typeof(SettingsScene))]
         public void Scene_HasOneRootSceneBaseOfType(string name, Type type) => WithScene(name, scene =>
         {
             var roots = scene.GetRootGameObjects()
@@ -72,16 +76,26 @@ namespace PictoArcher.Tests.EditMode
         }
 
         // 文字ゼロのルール：ボタンは絵だけで、文字の部品を持たない。
+        [TestCase("Title", typeof(TitleScene), "_startButton")]
         [TestCase("Home", typeof(HomeScene), "_startButton")]
         [TestCase("Home", typeof(HomeScene), "_gunButton")]
         [TestCase("Home", typeof(HomeScene), "_laserButton")]
         [TestCase("Home", typeof(HomeScene), "_launcherButton")]
         [TestCase("Home", typeof(HomeScene), "_backButton")]
+        [TestCase("Home", typeof(HomeScene), "_rankingButton")]
+        [TestCase("Home", typeof(HomeScene), "_settingsButton")]
         [TestCase("Battle", typeof(BattleScene), "_pauseButton")]
         [TestCase("Result", typeof(ResultScene), "_homeButton")]
         [TestCase("Result", typeof(ResultScene), "_retryButton")]
         [TestCase("Pause", typeof(PauseScene), "_resumeButton")]
         [TestCase("Pause", typeof(PauseScene), "_homeButton")]
+        [TestCase("Pause", typeof(PauseScene), "_settingsButton")]
+        [TestCase("Ranking", typeof(RankingScene), "_closeButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_musicDownButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_musicUpButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_effectsDownButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_effectsUpButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_closeButton")]
         public void Button_IsWiredAndHasNoText(string sceneName, Type sceneType, string field) => WithScene(sceneName, scene =>
         {
             var owner = scene.GetRootGameObjects()
@@ -94,6 +108,8 @@ namespace PictoArcher.Tests.EditMode
             Assert.IsEmpty(button.GetComponentsInChildren<TMP_Text>(true));
         });
 
+        [TestCase("Title", typeof(TitleScene), "_view")]
+        [TestCase("Title", typeof(TitleScene), "_icons")]
         [TestCase("Home", typeof(HomeScene), "_view")]
         [TestCase("Home", typeof(HomeScene), "_icons")]
         [TestCase("Home", typeof(HomeScene), "_weaponSelect")]
@@ -104,6 +120,12 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Result", typeof(ResultScene), "_homeIcon")]
         [TestCase("Root", typeof(RootScene), "_camera")]
         [TestCase("Battle", typeof(BattleScene), "_hitFeelSettings")]
+        [TestCase("Battle", typeof(BattleScene), "_pauseIcon")]
+        [TestCase("Ranking", typeof(RankingScene), "_view")]
+        [TestCase("Ranking", typeof(RankingScene), "_icons")]
+        [TestCase("Settings", typeof(SettingsScene), "_view")]
+        [TestCase("Settings", typeof(SettingsScene), "_icons")]
+        [TestCase("Pause", typeof(PauseScene), "_settingsIcon")]
         public void SceneField_IsWired(string sceneName, Type sceneType, string field) => WithScene(sceneName, scene =>
         {
             var owner = scene.GetRootGameObjects()
@@ -115,6 +137,7 @@ namespace PictoArcher.Tests.EditMode
         // シーンの文字は、数字と記号だけのフォントで出す
         [TestCase("Home")]
         [TestCase("Result")]
+        [TestCase("Ranking")]
         public void SceneTexts_UseDigitFontOnly(string sceneName) => WithScene(sceneName, scene =>
         {
             var texts = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<TMP_Text>(true)).ToArray();
@@ -124,23 +147,63 @@ namespace PictoArcher.Tests.EditMode
         });
 
         // View の部品がすべてつながっている（null のままだと開いたときに例外になる）
+        [TestCase("Title", typeof(TitleView))]
         [TestCase("Home", typeof(HomeView))]
         [TestCase("Result", typeof(ClearView))]
         [TestCase("Result", typeof(DefeatView))]
+        [TestCase("Ranking", typeof(RankingView))]
+        [TestCase("Ranking", typeof(RankingRowView))]
+        [TestCase("Settings", typeof(SettingsView))]
+        [TestCase("Settings", typeof(VolumeRowView))]
         public void ViewFields_AreWired(string sceneName, Type viewType) => WithScene(sceneName, scene =>
         {
-            var view = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren(viewType, true)).Single();
-            var it = new SerializedObject(view).GetIterator();
-            for (bool enter = true; it.NextVisible(enter); enter = false)
+            // 同じ View が何個もあるもの（ランキングの行）は、すべてを確かめる
+            var views = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren(viewType, true)).ToArray();
+            Assert.IsNotEmpty(views, sceneName + " に " + viewType.Name + " がありません");
+            foreach (var view in views)
             {
-                if (it.propertyType == SerializedPropertyType.ObjectReference && it.name != "m_Script")
-                    Assert.IsNotNull(it.objectReferenceValue, sceneName + " の " + viewType.Name + "." + it.name + " がつながっていません");
+                var it = new SerializedObject(view).GetIterator();
+                for (bool enter = true; it.NextVisible(enter); enter = false)
+                {
+                    if (it.propertyType == SerializedPropertyType.ObjectReference && it.name != "m_Script")
+                        Assert.IsNotNull(it.objectReferenceValue, sceneName + " の " + view.name + "." + it.name + " がつながっていません");
+                }
             }
         });
 
-        // 重ねシーンは下のシーンより前に描き、全面の板で下のボタンを押せないようにする。
+        // ランキングは 10 行
         [Test]
-        public void PauseCanvas_IsInFrontAndBlocksBelow() => WithScene("Pause", scene =>
+        public void Ranking_HasTenRows() => WithScene("Ranking", scene =>
+        {
+            var view = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<RankingView>(true)).Single();
+            Assert.AreEqual(10, view.RowCount);
+        });
+
+        // 音量の行は2つ（曲と効果音）で、どちらも VolumeSettings.Steps 個の目盛り
+        [Test]
+        public void Settings_HasTwoRowsWithAllSteps() => WithScene("Settings", scene =>
+        {
+            var rows = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<VolumeRowView>(true)).ToArray();
+            Assert.AreEqual(2, rows.Length);
+            foreach (var row in rows) Assert.AreEqual(VolumeSettings.Steps, row.StepCount, row.name + " の目盛りの数");
+        });
+
+        // 設定は ⏸ の上にも開くので、⏸ より前に描く
+        [Test]
+        public void SettingsCanvas_IsInFrontOfPause()
+        {
+            int pause = 0, settings = 0;
+            WithScene("Pause", scene => pause = RootCanvas(scene).sortingOrder);
+            WithScene("Settings", scene => settings = RootCanvas(scene).sortingOrder);
+            Assert.Greater(settings, pause);
+        }
+
+        static Canvas RootCanvas(Scene scene) =>
+            scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Canvas>(true)).First(c => c.isRootCanvas);
+
+        // 重ねシーンは下のシーンより前に描き、全面の板で下のボタンを押せないようにする。
+        [TestCaseSource(nameof(OverlayScenes))]
+        public void OverlayCanvas_IsInFrontAndBlocksBelow(string name) => WithScene(name, scene =>
         {
             var canvas = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Canvas>(true)).First(c => c.isRootCanvas);
             Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode);

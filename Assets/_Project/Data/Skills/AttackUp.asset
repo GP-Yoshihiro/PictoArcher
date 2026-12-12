@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: AttackUp
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.SkillDefinition
   _id: 2
-  _icon: {fileID: 21300000, guid: a6e20996bf4a7406b89eea65eb1413f1, type: 3}
+  _icon: {fileID: 21300000, guid: 664343393234447d858b50157ae93936, type: 3}
   _maxStacks: 5
   _weight: 10
   _amountPerStack: 0.2

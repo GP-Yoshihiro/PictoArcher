@@ -59,13 +59,13 @@ namespace PictoArcher.Tests.PlayMode
         {
             _system.Spawn(Load("Splitter"), Vector2.zero, 0.5f);
             _system.Tick(0.1f);
-            var views = Object.FindObjectsByType<SpawnTelegraphView>(FindObjectsSortMode.None);
+            var views = Object.FindObjectsByType<SpawnTelegraphView>();
             Assert.AreEqual(1, views.Length);
             Assert.AreEqual("MidBossWarning", views[0].name.Replace("(Clone)", ""), "中ボスは専用の大きい ⚠ の予兆");
 
             _system.Tick(0.5f);
             yield return null;   // Destroy は次のフレームで反映される
-            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>(FindObjectsSortMode.None).Length, "出たら予兆は消える");
+            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>().Length, "出たら予兆は消える");
             Assert.AreEqual(1, _spawned.Count);
             yield return null;
         }

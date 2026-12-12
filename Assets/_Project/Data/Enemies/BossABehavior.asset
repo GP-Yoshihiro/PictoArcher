@@ -20,6 +20,7 @@ MonoBehaviour:
   _summonWindupSeconds: 1
   _summonEnemy: {fileID: 11400000, guid: d29a2102cc5f28e45a74ac8d82e9eb02, type: 2}
   _summonCount: 3
+  _gimmick: {fileID: 11400000, guid: 65c1e308e3af54f8b9a2099c9057fd20, type: 2}
   _summonDistance: 3
   _summonArea:
     serializedVersion: 2

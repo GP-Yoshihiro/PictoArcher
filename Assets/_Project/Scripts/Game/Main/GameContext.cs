@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PictoArcher.Core;
 
 namespace PictoArcher.Game
@@ -8,6 +9,8 @@ namespace PictoArcher.Game
     {
         readonly SceneFlow<SceneId, OverlayId> _flow;
         readonly ISaveStore _saves;
+        readonly RankingTable _ranking;
+        VolumeSettings _savedVolume;
 
         /// <summary>saved は起動のときに読み込んだ保存。saves が null なら保存しない（テスト用）。</summary>
         public GameContext(SceneFlow<SceneId, OverlayId> flow, GameClock clock, SaveData saved, ISaveStore saves = null)
@@ -20,6 +23,10 @@ namespace PictoArcher.Game
             Coins = saved.Coins;
             Weapon = WeaponFromName(saved.Weapon);
             TutorialDone = saved.TutorialDone;
+            _ranking = saved.ToRanking();
+            Stats = saved.Stats;
+            Volume = saved.Volume;
+            _savedVolume = saved.Volume;
         }
 
         public GameClock Clock { get; }
@@ -58,10 +65,32 @@ namespace PictoArcher.Game
             Save();
         }
 
+        /// <summary>この PC だけのランキング（上位10件）。FinishRun で足す。</summary>
+        public IReadOnlyList<RankingEntry> Ranking => _ranking;
+
+        /// <summary>最後に終わったプレイがランキングの何位に入ったか（1 から）。入らなかった、まだ遊んでいないなら -1。</summary>
+        public int LastRank { get; private set; } = -1;
+
+        /// <summary>これまでのプレイの統計。FinishRun で足す。</summary>
+        public PlayStats Stats { get; private set; }
+
+        /// <summary>音量の設定。RootScene が毎フレーム AudioSystem に渡す。</summary>
+        public VolumeSettings Volume { get; private set; }
+
+        /// <summary>音量を変える（すぐ音に効く）。保存はしない。動かし終えたら SaveVolume を呼ぶ。</summary>
+        public void ChangeVolume(VolumeSettings volume) => Volume = volume ?? throw new ArgumentNullException(nameof(volume));
+
+        /// <summary>音量が最後に保存したときから変わっていれば保存する。</summary>
+        public void SaveVolume()
+        {
+            if (Volume.Equals(_savedVolume)) return;
+            Save();
+        }
+
         /// <summary>最後に終わったプレイの結果。まだなければ null。Result が表示する。</summary>
         public RunResult LastRun { get; private set; }
 
-        /// <summary>プレイを終えて Result へ切り替え、結果と最高記録とコインを残して保存する。切り替えを受け付けなかったら false で、何も残さない。</summary>
+        /// <summary>プレイを終えて Result へ切り替え、結果と最高記録とコインとランキングと統計を残して保存する。切り替えを受け付けなかったら false で、何も残さない。</summary>
         public bool FinishRun(RunResult result)
         {
             if (result == null) throw new System.ArgumentNullException(nameof(result));
@@ -69,6 +98,11 @@ namespace PictoArcher.Game
             LastRun = result;
             Records.Submit(result.ReachedWave, result.IsCleared, result.ClearSeconds);
             Coins = (int)Math.Min((long)Coins + Math.Max(result.Coins, 0), int.MaxValue);
+            // チュートリアル（ウェーブ0）で終わったプレイは、ランキングに入れない（統計には数える）
+            LastRank = result.ReachedWave > 0 || result.IsCleared
+                ? _ranking.Add(new RankingEntry(result.ReachedWave, result.IsCleared, result.ClearSeconds, result.Weapon.ToString()))
+                : -1;
+            Stats = Stats.Add(result.IsCleared, result.Kills, result.ClearSeconds);
             Save();
             return true;
         }
@@ -82,10 +116,14 @@ namespace PictoArcher.Game
         /// <summary>一番上の重ねシーンを閉じ、すぐ下のシーンの OnOverlayClosed に result を渡す。重ねシーンがなければ false。</summary>
         public bool CloseOverlay(int result = 0) => _flow.RequestCloseOverlay(result);
 
-        void Save() => _saves?.Save(SaveData.From(Records, Coins, Weapon.ToString(), TutorialDone));
+        void Save()
+        {
+            _savedVolume = Volume;
+            _saves?.Save(SaveData.From(Records, Coins, Weapon.ToString(), TutorialDone, _ranking, Stats, Volume));
+        }
 
         // 名前が武器の種類にない（空、古い名前、壊れている）なら銃
         static WeaponId WeaponFromName(string name) =>
-            Enum.TryParse(name, false, out WeaponId id) && Enum.IsDefined(typeof(WeaponId), id) ? id : WeaponId.Gun;
+            WeaponIdNames.TryParse(name, out WeaponId id) ? id : WeaponId.Gun;
     }
 }

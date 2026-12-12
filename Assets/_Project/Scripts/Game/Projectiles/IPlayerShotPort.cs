@@ -12,7 +12,7 @@ namespace PictoArcher.Game
         void FireShell(Vector2 origin, Vector2 direction, float speed, int damage, float lifetime, SpriteVisual visual,
             float blastRadius, SpriteVisual blastVisual, float blastShowSeconds);
 
-        /// <summary>一瞬で伸びる光線。壁で止まり、線の上の敵すべてに1回ずつ当たる。</summary>
+        /// <summary>一瞬で伸びる光線。線の上の敵に近い順に1回ずつ当たり、すり抜けの強化がなければ最初の敵で止まる。壁でも止まる。</summary>
         void FireBeam(Vector2 origin, Vector2 direction, float length, float hitRadius, int damage,
             SpriteVisual visual, float visualWidth, float showSeconds);
     }

@@ -15,6 +15,11 @@ MonoBehaviour:
   _clip:
     _frames:
     - {fileID: 21300000, guid: 97be322d22a047bb9e32d9f3f7cbfd21, type: 3}
+    - {fileID: 21300000, guid: 03e7c7959aa047458a785a00565f827b, type: 3}
+    - {fileID: 21300000, guid: d0a19be61e6e43158d76289bc7002b5c, type: 3}
+    - {fileID: 21300000, guid: 4ab2962917684169a0fb13c799a3f988, type: 3}
+    - {fileID: 21300000, guid: bf0c9564176640e8830b370455e5c5e3, type: 3}
+    - {fileID: 21300000, guid: d2e297c45c774c5c851a26007d392572, type: 3}
     _framesPerSecond: 8
     _loops: 1
   _scale: 1

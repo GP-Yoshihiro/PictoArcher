@@ -47,7 +47,7 @@ namespace PictoArcher.Tests.PlayMode
         [TearDown]
         public void TearDown() => _system.Dispose();
 
-        static PickupView[] Views() => Object.FindObjectsByType<PickupView>(FindObjectsSortMode.None);
+        static PickupView[] Views() => Object.FindObjectsByType<PickupView>();
 
         void TickFor(float seconds)
         {

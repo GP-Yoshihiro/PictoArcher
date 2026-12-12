@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Root.unity
     guid: 00c77b4f5c79b4b4ba9b3e115c0f6b2a
   - enabled: 1
+    path: Assets/_Project/Scenes/Title.unity
+    guid: c9e1c50fd908d494186ef34f7ef07112
+  - enabled: 1
     path: Assets/_Project/Scenes/Home.unity
     guid: b9a343d20c2d2446a902185c98821293
   - enabled: 1
@@ -20,5 +23,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Pause.unity
     guid: 6346319c769ca4a62b20722ad32dac16
+  - enabled: 1
+    path: Assets/_Project/Scenes/Ranking.unity
+    guid: 42d8758a59c5842eebda6e03b6082c40
+  - enabled: 1
+    path: Assets/_Project/Scenes/Settings.unity
+    guid: d7bc422e7e7294cbda15e9e9963afb4e
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

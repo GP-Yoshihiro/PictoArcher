@@ -157,19 +157,45 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(135f, Vector2.SignedAngle(Vector2.right, left), 1f);
         }
 
-        [Test] public void SideShot_HasShotsFlyingLeftAndRight()
+        // 弾ごとの進む向き（右から反時計回りの度。-180〜180）を小さい順に
+        static List<float> ShotAngles(CardDemoPattern pattern, float from, float to)
         {
-            var right = ShotMove(CardDemoPattern.SideShot, s => s.Position.x > 0.5f, 0.3f, 0.35f);
-            var left = ShotMove(CardDemoPattern.SideShot, s => s.Position.x < -0.5f, 0.3f, 0.35f);
-            Assert.AreEqual(0f, Vector2.SignedAngle(Vector2.right, right), 1f);
-            Assert.AreEqual(180f, Mathf.Abs(Vector2.SignedAngle(Vector2.right, left)), 1f);
+            var a = Of(At(pattern, from), CardDemoRole.Shot);
+            var b = Of(At(pattern, to), CardDemoRole.Shot);
+            Assert.AreEqual(a.Count, b.Count);
+            var angles = new List<float>();
+            for (int i = 0; i < a.Count; i++)
+            {
+                float angle = Vector2.SignedAngle(Vector2.right, b[i].Position - a[i].Position);
+                angles.Add(angle < -179f ? 180f : angle);
+            }
+            angles.Sort();
+            return angles;
         }
 
-        [Test] public void RearShot_HasAShotFlyingDown()
+        static void AssertAngles(float[] expected, List<float> actual)
         {
-            var player = First(CardDemoPattern.RearShot, 0.3f, CardDemoRole.Player);
-            var down = ShotMove(CardDemoPattern.RearShot, s => s.Position.y < player.Position.y - 0.5f, 0.3f, 0.35f);
-            Assert.AreEqual(-90f, Vector2.SignedAngle(Vector2.right, down), 1f);
+            Assert.AreEqual(expected.Length, actual.Count, string.Join(", ", actual));
+            for (int i = 0; i < expected.Length; i++) Assert.AreEqual(expected[i], actual[i], 1f, string.Join(", ", actual));
+        }
+
+        static float EnemyAngle(CardDemoPattern pattern)
+        {
+            var player = First(pattern, 0.3f, CardDemoRole.Player);
+            var enemy = First(pattern, 0.3f, CardDemoRole.Enemy);
+            return Vector2.SignedAngle(Vector2.right, enemy.Position - player.Position);
+        }
+
+        [Test] public void SideShot_MainShotToTheEnemy_PlusScreenLeftAndRight()
+        {
+            Assert.AreEqual(45f, EnemyAngle(CardDemoPattern.SideShot), 1f, "敵は斜め上（狙う向きと関係なく左右に飛ぶのを見せる）");
+            AssertAngles(new[] { 0f, 45f, 180f }, ShotAngles(CardDemoPattern.SideShot, 0.3f, 0.35f));
+        }
+
+        [Test] public void RearShot_MainShotToTheEnemy_PlusScreenUpAndDown()
+        {
+            Assert.AreEqual(45f, EnemyAngle(CardDemoPattern.RearShot), 1f);
+            AssertAngles(new[] { -90f, 45f, 90f }, ShotAngles(CardDemoPattern.RearShot, 0.3f, 0.35f));
         }
 
         [Test] public void MultiShot_TwoShotsInALine()

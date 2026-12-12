@@ -107,5 +107,59 @@ namespace PictoArcher.Tests.EditMode
             File.WriteAllText(_path, "{\"_version\":1,\"_bestWave\":0,\"_hasCleared\":false,\"_bestClearSeconds\":0,\"_coins\":5,\"_weapon\":\"Gun\"}");
             Assert.IsFalse(new JsonFileSaveStore(_path).Load().TutorialDone);
         }
+        [Test] public void RankingStatsAndVolume_RoundTrip()
+        {
+            var ranking = new[] { new RankingEntry(50, true, 812f, "Laser"), new RankingEntry(30, false, 500f, "Gun") };
+            new JsonFileSaveStore(_path).Save(new SaveData(50, true, 812f, 0, "Gun", true, ranking, new PlayStats(6, 1, 900, 4000f), new VolumeSettings(2, 9)));
+            var data = new JsonFileSaveStore(_path).Load();
+            Assert.AreEqual(2, data.Ranking.Count);
+            Assert.AreEqual(812f, data.Ranking[0].Seconds);
+            Assert.AreEqual("Laser", data.Ranking[0].Weapon);
+            Assert.AreEqual(30, data.Ranking[1].ReachedWave);
+            Assert.AreEqual(6, data.Stats.Plays);
+            Assert.AreEqual(1, data.Stats.Clears);
+            Assert.AreEqual(900, data.Stats.Kills);
+            Assert.AreEqual(4000f, data.Stats.PlaySeconds);
+            Assert.AreEqual(2, data.Volume.MusicStep);
+            Assert.AreEqual(9, data.Volume.EffectsStep);
+        }
+
+        [Test] public void Load_Version2_BuildsTheRankingFromTheBest_AndStartsTheRest()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(_path, "{\"_version\":2,\"_bestWave\":50,\"_hasCleared\":true,\"_bestClearSeconds\":700,\"_coins\":9,\"_weapon\":\"Laser\",\"_tutorialDone\":true}");
+            var data = new JsonFileSaveStore(_path).Load();
+            Assert.AreEqual(1, data.Ranking.Count);
+            Assert.IsTrue(data.Ranking[0].Cleared);
+            Assert.AreEqual(700f, data.Ranking[0].Seconds);
+            Assert.AreEqual(string.Empty, data.Ranking[0].Weapon, "そのときの武器はわからない");
+            Assert.AreEqual(0, data.Stats.Plays);
+            Assert.AreEqual(VolumeSettings.Full(), data.Volume);
+        }
+
+        [Test] public void Load_Version2_NotCleared_RanksBelowANewRunOnTheSameWave()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(_path, "{\"_version\":2,\"_bestWave\":12,\"_hasCleared\":false,\"_bestClearSeconds\":0,\"_coins\":0,\"_weapon\":\"Gun\",\"_tutorialDone\":true}");
+            var ranking = new JsonFileSaveStore(_path).Load().ToRanking();
+            Assert.AreEqual(12, ranking[0].ReachedWave);
+            Assert.AreEqual(1, ranking.Add(new RankingEntry(12, false, 400f, "Gun")), "時間のわからない古い記録より、同じウェーブの新しい記録が上");
+        }
+
+        [Test] public void Load_Version2_WithoutProgress_HasNoRanking()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(_path, "{\"_version\":2,\"_bestWave\":0,\"_hasCleared\":false,\"_bestClearSeconds\":0,\"_coins\":0,\"_weapon\":\"Gun\",\"_tutorialDone\":false}");
+            Assert.AreEqual(0, new JsonFileSaveStore(_path).Load().Ranking.Count);
+        }
+
+        [Test] public void Load_BrokenVolume_IsClamped()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(_path, "{\"_version\":3,\"_musicStep\":-4,\"_effectsStep\":99}");
+            var data = new JsonFileSaveStore(_path).Load();
+            Assert.AreEqual(0, data.Volume.MusicStep);
+            Assert.AreEqual(VolumeSettings.Steps, data.Volume.EffectsStep);
+        }
     }
 }

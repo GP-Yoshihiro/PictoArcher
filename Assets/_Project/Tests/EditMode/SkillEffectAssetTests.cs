@@ -71,6 +71,15 @@ namespace PictoArcher.Tests.EditMode
         [TestCase(SkillId.Orbiter)]
         public void VisualSkills_HaveAnEffectVisual(SkillId id) => Assert.NotNull(Load(id).EffectVisual);
 
+        [Test] public void DeathPull_HasACooldown() =>
+            Assert.Greater(Load(SkillId.DeathPull).SecondarySeconds, 0f, "吸い寄せは一度起きると SecondarySeconds の間は起きない");
+
+        [Test] public void DeathPull_ReachesLessThanHalfTheScreen() =>
+            Assert.LessOrEqual(Load(SkillId.DeathPull).Distance, 3.5f, "半径が広すぎると画面の大半を吸い寄せてしまう");
+
+        [Test] public void DeathPull_EffectIsAnimated() =>
+            Assert.GreaterOrEqual(Load(SkillId.DeathPull).EffectVisual.Clip.Frames.Count, 4, "渦が回って見えるよう数コマ要る");
+
         [Test] public void Wildcard_IsNeverOffered() => Assert.AreEqual(0, Load(SkillId.Wildcard).Weight);
     }
 }

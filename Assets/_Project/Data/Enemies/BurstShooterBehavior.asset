@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: BurstShooterBehavior
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.BurstShooterBehaviorDefinition
   _projectile: {fileID: 11400000, guid: 587df00e4bf22e845b3962cb096f37ff, type: 2}
-  _attackRange: 7
-  _interval: 2.5
+  _attackRange: 12
+  _interval: 2
+  _firstDelaySeconds: 0.5
   _windupSeconds: 1
   _burstCount: 5
   _shotGapSeconds: 0.15
-  _lineLength: 12
+  _lineLength: 14
   _lineWidth: 0.8

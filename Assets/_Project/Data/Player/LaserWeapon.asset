@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: 1
   _fireInterval: 0.9
   _damage: 14
-  _excludedSkills: 0a0000000b0000000c000000
+  _excludedSkills: 0a0000000b000000
   _length: 24
   _hitRadius: 0.6
   _visualWidth: 0.25

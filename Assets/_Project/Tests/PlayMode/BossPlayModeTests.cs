@@ -24,6 +24,7 @@ namespace PictoArcher.Tests.PlayMode
 
         EnemySystem _system;
         EnemyProjectileSystem _projectiles;
+        FakePlayer _player;
         readonly List<IEnemyTarget> _spawned = new List<IEnemyTarget>();
         readonly List<string> _spawnedNames = new List<string>();
 
@@ -31,6 +32,7 @@ namespace PictoArcher.Tests.PlayMode
         public void SetUp()
         {
             var player = new FakePlayer { Position = new Vector2(0f, -8f) };
+            _player = player;
             _projectiles = new EnemyProjectileSystem(player);
             var spawn = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/SpawnTelegraph.prefab").GetComponent<SpawnTelegraphView>();
             var settings = AssetDatabase.LoadAssetAtPath<SpawnTelegraphSettings>(DataPath + "SpawnTelegraphSettings.asset");
@@ -116,7 +118,28 @@ namespace PictoArcher.Tests.PlayMode
                 yield return null;
             }
             Assert.AreEqual(0, Count("Chaser"));
-            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>(FindObjectsSortMode.None).Length, "予兆の絵も消える");
+            Assert.AreEqual(0, Object.FindObjectsByType<SpawnTelegraphView>().Length, "予兆の絵も消える");
+        }
+
+        [UnityTest]
+        public IEnumerator BossA_BorrowsTheGroupAttacks_AndSurvivesTheLentSelfDestruct()
+        {
+            // 組 A＝単発、B＝自爆。突進 → 近づく → ギミック（A の弾、B の爆発）の順に出る
+            // このテストではボスの位置が動かない（移動は FixedTick で反映される）。単発の射程（12）と自爆の距離（2.5）の内側に置く
+            _player.Position = new Vector2(0f, 3.6f);
+            var pair = new EnemyPair(Load("Shooter"), Load("Bomber"));
+            _system.Spawn(Load("BossA"), new Vector2(0f, 6f), 0.1f, 0, false, pair);
+            bool lentShot = false;
+            for (float t = 0f; t < 12f; t += Step)
+            {
+                _system.Tick(Step);
+                _projectiles.Tick(Step);
+                yield return null;
+                if (_spawned.Count == 1 && _projectiles.Count > 0) lentShot = true;
+            }
+            Assert.IsTrue(lentShot, "雑魚を呼ぶ前に、ボスが組 A の弾を撃つ");
+            Assert.IsTrue(_system.HasBoss, "借りた自爆でボスは倒れない");
+            Assert.AreEqual(600, _system.BossHp, "借りた自爆でボスの HP は減らない");
         }
 
         [Test]
