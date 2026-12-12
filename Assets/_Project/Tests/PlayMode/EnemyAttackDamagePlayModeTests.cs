@@ -89,6 +89,8 @@ namespace PictoArcher.Tests.PlayMode
         static EnemyDefinition Load(string name) => AssetDatabase.LoadAssetAtPath<EnemyDefinition>(DataPath + name + ".asset");
         static int BulletDamage => AssetDatabase.LoadAssetAtPath<EnemyProjectileDefinition>(DataPath + "EnemyBullet.asset").Damage;
         static int Contact(string name) => Load(name).ContactDamage;
+        static T Behavior<T>(string name) where T : class => Load(name).Behavior as T;
+        static int SelfDestructDamage => Behavior<BomberBehaviorDefinition>("Bomber").BlastDamage;   // 組の相方（Bomber）から借りた自爆も同じ量
 
         void Setup(Vector2 playerPosition)
         {
@@ -133,6 +135,7 @@ namespace PictoArcher.Tests.PlayMode
         IEnumerator RunUntilLanded(Gate gate, float seconds) => Run(seconds, () => gate.Landed.Count > 0);
 
         // ボスは雑魚と同じ速さでプレイヤーを押し続ける（ここには壁がない）ので、雑魚が出たらボスを倒して、雑魚が追いつけるようにする
+        // 最初に出したのがボス（_spawned[0]）で、そのあとに出たのは呼んだ雑魚、という前提。ボスより先にほかの敵を出すテストでは使えない
         void RemoveBossOnceSummonsAppear()
         {
             if (_spawned.Count > 1 && _spawned[0].IsAlive) _spawned[0].TakeHit(new Damage(1000000));
@@ -186,7 +189,7 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Explosion;
             _system.Spawn(Load("Lobber"), Vector2.zero, SpawnSeconds);
             yield return RunUntilLanded(_bodyGate, 8f);
-            AssertLanded(_bodyGate, 15, DamageKind.Explosion, "単発範囲の着弾");
+            AssertLanded(_bodyGate, Behavior<LobberBehaviorDefinition>("Lobber").BlastDamage, DamageKind.Explosion, "単発範囲の着弾");
         }
 
         [UnityTest]
@@ -206,7 +209,7 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Explosion;
             _system.Spawn(Load("Bomber"), Vector2.zero, SpawnSeconds);
             yield return RunUntilLanded(_bodyGate, 8f);
-            AssertLanded(_bodyGate, 20, DamageKind.Explosion, "自爆");
+            AssertLanded(_bodyGate, SelfDestructDamage, DamageKind.Explosion, "自爆");
         }
 
         [UnityTest]
@@ -216,7 +219,7 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Burn;
             _system.Spawn(Load("Burner"), Vector2.zero, SpawnSeconds);
             yield return RunUntilLanded(_bodyGate, 8f);
-            AssertLanded(_bodyGate, 4, DamageKind.Burn, "地面燃焼");
+            AssertLanded(_bodyGate, Behavior<BurnerBehaviorDefinition>("Burner").FlameDamage, DamageKind.Burn, "地面燃焼");
         }
 
         [UnityTest]
@@ -226,7 +229,7 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Lightning;
             _system.Spawn(Load("Striker"), Vector2.zero, SpawnSeconds);
             yield return RunUntilLanded(_bodyGate, 8f);
-            AssertLanded(_bodyGate, 15, DamageKind.Lightning, "落雷");
+            AssertLanded(_bodyGate, Behavior<StrikerBehaviorDefinition>("Striker").StrikeDamage, DamageKind.Lightning, "落雷");
         }
 
         [UnityTest]
@@ -237,7 +240,7 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Direct && d.Amount != contact;   // 接触（15）は通さず、ハンマー（20）だけ
             _system.Spawn(Load("Hammerer"), Vector2.zero, SpawnSeconds);
             yield return RunUntilLanded(_bodyGate, 8f);
-            AssertLanded(_bodyGate, 20, DamageKind.Direct, "ハンマー回転");
+            AssertLanded(_bodyGate, Behavior<SpinnerBehaviorDefinition>("Hammerer").HammerDamage, DamageKind.Direct, "ハンマー回転");
         }
 
         [UnityTest]
@@ -247,7 +250,7 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Timeout;
             _system.Spawn(Load("TimeLimiter"), Vector2.zero, SpawnSeconds);
             yield return RunUntilLanded(_bodyGate, 25f);
-            AssertLanded(_bodyGate, 50, DamageKind.Timeout, "時間制限");
+            AssertLanded(_bodyGate, Behavior<CountdownBehaviorDefinition>("TimeLimiter").BigDamage, DamageKind.Timeout, "時間制限");
             Assert.GreaterOrEqual(_bodyGate.LandedAt[0], 20f, "制限時間（20 秒）が過ぎてから当たる");
         }
 
@@ -295,8 +298,8 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Explosion;
             _system.Spawn(Load("Splitter"), Vector2.zero, SpawnSeconds, 0, false, new EnemyPair(Load("Shooter"), Load("Bomber")));
             yield return RunUntilLanded(_bodyGate, 20f);
-            AssertLanded(_bodyGate, 20, DamageKind.Explosion, "中ボスのギミック（借りた自爆）");
-            Assert.IsTrue(_system.HasBoss || _spawned[0].IsAlive, "借りた自爆で中ボスは倒れない");
+            AssertLanded(_bodyGate, SelfDestructDamage, DamageKind.Explosion, "中ボスのギミック（借りた自爆）");
+            Assert.IsTrue(_spawned[0].IsAlive, "借りた自爆で中ボスは倒れない");
         }
 
         // ---- ボスA ----
@@ -337,7 +340,7 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Explosion;
             _system.Spawn(Load("BossA"), Vector2.zero, SpawnSeconds, behavior.AreaFromTier);
             yield return RunUntilLanded(_bodyGate, 15f);
-            AssertLanded(_bodyGate, 20, DamageKind.Explosion, "ボスA の範囲攻撃（ウェーブ 20 から）");
+            AssertLanded(_bodyGate, behavior.AreaDamage, DamageKind.Explosion, "ボスA の範囲攻撃（ウェーブ 20 から）");
         }
 
         [UnityTest]
@@ -357,7 +360,7 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Explosion;   // 最初の登場（範囲攻撃なし）なので、爆発は借りた自爆だけ
             _system.Spawn(Load("BossA"), Vector2.zero, SpawnSeconds, 0, false, new EnemyPair(Load("Shooter"), Load("Bomber")));
             yield return RunUntilLanded(_bodyGate, 20f);
-            AssertLanded(_bodyGate, 20, DamageKind.Explosion, "ボスA のギミック（借りた自爆）");
+            AssertLanded(_bodyGate, SelfDestructDamage, DamageKind.Explosion, "ボスA のギミック（借りた自爆）");
             Assert.IsTrue(_system.HasBoss, "借りた自爆でボスは倒れない");
         }
 
@@ -428,7 +431,7 @@ namespace PictoArcher.Tests.PlayMode
             _bodyGate.Pass = d => d.Kind == DamageKind.Explosion;   // 最後のボスに爆発の攻撃はないので、借りた自爆だけ
             _system.Spawn(Load("FinalBoss"), Vector2.zero, SpawnSeconds, 0, false, new EnemyPair(Load("Shooter"), Load("Bomber")));
             yield return RunUntilLanded(_bodyGate, 20f);
-            AssertLanded(_bodyGate, 20, DamageKind.Explosion, "最後のボスのギミック（借りた自爆）");
+            AssertLanded(_bodyGate, SelfDestructDamage, DamageKind.Explosion, "最後のボスのギミック（借りた自爆）");
             Assert.IsTrue(_system.HasBoss, "借りた自爆でボスは倒れない");
         }
     }
