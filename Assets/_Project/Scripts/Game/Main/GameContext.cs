@@ -34,6 +34,9 @@ namespace PictoArcher.Game
         /// <summary>画面の揺れ（全体で1つ）。戦いの System が頼み、RootScene がスケールなしの時間で進めてカメラに入れる。</summary>
         public ScreenShake Shake { get; } = new ScreenShake();
 
+        /// <summary>UI の枠を盤面に合わせる頼み（全体で1つ）。戦いの途中で UI を作った System が頼み、RootScene の BoardFrameSystem が取り出して合わせる。</summary>
+        public BoardFrameRequests BoardFrames { get; } = new BoardFrameRequests();
+
         /// <summary>音の頼み（全体で1つ）。シーンや System が頼み、RootScene の AudioSystem が取り出して鳴らす。</summary>
         public AudioRequests Audio { get; } = new AudioRequests();
 

@@ -63,6 +63,52 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void LateTick_FitsFramesRequestedDuringTheFrame()
+        {
+            var requests = new BoardFrameRequests();
+            var system = new BoardFrameSystem(RefWidth, RefHeight, 3456, 2234, requests);
+            requests.Add(_frame);   // 戦いの途中で作った UI（時間制限型の敵の縁の点滅など）
+
+            system.LateTick(3456, 2234);
+            Assert.AreEqual(0, requests.Count, "頼みは取り出したら空になる");
+            Assert.AreEqual(1f, _scaler.scaleFactor, 1e-5f);
+            Assert.AreEqual(new Vector2(1188f, 157f), _board.anchoredPosition);
+        }
+
+        [Test]
+        public void LateTick_SkipsRequestedFramesDestroyedBeforeTheyAreFitted()
+        {
+            var requests = new BoardFrameRequests();
+            var system = new BoardFrameSystem(RefWidth, RefHeight, 540, 960, requests);
+            requests.Add(_frame);
+            Object.DestroyImmediate(_canvas);   // 同じフレームに敵が消えた
+            Assert.DoesNotThrow(() => system.LateTick(540, 960));
+            Assert.DoesNotThrow(() => system.LateTick(1512, 982));
+        }
+
+        [Test]
+        public void CountdownPrefab_PutsTheEdgeFlashInsideTheBoardFrame()
+        {
+            var view = AssetDatabase.LoadAssetAtPath<CountdownView>("Assets/_Project/Prefabs/Enemies/Countdown.prefab");
+            Assert.IsNotNull(view, "Countdown.prefab に CountdownView がありません");
+            var frame = view.Frame;
+            Assert.IsNotNull(frame, "CountdownView の _frame（縁の点滅の枠）がつながっていません");
+            var canvas = frame.GetComponent<Canvas>();
+            Assert.IsNotNull(canvas, "枠は縁の点滅の Canvas に付ける");
+            var scaler = frame.GetComponent<CanvasScaler>();
+            Assert.IsNotNull(scaler, "縁の点滅の Canvas に Canvas Scaler がありません");
+            Assert.AreEqual(CanvasScaler.ScaleMode.ConstantPixelSize, scaler.uiScaleMode, "倍率は BoardFrameView が決めるので Constant Pixel Size");
+            Assert.AreSame(scaler, new SerializedObject(frame).FindProperty("_scaler").objectReferenceValue);
+            Assert.AreEqual(1, canvas.transform.childCount, "Canvas の子は枠（Board）だけにし、縁の帯はその下に置く");
+            Assert.AreSame(frame.Board, canvas.transform.GetChild(0));
+            Assert.AreEqual(Vector2.zero, frame.Board.anchorMin);
+            Assert.AreEqual(Vector2.zero, frame.Board.anchorMax);
+            Assert.AreEqual(Vector2.zero, frame.Board.pivot);
+            Assert.AreEqual(scaler.referenceResolution, frame.Board.sizeDelta, "枠の大きさは基準の 1080×1920");
+            Assert.AreEqual(4, frame.Board.childCount, "縁の帯（上下左右の4本）は枠の下");
+        }
+
+        [Test]
         public void LateTick_ForgetsDestroyedFrames()
         {
             var system = new BoardFrameSystem(RefWidth, RefHeight, 540, 960);

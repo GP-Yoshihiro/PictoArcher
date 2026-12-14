@@ -34,7 +34,7 @@ namespace PictoArcher.Game
             // 盤面の基準の大きさ（270×480）は Pixel Perfect Camera の値を読む。数字をコードに書かない
             var pixelPerfect = _camera.GetComponent<PixelPerfectCamera>();
             if (pixelPerfect != null)
-                _boardFrames = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height);
+                _boardFrames = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height, context.BoardFrames);
             else
                 Debug.LogError("RootScene: カメラに PixelPerfectCamera がないので、UI を盤面に合わせられません");
             IsInitialized = true;
@@ -66,6 +66,7 @@ namespace PictoArcher.Game
             _boardFrames?.Dispose();
             _boardFrames = null;
             _context?.Audio.Clear();
+            _context?.BoardFrames.Clear();
             _context?.Shake.Clear();
             if (IsInitialized && _camera != null) _camera.position = _cameraHome;   // Init 前の (0,0,0) を入れない
             IsInitialized = false;

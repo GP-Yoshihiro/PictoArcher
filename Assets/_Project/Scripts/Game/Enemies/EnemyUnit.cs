@@ -27,6 +27,7 @@ namespace PictoArcher.Game
         readonly List<AttackTelegraphView> _lineViews = new List<AttackTelegraphView>();
         AttackTelegraphView _circleView;
         CountdownView _countdownView;
+        readonly BoardFrameRequests _boardFrames;   // null なら頼まない（テストなど）
         bool _countdownUsed;
         int _linesUsed;
         bool _circleUsed;
@@ -55,7 +56,8 @@ namespace PictoArcher.Game
 
         public EnemyUnit(EnemyDefinition definition, EnemyView view, ITarget player, IHittable playerBody,
             AttackTelegraphView telegraphPrefab, EnemyProjectileSystem projectiles, int tier = 0, IChaseRoute route = null, EnemyHazardSystem hazards = null,
-            bool upgraded = false, float hpMultiplier = 1f, EnemyPair pair = default, float damageMultiplier = 1f)
+            bool upgraded = false, float hpMultiplier = 1f, EnemyPair pair = default, float damageMultiplier = 1f,
+            BoardFrameRequests boardFrames = null)
         {
             if (definition.Behavior == null) throw new ArgumentException(definition.name + " に動きと攻撃（Behavior）が入っていません。", nameof(definition));
             if (definition.MoveSpeed < 0f) throw new ArgumentOutOfRangeException(nameof(definition), definition.name + " の速度が負です。");
@@ -68,6 +70,7 @@ namespace PictoArcher.Game
             _route = route;
             _hazards = hazards;
             _damageMultiplier = damageMultiplier;
+            _boardFrames = boardFrames;
             var look = view.Look;
             _flash = new HitFlash(look != null ? look.FlashSeconds : 0f);
             IsUpgraded = upgraded;
@@ -338,6 +341,8 @@ namespace PictoArcher.Game
             {
                 _countdownView = UnityEngine.Object.Instantiate(prefab);
                 _countdownView.Init();
+                // 縁の点滅は画面の上に重ねる Canvas。全画面でも盤面の縁に出るよう、枠を Root に合わせてもらう
+                if (_boardFrames != null) _boardFrames.Add(_countdownView.Frame);
             }
             _countdownView.Show(Position, seconds, flashAlpha);
             _countdownUsed = true;

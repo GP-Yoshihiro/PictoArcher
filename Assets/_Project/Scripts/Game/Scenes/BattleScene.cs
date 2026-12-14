@@ -90,7 +90,7 @@ namespace PictoArcher.Game
             _lighting = new FieldLightingSystem(_fieldLight, _fieldVisual);
             _enemyShots = new EnemyProjectileSystem(_player);
             _enemyPath = new EnemyPathSystem(_enemyPathSettings, _obstacles, _player);
-            _enemySystem = new EnemySystem(_enemies, _telegraphPrefab, _telegraphSettings, _attackTelegraphPrefab, _enemyShots, _player, _player, _enemyPath);
+            _enemySystem = new EnemySystem(_enemies, _telegraphPrefab, _telegraphSettings, _attackTelegraphPrefab, _enemyShots, _player, _player, _enemyPath, _context.BoardFrames);
             _enemySystem.Died += HandleEnemyDied;
             _waves = new WaveSpawnSystem(_enemySystem);
             _pickups = new PickupSystem(_pickupPrefab, _pickupSettings, _enemySystem, _player);

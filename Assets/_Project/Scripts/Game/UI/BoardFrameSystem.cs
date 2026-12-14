@@ -16,12 +16,16 @@ namespace PictoArcher.Game
         readonly int _refHeight;
         readonly List<BoardFrameView> _frames = new List<BoardFrameView>();
         readonly List<GameObject> _roots = new List<GameObject>();
+        readonly BoardFrameRequests _requests;
+        readonly List<BoardFrameView> _requested = new List<BoardFrameView>();
         Rect _board;
 
-        public BoardFrameSystem(int refWidth, int refHeight, int screenWidth, int screenHeight)
+        /// <summary>requests は戦いの途中で作る UI の枠の頼み（GameContext.BoardFrames）。null なら頼みを見ない。</summary>
+        public BoardFrameSystem(int refWidth, int refHeight, int screenWidth, int screenHeight, BoardFrameRequests requests = null)
         {
             _refWidth = refWidth;
             _refHeight = refHeight;
+            _requests = requests;
             _board = BoardViewport.Calculate(screenWidth, screenHeight, _refWidth, _refHeight);
         }
 
@@ -47,9 +51,19 @@ namespace PictoArcher.Game
             frame.Fit(_board);
         }
 
-        /// <summary>毎フレーム Root の LateTick から呼ぶ。外したシーンの枠を忘れ、画面の大きさが変わったら合わせ直す。</summary>
+        /// <summary>毎フレーム Root の LateTick から呼ぶ。頼まれた枠を覚え、外したシーンの枠を忘れ、画面の大きさが変わったら合わせ直す。</summary>
         public void LateTick(int screenWidth, int screenHeight)
         {
+            if (_requests != null)
+            {
+                _requests.DrainTo(_requested);
+                for (int i = 0; i < _requested.Count; i++)
+                {
+                    if (_requested[i] != null) Attach(_requested[i]);   // 頼んだフレームのうちに消えたものは飛ばす
+                }
+                _requested.Clear();
+            }
+
             for (int i = _frames.Count - 1; i >= 0; i--)
             {
                 if (_frames[i] == null) _frames.RemoveAt(i);   // Destroy されたものは == null で確かめる

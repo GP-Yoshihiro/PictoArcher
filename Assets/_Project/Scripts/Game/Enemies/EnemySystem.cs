@@ -33,6 +33,7 @@ namespace PictoArcher.Game
         readonly ITarget _player;
         readonly IHittable _playerBody;
         readonly IChaseRoute _route;
+        readonly BoardFrameRequests _boardFrames;   // カウントダウンの縁の点滅の枠を Root に頼む（null なら頼まない）
         readonly EnemyHazardSystem _hazards;
         readonly List<Pending> _pending = new List<Pending>();
         readonly List<EnemyUnit> _units = new List<EnemyUnit>();
@@ -44,7 +45,7 @@ namespace PictoArcher.Game
 
         public EnemySystem(EnemyRegistry registry, SpawnTelegraphView telegraphPrefab, SpawnTelegraphSettings telegraphSettings,
             AttackTelegraphView attackTelegraphPrefab, EnemyProjectileSystem projectiles, ITarget player, IHittable playerBody,
-            IChaseRoute route = null)
+            IChaseRoute route = null, BoardFrameRequests boardFrames = null)
         {
             _registry = registry;
             _telegraphPrefab = telegraphPrefab;
@@ -54,6 +55,7 @@ namespace PictoArcher.Game
             _player = player;
             _playerBody = playerBody;
             _route = route;
+            _boardFrames = boardFrames;
             _hazards = new EnemyHazardSystem(attackTelegraphPrefab, player, playerBody);
         }
 
@@ -137,7 +139,7 @@ namespace PictoArcher.Game
                 float hpMultiplier = boss ? _bossHpMultiplier : _hpMultiplier;
                 float damageMultiplier = boss ? 1f : _damageMultiplier;
                 unit = new EnemyUnit(definition, view, _player, _playerBody, _attackTelegraphPrefab, _projectiles, tier, _route, _hazards, upgraded, hpMultiplier, pair,
-                    damageMultiplier);
+                    damageMultiplier, _boardFrames);
             }
             catch
             {
