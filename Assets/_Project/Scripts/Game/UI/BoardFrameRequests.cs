@@ -15,6 +15,11 @@ namespace PictoArcher.Game
 
         public void Add(BoardFrameView frame)
         {
+            // 取り出す人がいないとき（Root に枠の System がない）にたまり続けないよう、消えた枠をここで捨てる
+            for (int i = _frames.Count - 1; i >= 0; i--)
+            {
+                if (_frames[i] == null) _frames.RemoveAt(i);
+            }
             if (frame != null) _frames.Add(frame);
         }
 

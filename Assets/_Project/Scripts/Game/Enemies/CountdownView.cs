@@ -6,8 +6,8 @@ namespace PictoArcher.Game
     /// <summary>
     /// 時間制限型の表示（プレハブに付く部品。自分では動かない）。頭の上に ⏱ の絵と残り秒数の数字（ワールド）、
     /// 最後の3秒に画面の縁を赤く点滅させる4本の帯（画面の上に重ねる Canvas。ポーズなどの重ねシーンより下）。文字は出さない。
-    /// プレハブの形：根に絵（SpriteRenderer）と数字（TextMeshPro）、子の Canvas に CanvasGroup と縁の帯（Image、Raycast Target は切る）。
-    /// 縁の帯は Canvas の枠（Board、BoardFrameView）の下に置く。全画面で黒い帯が出ても、盤面の縁に出る（#142）。
+    /// プレハブの形：根に絵（SpriteRenderer）と数字（TextMeshPro）。子の Canvas（CanvasGroup、Canvas Scaler、BoardFrameView）の下に
+    /// 盤面の枠（Board）、その下に縁の帯4本（Image、Raycast Target は切る）。全画面で黒い帯が出ても、盤面の縁に出る（#142）。
     /// </summary>
     public sealed class CountdownView : MonoBehaviour
     {

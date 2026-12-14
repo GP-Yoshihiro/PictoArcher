@@ -87,6 +87,16 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void Requests_DropFramesDestroyedWhileNobodyDrainsThem()
+        {
+            var requests = new BoardFrameRequests();
+            requests.Add(_frame);
+            Object.DestroyImmediate(_canvas);   // Root に枠の System がなく、誰も取り出さないうちに敵が消えた
+            requests.Add(null);
+            Assert.AreEqual(0, requests.Count, "消えた枠は次の頼みのときに捨てる");
+        }
+
+        [Test]
         public void CountdownPrefab_PutsTheEdgeFlashInsideTheBoardFrame()
         {
             var view = AssetDatabase.LoadAssetAtPath<CountdownView>("Assets/_Project/Prefabs/Enemies/Countdown.prefab");
