@@ -40,10 +40,10 @@ namespace PictoArcher.Game
             _roots.Clear();
         }
 
-        /// <summary>枠を1つ覚えて、すぐ盤面に合わせる。</summary>
+        /// <summary>枠を1つ覚えて、すぐ盤面に合わせる。同じ枠を2回渡しても1つだけ覚える。</summary>
         public void Attach(BoardFrameView frame)
         {
-            _frames.Add(frame);
+            if (!_frames.Contains(frame)) _frames.Add(frame);
             frame.Fit(_board);
         }
 

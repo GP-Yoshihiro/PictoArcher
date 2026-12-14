@@ -40,7 +40,35 @@ namespace PictoArcher.Tests.PlayMode
             yield return null;
             yield return null;
 
-            AssertInsideBoard(FrameOf("Ranking"), expected);
+            var homeFrame = FrameOf("Home");
+            var rankingFrame = FrameOf("Ranking");
+            AssertInsideBoard(rankingFrame, expected);
+            AssertCorners(DimmerOf(rankingFrame), expected, "Ranking の暗い板");
+
+            // 黒い帯が出る全画面（Retina の Mac の 3456×2234 → 4 倍、左右に帯）。枠と暗い板が盤面だけを覆う
+            var letterbox = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, 3456, 2234);
+            Assert.Greater(letterbox.Board.xMin, 0f, "この画面では左右に黒い帯が出るはず");
+            letterbox.Attach(homeFrame);
+            letterbox.Attach(rankingFrame);
+            yield return null;   // Canvas Scaler が新しい倍率を入れるのを待つ
+            AssertInsideBoard(homeFrame, letterbox.Board);
+            AssertInsideBoard(rankingFrame, letterbox.Board);
+            AssertCorners(DimmerOf(rankingFrame), letterbox.Board, "全画面の Ranking の暗い板");
+            letterbox.Dispose();
+
+            // 元の画面の大きさに戻す（Root は画面の大きさが変わったときだけ合わせ直すので）
+            var restore = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height);
+            restore.Attach(homeFrame);
+            restore.Attach(rankingFrame);
+            restore.Dispose();
+        }
+
+        static RectTransform DimmerOf(BoardFrameView frame)
+        {
+            foreach (var rect in frame.Board.GetComponentsInChildren<RectTransform>(true))
+                if (rect.name == "Dimmer") return rect;
+            Assert.Fail(frame.gameObject.scene.name + " に暗い板（Dimmer）がありません");
+            return null;
         }
 
         static BoardFrameView FrameOf(string sceneName)
@@ -53,10 +81,12 @@ namespace PictoArcher.Tests.PlayMode
 
         // Overlay の Canvas では、ワールドの角＝画面のピクセル
         static void AssertInsideBoard(BoardFrameView frame, Rect expected)
+            => AssertCorners(frame.Board, expected, frame.gameObject.scene.name + " の枠");
+
+        static void AssertCorners(RectTransform rect, Rect expected, string where)
         {
             var corners = new Vector3[4];
-            frame.Board.GetWorldCorners(corners);
-            string where = frame.gameObject.scene.name + " の枠";
+            rect.GetWorldCorners(corners);
             Assert.AreEqual(expected.xMin, corners[0].x, 0.5f, where + "の左");
             Assert.AreEqual(expected.yMin, corners[0].y, 0.5f, where + "の下");
             Assert.AreEqual(expected.xMax, corners[2].x, 0.5f, where + "の右");

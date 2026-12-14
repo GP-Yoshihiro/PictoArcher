@@ -33,12 +33,15 @@ namespace PictoArcher.Game
             _audio = new AudioSystem(_sounds, transform, context.Audio);
             // 盤面の基準の大きさ（270×480）は Pixel Perfect Camera の値を読む。数字をコードに書かない
             var pixelPerfect = _camera.GetComponent<PixelPerfectCamera>();
-            _boardFrames = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height);
+            if (pixelPerfect != null)
+                _boardFrames = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height);
+            else
+                Debug.LogError("RootScene: カメラに PixelPerfectCamera がないので、UI を盤面に合わせられません");
             IsInitialized = true;
         }
 
         /// <summary>今の盤面の範囲（画面のピクセル。左下が原点）。全画面では黒い帯を除いた所。</summary>
-        public Rect BoardPixels => _boardFrames.Board;
+        public Rect BoardPixels => _boardFrames?.Board ?? default;
 
         /// <summary>SceneTransform がシーンを始める直前に呼ぶ。そのシーンの UI の枠を盤面に合わせ、画面の大きさが変わるたびに合わせ直す。</summary>
         public void AttachBoardFrames(Scene scene) => _boardFrames?.Attach(scene);
@@ -53,7 +56,7 @@ namespace PictoArcher.Game
             if (_camera.position != position) _camera.position = position;
             _audio.SetVolume(_context.Volume.Music, _context.Volume.Effects);
             _audio.LateTick(deltaTime);
-            _boardFrames.LateTick(Screen.width, Screen.height);
+            _boardFrames?.LateTick(Screen.width, Screen.height);
         }
 
         public override void Dispose()
