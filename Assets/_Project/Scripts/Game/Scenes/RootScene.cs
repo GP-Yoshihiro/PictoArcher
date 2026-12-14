@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace PictoArcher.Game
 {
@@ -15,6 +17,7 @@ namespace PictoArcher.Game
         GameContext _context;
         Vector3 _cameraHome;
         AudioSystem _audio;
+        BoardFrameSystem _boardFrames;
 
         /// <summary>Root から再生したとき（ビルドも同じ）に最初に開く中身のシーン。</summary>
         public SceneId FirstScene => _firstScene;
@@ -28,8 +31,17 @@ namespace PictoArcher.Game
             _context = context;
             _cameraHome = _camera.position;
             _audio = new AudioSystem(_sounds, transform, context.Audio);
+            // 盤面の基準の大きさ（270×480）は Pixel Perfect Camera の値を読む。数字をコードに書かない
+            var pixelPerfect = _camera.GetComponent<PixelPerfectCamera>();
+            _boardFrames = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height);
             IsInitialized = true;
         }
+
+        /// <summary>今の盤面の範囲（画面のピクセル。左下が原点）。全画面では黒い帯を除いた所。</summary>
+        public Rect BoardPixels => _boardFrames.Board;
+
+        /// <summary>SceneTransform がシーンを始める直前に呼ぶ。そのシーンの UI の枠を盤面に合わせ、画面の大きさが変わるたびに合わせ直す。</summary>
+        public void AttachBoardFrames(Scene scene) => _boardFrames?.Attach(scene);
 
         public override void Tick(float deltaTime) { }
 
@@ -41,12 +53,15 @@ namespace PictoArcher.Game
             if (_camera.position != position) _camera.position = position;
             _audio.SetVolume(_context.Volume.Music, _context.Volume.Effects);
             _audio.LateTick(deltaTime);
+            _boardFrames.LateTick(Screen.width, Screen.height);
         }
 
         public override void Dispose()
         {
             _audio?.Dispose();
             _audio = null;
+            _boardFrames?.Dispose();
+            _boardFrames = null;
             _context?.Audio.Clear();
             _context?.Shake.Clear();
             if (IsInitialized && _camera != null) _camera.position = _cameraHome;   // Init 前の (0,0,0) を入れない

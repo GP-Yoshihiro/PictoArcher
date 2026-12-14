@@ -22,7 +22,7 @@ namespace PictoArcher.Game
         readonly List<Scene> _overlayScenes = new List<Scene>();
         readonly List<SceneBase> _startedThisFrame = new List<SceneBase>();
 
-        SceneBase _rootScene;
+        RootScene _rootScene;
         SceneBase _content;
         Scene _contentScene;
         bool _started;
@@ -127,6 +127,7 @@ namespace PictoArcher.Game
             _content = scene.IsValid() ? FindSingleSceneBase(scene, warnIfOutsideAssets: true) : null;
             if (_content == null) return;
             _startedThisFrame.Add(_content);
+            if (_rootScene != null) _rootScene.AttachBoardFrames(scene);
             _content.Init(_context);
         }
 
@@ -144,6 +145,7 @@ namespace PictoArcher.Game
             _overlayScenes.Add(scene);
             _flow.EnterRunning();
             _startedThisFrame.Add(overlay);
+            if (_rootScene != null) _rootScene.AttachBoardFrames(scene);
             overlay.Init(_context);
         }
 
