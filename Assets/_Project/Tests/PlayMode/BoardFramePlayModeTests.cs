@@ -1,0 +1,96 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using PictoArcher.Core;
+using PictoArcher.Game;
+
+namespace PictoArcher.Tests.PlayMode
+{
+    // 全画面で黒い帯が出ても、UI は盤面（Pixel Perfect Camera が描く範囲）の中に出る（#142）
+    public class BoardFramePlayModeTests
+    {
+        [SetUp] public void ClearSave() => SaveFileIsolation.Clear();
+
+        const int MaxFrames = 300;
+
+        [UnityTest]
+        public IEnumerator HomeAndRankingUi_SitInsideTheBoard()
+        {
+            yield return RootLoader.LoadToHome();
+            yield return null;   // Canvas Scaler が倍率を入れるのを待つ
+
+            var root = Object.FindAnyObjectByType<RootScene>();
+            var pixelPerfect = Object.FindAnyObjectByType<PixelPerfectCamera>();
+            var expected = BoardViewport.Calculate(Screen.width, Screen.height, pixelPerfect.refResolutionX, pixelPerfect.refResolutionY);
+            Assert.AreEqual(expected, root.BoardPixels, "Root の盤面の範囲が Pixel Perfect Camera と同じ式で決まる");
+
+            AssertInsideBoard(FrameOf("Home"), expected);
+
+            var home = Object.FindAnyObjectByType<HomeScene>();
+            var relay = (UiButtonRelay)typeof(HomeScene)
+                .GetField("_rankingButton", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .GetValue(home);
+            relay.GetComponent<Button>().onClick.Invoke();
+            for (int i = 0; i < MaxFrames && !SceneManager.GetSceneByName("Ranking").isLoaded; i++) yield return null;
+            Assert.IsTrue(SceneManager.GetSceneByName("Ranking").isLoaded, "ランキングが開かない");
+            yield return null;
+            yield return null;
+
+            var homeFrame = FrameOf("Home");
+            var rankingFrame = FrameOf("Ranking");
+            AssertInsideBoard(rankingFrame, expected);
+            AssertCorners(DimmerOf(rankingFrame), expected, "Ranking の暗い板");
+
+            // 黒い帯が出る全画面（Retina の Mac の 3456×2234 → 4 倍、左右に帯）。枠と暗い板が盤面だけを覆う
+            var letterbox = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, 3456, 2234);
+            Assert.Greater(letterbox.Board.xMin, 0f, "この画面では左右に黒い帯が出るはず");
+            letterbox.Attach(homeFrame);
+            letterbox.Attach(rankingFrame);
+            yield return null;   // Canvas Scaler が新しい倍率を入れるのを待つ
+            AssertInsideBoard(homeFrame, letterbox.Board);
+            AssertInsideBoard(rankingFrame, letterbox.Board);
+            AssertCorners(DimmerOf(rankingFrame), letterbox.Board, "全画面の Ranking の暗い板");
+            letterbox.Dispose();
+
+            // 元の画面の大きさに戻す（Root は画面の大きさが変わったときだけ合わせ直すので）
+            var restore = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height);
+            restore.Attach(homeFrame);
+            restore.Attach(rankingFrame);
+            restore.Dispose();
+        }
+
+        static RectTransform DimmerOf(BoardFrameView frame)
+        {
+            foreach (var rect in frame.Board.GetComponentsInChildren<RectTransform>(true))
+                if (rect.name == "Dimmer") return rect;
+            Assert.Fail(frame.gameObject.scene.name + " に暗い板（Dimmer）がありません");
+            return null;
+        }
+
+        static BoardFrameView FrameOf(string sceneName)
+        {
+            foreach (var go in SceneManager.GetSceneByName(sceneName).GetRootGameObjects())
+                if (go.TryGetComponent(out BoardFrameView frame)) return frame;
+            Assert.Fail(sceneName + " の Canvas に BoardFrameView がありません");
+            return null;
+        }
+
+        // Overlay の Canvas では、ワールドの角＝画面のピクセル
+        static void AssertInsideBoard(BoardFrameView frame, Rect expected)
+            => AssertCorners(frame.Board, expected, frame.gameObject.scene.name + " の枠");
+
+        static void AssertCorners(RectTransform rect, Rect expected, string where)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            Assert.AreEqual(expected.xMin, corners[0].x, 0.5f, where + "の左");
+            Assert.AreEqual(expected.yMin, corners[0].y, 0.5f, where + "の下");
+            Assert.AreEqual(expected.xMax, corners[2].x, 0.5f, where + "の右");
+            Assert.AreEqual(expected.yMax, corners[2].y, 0.5f, where + "の上");
+        }
+    }
+}

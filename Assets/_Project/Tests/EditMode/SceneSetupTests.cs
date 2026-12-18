@@ -213,6 +213,27 @@ namespace PictoArcher.Tests.EditMode
             Assert.IsNotNull(blocker, "全面の板（anchor 0〜1、Raycast Target）がありません");
         });
 
+        static string[] UiScenes => ContentScenes.Concat(OverlayScenes).ToArray();
+
+        // UI は全部「盤面の枠」に入れる。全画面で黒い帯が出ても、Root が枠を盤面に合わせる（#142）
+        [TestCaseSource(nameof(UiScenes))]
+        public void Canvas_PutsAllUiInsideTheBoardFrame(string name) => WithScene(name, scene =>
+        {
+            var canvas = RootCanvas(scene);
+            var frame = canvas.GetComponent<BoardFrameView>();
+            Assert.IsNotNull(frame, name + " の Canvas に BoardFrameView がありません");
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            Assert.AreEqual(CanvasScaler.ScaleMode.ConstantPixelSize, scaler.uiScaleMode, "倍率は BoardFrameView が決めるので Constant Pixel Size");
+            Assert.AreSame(scaler, new SerializedObject(frame).FindProperty("_scaler").objectReferenceValue, "_scaler はこの Canvas の Canvas Scaler");
+            Assert.IsNotNull(frame.Board, "_board がつながっていません");
+            Assert.AreEqual(1, canvas.transform.childCount, "Canvas の子は枠（Board）だけにし、UI はその下に置く");
+            Assert.AreSame(frame.Board, canvas.transform.GetChild(0));
+            Assert.AreEqual(Vector2.zero, frame.Board.anchorMin);
+            Assert.AreEqual(Vector2.zero, frame.Board.anchorMax);
+            Assert.AreEqual(Vector2.zero, frame.Board.pivot);
+            Assert.AreEqual(scaler.referenceResolution, frame.Board.sizeDelta, "枠の大きさは基準の 1080×1920");
+        });
+
         static void WithScene(string name, Action<Scene> check)
         {
             string path = SceneFolder + name + ".unity";

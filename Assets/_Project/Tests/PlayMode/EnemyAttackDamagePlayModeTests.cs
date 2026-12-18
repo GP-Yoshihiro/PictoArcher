@@ -63,6 +63,7 @@ namespace PictoArcher.Tests.PlayMode
         EnemySystem _system;
         Gate _shotGate;   // 敵の弾（EnemyProjectileSystem）から
         Gate _bodyGate;   // 接触・自爆・地面・直接の攻撃（EnemySystem）から
+        readonly BoardFrameRequests _boardFrames = new BoardFrameRequests();   // 縁の点滅の枠の頼み（#142）
         float _now;
 
         [SetUp]
@@ -113,7 +114,7 @@ namespace PictoArcher.Tests.PlayMode
             var spawn = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/SpawnTelegraph.prefab").GetComponent<SpawnTelegraphView>();
             var settings = AssetDatabase.LoadAssetAtPath<SpawnTelegraphSettings>(DataPath + "SpawnTelegraphSettings.asset");
             var attack = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/AttackTelegraph.prefab").GetComponent<AttackTelegraphView>();
-            _system = new EnemySystem(new EnemyRegistry(), spawn, settings, attack, _enemyShots, _player, _bodyGate);
+            _system = new EnemySystem(new EnemyRegistry(), spawn, settings, attack, _enemyShots, _player, _bodyGate, boardFrames: _boardFrames);
             _system.Spawned += _spawned.Add;
         }
 
@@ -252,6 +253,21 @@ namespace PictoArcher.Tests.PlayMode
             yield return RunUntilLanded(_bodyGate, 25f);
             AssertLanded(_bodyGate, Behavior<CountdownBehaviorDefinition>("TimeLimiter").BigDamage, DamageKind.Timeout, "時間制限");
             Assert.GreaterOrEqual(_bodyGate.LandedAt[0], 20f, "制限時間（20 秒）が過ぎてから当たる");
+        }
+
+        [UnityTest]
+        public IEnumerator TimeLimiter_Countdown_AsksToFitItsEdgeFlashToTheBoard()
+        {
+            // 全画面でも縁の点滅が盤面の縁に出るよう、カウントダウンの表示を作ったら枠を Root に頼む（#142）
+            _boardFrames.Clear();
+            Setup(new Vector2(6f, 0f));
+            _system.Spawn(Load("TimeLimiter"), Vector2.zero, SpawnSeconds);
+            yield return Run(SpawnSeconds + 2f, () => _boardFrames.Count > 0);
+            yield return Run(_now + 0.5f, () => false);   // 表示が出ている間、毎 Tick 頼み直さないこと
+            var frames = new List<BoardFrameView>();
+            _boardFrames.DrainTo(frames);
+            Assert.AreEqual(1, frames.Count, "カウントダウンの表示を作ったら、縁の点滅の枠を1回だけ頼む");
+            Assert.IsNotNull(frames[0].GetComponentInParent<CountdownView>(), "頼んだ枠はカウントダウンの表示のもの");
         }
 
         // ---- 中ボス ----
