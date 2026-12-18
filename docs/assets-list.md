@@ -54,6 +54,16 @@ M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）�
 | `Assets/_Project/Art/Characters/Player/Player_Laser.png`（512×32。16コマ。銃身を描き足し） | https://opengameart.org/content/space-soldier-sprite-sheet-32x32 | CC0 | `Data/Visuals/Characters/Player_Laser.asset`（レーザーのプレイヤー） | 同上。描き足した銃身にも文字なし |
 | `Assets/_Project/Art/Characters/Player/Player_Launcher.png`（512×32。16コマ。筒を描き足し） | https://opengameart.org/content/space-soldier-sprite-sheet-32x32 | CC0 | `Data/Visuals/Characters/Player_Launcher.asset`（ランチャーのプレイヤー） | 同上。描き足した筒にも文字なし |
 
+仮の絵（図形）のままだった敵5体（ボスA、地面燃焼型、落雷型、ハンマー回転型、時間制限型）は、0x72「16x16+ Robot Tileset」（itch.io、CC0、表記不要）の `0x72_16x16RobotTileset.v1.png` にある横向きのロボット（16×32 のコマ。待機4コマ・歩き8コマ）から作った。`python3 tools/art/build_enemy_robots.py <落としたシートのパス>` で作り直せる（元のシートはリポジトリに入れない）。シートの左上の見出しの字（IDLE・WALK）の所は使っていない。16×32 のコマを縮めずに 32×32 の枠の真ん中・下寄せに置き、待機4・歩き8（ハンマー回転型は元が4コマ）のあとに、攻撃2コマ（差し色を明るくしたもの）と倒れ4コマ（暗くしながら潰したもの）を足した。色のルールに合わせ、体の灰はそのままにし、差し色（橙・黄・青・緑・紫の目やランプ）を白・桃・茶に塗り替えた。灰色の体が灰色の床に沈まないよう、外側に1pxの濃い縁を付けた。仮の絵（`Art/Placeholder/Characters/BossA_*`・`Enemy_Model4_*`〜`Enemy_Model7_*`）は控えとして残す。
+
+| ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
+|---|---|---|---|---|
+| `Assets/_Project/Art/Characters/Enemies/Enemy_RobotBossA.png`（576×32。32×32 の18コマ。シートの7段目） | https://0x72.itch.io/16x16-robot-tileset | CC0 | `Data/Visuals/Characters/BossA.asset`（ボスA。2倍で出す） | 灰色の背の高いロボと桃色の目だけ。文字なしを1コマずつ目で確認した |
+| `Assets/_Project/Art/Characters/Enemies/Enemy_RobotBurner.png`（576×32。18コマ。1段目） | https://0x72.itch.io/16x16-robot-tileset | CC0 | `Data/Visuals/Characters/Enemy_Model4.asset`（地面燃焼型） | 横にタンクを背負った灰色のロボと茶色のランプだけ。文字なし |
+| `Assets/_Project/Art/Characters/Enemies/Enemy_RobotStriker.png`（576×32。18コマ。9段目） | https://0x72.itch.io/16x16-robot-tileset | CC0 | `Data/Visuals/Characters/Enemy_Model5.asset`（落雷型） | 頭にアンテナの灰色のロボと白い目だけ。文字なし |
+| `Assets/_Project/Art/Characters/Enemies/Enemy_RobotSpinner.png`（448×32。14コマ。4段目） | https://0x72.itch.io/16x16-robot-tileset | CC0 | `Data/Visuals/Characters/Enemy_Model6.asset`（ハンマー回転型） | 丸い胴と多脚の灰色のロボと桃色の目だけ。文字なし |
+| `Assets/_Project/Art/Characters/Enemies/Enemy_RobotCountdown.png`（576×32。18コマ。6段目） | https://0x72.itch.io/16x16-robot-tileset | CC0 | `Data/Visuals/Characters/Enemy_Model7.asset`（時間制限型） | 小さい灰色のロボと白い大きな目だけ。文字なし |
+
 ## 仮の絵（自作）
 
 本番の絵が届くまで見た目の表に入れておく絵。外から取り込んでいないので入手先とライセンスはない（この PJ で描いた）。本番の絵に差し替えたら行を消す。アイコンの絵が届かないときは、仮の絵のまま出す。届いたら同じファイル名で上書きする（`.meta` と取り込み設定はそのまま）。強化（控え）と武器のアイコンは `python3 tools/art/build_ui_icons.py` で作り直せる。
