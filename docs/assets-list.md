@@ -46,13 +46,25 @@ M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）�
 |---|---|---|---|---|
 | `Assets/_Project/Art/Characters/Enemies/Enemy_FinalBoss.png`（64×32。32×32 の2コマ） | https://opengameart.org/content/mech-48x48 | CC0 | `Data/Visuals/Characters/FinalBoss.asset`（最後のボス。待機は1コマ目、移動は2コマ、攻撃と倒れは2コマ目） | 灰色の機械の人型と桃色の光だけ。文字なしを1コマずつ目で確認した |
 
-プレイヤーは、drakzlin「Space soldier (sprite sheet 32x32)」（OpenGameArt、CC0）の `trooper_stripes_all.zip` の `Trooper/` にある横並びのコマ（32×32）から、待機（`spr_trooper_idle_strip4` の3・4コマ目）、走り（`spr_trooper_run_strip12` の7〜12コマ目）、撃つ（`spr_trooper_attack_strip8` の5〜8コマ目）、倒れ（`spr_trooper_killed_strip4` の4コマ）を、縮めずに1枚 512×32（16コマ）に並べた。並びは 0〜1 待機、2〜7 走り、8〜11 撃つ、12〜15 倒れ。色のルールに合わせ、オレンジのスーツを白・灰に、赤い靴を茶色に、紫の銃を灰色に、青いバイザーを青みの少ない灰色に塗り替えた（肌の桃色はそのまま）。武器3種を見分けるため、レーザーは銃の先に細い銃身を、ランチャーは太い筒を描き足した（銃は元の絵のまま）。被弾のコマは見た目の表に枠がないので入れていない。仮の絵（`Art/Placeholder/Characters/Player_*`）は控えとして残す。
+プレイヤーは、チームの描き下ろしの主人公のドット絵（32×32 の4枚：待機・武器持ち待機・歩き1・歩き2）から作った。`python3 tools/art/build_player_hero.py <待機> <武器持ち待機> <歩き1> <歩き2>` で作り直せる（元の4枚はリポジトリに入れない）。元の絵は左向きなので左右を反転して右向きにそろえ、縁の半透明の点は透明度 128 未満を透明、それ以上を不透明にそろえた。色と大きさは元のまま（縮めない）。1枚 256×32（8コマ）に並べ、並びは 0 待機、1〜2 歩き、3 武器持ち待機（攻撃）、4〜7 倒れ（待機を暗くしながら足元へ潰したもの）。武器3種とも同じ絵を使う。
 
 | ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
 |---|---|---|---|---|
-| `Assets/_Project/Art/Characters/Player/Player_Gun.png`（512×32。32×32 の16コマ） | https://opengameart.org/content/space-soldier-sprite-sheet-32x32 | CC0 | `Data/Visuals/Characters/Player_Gun.asset`（銃のプレイヤー。待機・移動・攻撃・倒れ） | 白いスーツの人と灰色の銃だけ。文字なしを1コマずつ目で確認した |
-| `Assets/_Project/Art/Characters/Player/Player_Laser.png`（512×32。16コマ。銃身を描き足し） | https://opengameart.org/content/space-soldier-sprite-sheet-32x32 | CC0 | `Data/Visuals/Characters/Player_Laser.asset`（レーザーのプレイヤー） | 同上。描き足した銃身にも文字なし |
-| `Assets/_Project/Art/Characters/Player/Player_Launcher.png`（512×32。16コマ。筒を描き足し） | https://opengameart.org/content/space-soldier-sprite-sheet-32x32 | CC0 | `Data/Visuals/Characters/Player_Launcher.asset`（ランチャーのプレイヤー） | 同上。描き足した筒にも文字なし |
+| `Assets/_Project/Art/Characters/Player/Player_Hero.png`（256×32。32×32 の8コマ） | なし（チームの描き下ろし） | チームの描き下ろし（このゲームで使う） | `Data/Visuals/Characters/Player_Gun.asset`・`Player_Laser.asset`・`Player_Launcher.asset`（武器3種のプレイヤー。待機・移動・攻撃・倒れ） | 茶色の髪と青い鎧の人だけ。文字なしを1コマずつ目で確認した |
+
+前のプレイヤーの絵（drakzlin「Space soldier (sprite sheet 32x32)」、OpenGameArt、CC0 から作った武器ごとの16コマ）は控えとして残す。今は見た目の表から外していて、画面には出ない。
+
+| ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
+|---|---|---|---|---|
+| `Assets/_Project/Art/Characters/Player/Player_Gun.png`（512×32。32×32 の16コマ） | https://opengameart.org/content/space-soldier-sprite-sheet-32x32 | CC0 | 使っていない（控え。前は `Data/Visuals/Characters/Player_Gun.asset`） | 白いスーツの人と灰色の銃だけ。文字なしを1コマずつ目で確認した |
+| `Assets/_Project/Art/Characters/Player/Player_Laser.png`（512×32。16コマ。銃身を描き足し） | https://opengameart.org/content/space-soldier-sprite-sheet-32x32 | CC0 | 使っていない（控え。前は `Player_Laser.asset`） | 同上。描き足した銃身にも文字なし |
+| `Assets/_Project/Art/Characters/Player/Player_Launcher.png`（512×32。16コマ。筒を描き足し） | https://opengameart.org/content/space-soldier-sprite-sheet-32x32 | CC0 | 使っていない（控え。前は `Player_Launcher.asset`） | 同上。描き足した筒にも文字なし |
+
+<details><summary>前の絵の作り方</summary>
+
+プレイヤーは、drakzlin「Space soldier (sprite sheet 32x32)」（OpenGameArt、CC0）の `trooper_stripes_all.zip` の `Trooper/` にある横並びのコマ（32×32）から、待機（`spr_trooper_idle_strip4` の3・4コマ目）、走り（`spr_trooper_run_strip12` の7〜12コマ目）、撃つ（`spr_trooper_attack_strip8` の5〜8コマ目）、倒れ（`spr_trooper_killed_strip4` の4コマ）を、縮めずに1枚 512×32（16コマ）に並べた。並びは 0〜1 待機、2〜7 走り、8〜11 撃つ、12〜15 倒れ。色のルールに合わせ、オレンジのスーツを白・灰に、赤い靴を茶色に、紫の銃を灰色に、青いバイザーを青みの少ない灰色に塗り替えた（肌の桃色はそのまま）。武器3種を見分けるため、レーザーは銃の先に細い銃身を、ランチャーは太い筒を描き足した（銃は元の絵のまま）。被弾のコマは見た目の表に枠がないので入れていない。仮の絵（`Art/Placeholder/Characters/Player_*`）は控えとして残す。
+
+</details>
 
 仮の絵（図形）のままだった敵5体（ボスA、地面燃焼型、落雷型、ハンマー回転型、時間制限型）は、0x72「16x16+ Robot Tileset」（itch.io、CC0、表記不要）の `0x72_16x16RobotTileset.v1.png` にある横向きのロボット（16×32 のコマ。待機4コマ・歩き8コマ）から作った。`python3 tools/art/build_enemy_robots.py <落としたシートのパス>` で作り直せる（元のシートはリポジトリに入れない）。シートの左上の見出しの字（IDLE・WALK）の所は使っていない。16×32 のコマを縮めずに 32×32 の枠の真ん中・下寄せに置き、待機4・歩き8（ハンマー回転型は元が4コマ）のあとに、攻撃2コマ（差し色を明るくしたもの）と倒れ4コマ（暗くしながら潰したもの）を足した。色のルールに合わせ、体の灰はそのままにし、差し色（橙・黄・青・緑・紫の目やランプ）を白・桃・茶に塗り替えた。灰色の体が灰色の床に沈まないよう、外側に1pxの濃い縁を付けた。仮の絵（`Art/Placeholder/Characters/BossA_*`・`Enemy_Model4_*`〜`Enemy_Model7_*`）は控えとして残す。
 

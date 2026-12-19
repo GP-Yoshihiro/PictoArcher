@@ -14,34 +14,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.CharacterVisual
   _idle:
     _frames:
-    - {fileID: 4259724155370167656, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: -588907425144017463, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
+    - {fileID: 1173359702919130343, guid: faba595826b7b1e122105bf556c12833, type: 3}
     _framesPerSecond: 3
     _loops: 1
   _move:
     _frames:
-    - {fileID: -1567318273405060967, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: -2074624015920322443, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: -1792000221148465569, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: 2035394771916062491, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: 3445163879924458517, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: 3173820012975092200, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    _framesPerSecond: 10
+    - {fileID: -1980519447235452493, guid: faba595826b7b1e122105bf556c12833, type: 3}
+    - {fileID: -3501575014608227732, guid: faba595826b7b1e122105bf556c12833, type: 3}
+    _framesPerSecond: 4
     _loops: 1
   _attack:
     _frames:
-    - {fileID: -3421663157023708784, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: 3064006392410302040, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: 1242619964357483493, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: 2408737399901210421, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    _framesPerSecond: 12
+    - {fileID: 1860170746186656796, guid: faba595826b7b1e122105bf556c12833, type: 3}
+    _framesPerSecond: 3
     _loops: 0
   _death:
     _frames:
-    - {fileID: 4366180868754227004, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: -4495789704207974678, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: -3412474130052960075, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
-    - {fileID: 1460562331232611197, guid: 3bca1540c69f4adc941391b1d16c1491, type: 3}
+    - {fileID: -1158228339881560474, guid: faba595826b7b1e122105bf556c12833, type: 3}
+    - {fileID: 4513102615600541774, guid: faba595826b7b1e122105bf556c12833, type: 3}
+    - {fileID: -391154632789069305, guid: faba595826b7b1e122105bf556c12833, type: 3}
+    - {fileID: 3653468084647425933, guid: faba595826b7b1e122105bf556c12833, type: 3}
     _framesPerSecond: 8
     _loops: 0
   _scale: 1
