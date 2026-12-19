@@ -141,7 +141,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.HeadHpView
   _fill: {fileID: 791530265051941332}
   _number: {fileID: 1977835648036880701}
-  _offset: {x: 0, y: 1.4}
+  _offset: {x: 0, y: 2}
 --- !u!1 &7357184710481621689
 GameObject:
   m_ObjectHideFlags: 0
