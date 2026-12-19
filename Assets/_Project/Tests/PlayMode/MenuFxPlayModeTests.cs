@@ -37,7 +37,7 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Home_FadesIn_AndThePressedStartButtonShrinksAndComesBack()
+        public IEnumerator Home_FadesIn_AndThePressedWeaponButtonShrinksAndComesBack()
         {
             yield return RootLoader.LoadToHome();
             yield return null;
@@ -48,12 +48,12 @@ namespace PictoArcher.Tests.PlayMode
             Assert.AreEqual(0f, motion.CoverAlpha, "黒い板が消える");
             Assert.IsTrue(motion.IsIntroFinished, "ボタンと記録が出きる");
 
-            var start = Click<HomeScene>("_startButton");
+            var laser = Click<HomeScene>("_laserButton");
             yield return null;   // Home の Tick が押されたのを取り出す
-            Assert.Less(start.transform.localScale.x, DeepestScale, "押したその場で ▶ が縮む");
+            Assert.Less(laser.transform.localScale.x, DeepestScale, "押したその場で武器のボタンが縮む");
 
             for (float t = 0f; t < 0.6f; t += Time.unscaledDeltaTime) yield return null;
-            Assert.AreEqual(1f, start.transform.localScale.x, 1e-4f, "元の大きさに戻る");
+            Assert.AreEqual(1f, laser.transform.localScale.x, 1e-4f, "元の大きさに戻る");
             Assert.AreEqual(1f, motion.PressedScale, 1e-4f);
         }
 
@@ -76,16 +76,14 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Home_PickedWeapon_ShowsThePressBeforeLeavingForBattle()
+        public IEnumerator Home_Start_ShowsThePressBeforeLeavingForBattle()
         {
             yield return RootLoader.LoadToHome();
             yield return null;
-            Click<HomeScene>("_startButton");
-            yield return null;
-            var gun = Click<HomeScene>("_gunButton");
+            var start = Click<HomeScene>("_startButton");
             yield return null;   // 押されたのを取り出し、縮める。Battle はまだ頼まない
-            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "縮んだ武器のボタンを描くまでは Home のまま");
-            Assert.Less(gun.transform.localScale.x, DeepestScale, "押した武器のボタンが縮む");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "縮んだ ▶ を描くまでは Home のまま");
+            Assert.Less(start.transform.localScale.x, DeepestScale, "押した ▶ が縮む");
             for (int i = 0; i < MaxFrames && SceneManager.GetActiveScene().name != "Battle"; i++) yield return null;
             Assert.AreEqual("Battle", SceneManager.GetActiveScene().name, "次のフレームで Battle へ進む");
         }
