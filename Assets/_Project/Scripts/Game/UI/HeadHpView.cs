@@ -8,7 +8,7 @@ namespace PictoArcher.Game
     {
         [SerializeField] Transform _fill;
         [SerializeField] TextMeshPro _number;
-        [SerializeField, Tooltip("プレイヤーの中心からの位置")] Vector2 _offset = new Vector2(0f, 1.4f);
+        [SerializeField, Tooltip("プレイヤーの根（足元）からの位置。キャラの絵は足元から 2 ユニットの高さまでなので、帽子に重ならないよう 2")] Vector2 _offset = new Vector2(0f, 2f);
 
         Transform _transform;
         Vector3 _fillScale;
