@@ -46,7 +46,7 @@ namespace PictoArcher.Game
         /// <summary>これまでに拾ったコインの合計。FinishRun で足す。</summary>
         public int Coins { get; private set; }
 
-        /// <summary>次のプレイで使う武器。保存がなければ銃。武器を選ぶ画面が SelectWeapon で変える。</summary>
+        /// <summary>次のプレイで使う武器。保存がなければ銃。ホームの ▶ が SelectWeapon で変える。</summary>
         public WeaponId Weapon { get; private set; }
 
         /// <summary>次のプレイで使う武器を決める。変わったら保存する（次に起動したときも選ばれている）。</summary>

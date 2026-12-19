@@ -142,47 +142,59 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Home_Start_OpensWeaponSelect_AndBackClosesIt()
+        public IEnumerator Home_PickingAWeapon_SwitchesTheMarkAndPreview_AndStartEntersBattleWithIt()
         {
             yield return LoadRoot();
             var select = View<WeaponSelectView>();
-            Assert.IsFalse(select.IsOpen, "はじめは隠れている");
-
-            Click<HomeScene>("_startButton");
-            yield return null;
-            Assert.IsTrue(select.IsOpen);
+            var home = Object.FindAnyObjectByType<HomeScene>();
+            var preview = Field<WeaponPreviewSystem>(home, "_previewSystem");
             Assert.IsTrue(Field<GameObject>(select, "_gunMark").activeSelf, "まだ選んでいないときは銃に印");
             Assert.IsFalse(Field<GameObject>(select, "_laserMark").activeSelf);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.Greater(preview.ShotsFired, 0, "開いたときから銃の実演が流れる");
+            Assert.Greater(preview.ShotCount, 0, "銃は弾が飛ぶ");
 
-            Click<HomeScene>("_backButton");
+            Click<HomeScene>("_laserButton");
             yield return null;
-            Assert.IsFalse(select.IsOpen, "🏠 で閉じる");
+            Assert.IsTrue(Field<GameObject>(select, "_laserMark").activeSelf, "押した武器に印");
+            Assert.IsFalse(Field<GameObject>(select, "_gunMark").activeSelf);
+            Assert.AreEqual(0, preview.ShotCount, "レーザーの実演に替わり、銃の弾は消える");
             yield return null;
-            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "閉じてもホームのまま");
+            Assert.Greater(preview.EffectCount, 0, "レーザーは光線を出す");
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "武器を選んでもホームのまま");
+
+            Click<HomeScene>("_startButton");
+            yield return WaitForActiveScene("Battle");
+            yield return null;
+            Assert.AreEqual(WeaponId.Laser, Field<GameContext>(Object.FindAnyObjectByType<BattleScene>(), "_context").Weapon, "▶ で選んだ武器のまま始まる");
         }
 
         [UnityTest]
         public IEnumerator Home_Trophy_OpensRanking_AndHomeClosesIt()
         {
             yield return LoadRoot();
+            Click<HomeScene>("_launcherButton");
+            yield return null;
             Click<HomeScene>("_rankingButton");
             yield return WaitForSceneLoaded("Ranking");
             Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "ランキングは重ねて開く（ホームは残る）");
             var view = View<RankingView>();
             Assert.AreEqual(10, view.RowCount);
             Assert.IsTrue(view.RowAt(0).IsEmpty, "記録がまだないので空の枠");
-            Assert.IsFalse(View<WeaponSelectView>().IsOpen, "🏆 で武器選びは開かない");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "🏆 で Battle へは進まない");
 
             Click<RankingScene>("_closeButton");
             for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Ranking").isLoaded; i++) yield return null;
             Assert.IsFalse(SceneManager.GetSceneByName("Ranking").isLoaded, "🏠 で閉じる");
             yield return null;
-            Assert.IsFalse(View<WeaponSelectView>().IsOpen, "閉じたあとも武器選びは開かない");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "閉じたあとも Battle へは進まない");
+            Assert.IsTrue(Field<GameObject>(View<WeaponSelectView>(), "_launcherMark").activeSelf, "開いて閉じても選んだ武器は変わらない");
 
             // 閉じたあとはまたホームのボタンが効く
-            Click<HomeScene>("_startButton");
+            Click<HomeScene>("_laserButton");
             yield return null;
-            Assert.IsTrue(View<WeaponSelectView>().IsOpen);
+            Assert.IsTrue(Field<GameObject>(View<WeaponSelectView>(), "_laserMark").activeSelf);
         }
 
         [UnityTest]
@@ -267,12 +279,12 @@ namespace PictoArcher.Tests.PlayMode
             Assert.AreEqual(8, saved.MusicStep, "閉じたときに保存する");
             Assert.AreEqual(1, saved.EffectsStep);
             yield return null;
-            Assert.IsFalse(View<WeaponSelectView>().IsOpen, "⚙ で武器選びは開かない");
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "⚙ で Battle へは進まない");
 
             // 閉じたあとはまたホームのボタンが効く
-            Click<HomeScene>("_startButton");
+            Click<HomeScene>("_laserButton");
             yield return null;
-            Assert.IsTrue(View<WeaponSelectView>().IsOpen);
+            Assert.IsTrue(Field<GameObject>(View<WeaponSelectView>(), "_laserMark").activeSelf);
         }
 
         [UnityTest]
@@ -329,13 +341,11 @@ namespace PictoArcher.Tests.PlayMode
             var battle = Object.FindAnyObjectByType<BattleScene>();
             Assert.AreEqual(WeaponId.Laser, Field<GameContext>(battle, "_context").Weapon, "選んだ武器で始まる");
 
-            // 🏠 でホームへ戻り、もう一度 ▶ を押すと、前回のレーザーに印
+            // 🏠 でホームへ戻ると、前回のレーザーに印
             Click<BattleScene>("_pauseButton");
             yield return WaitForSceneLoaded("Pause");
             Click<PauseScene>("_homeButton");
             yield return WaitForActiveScene("Home");
-            yield return null;
-            Click<HomeScene>("_startButton");
             yield return null;
             var select = View<WeaponSelectView>();
             Assert.IsTrue(Field<GameObject>(select, "_laserMark").activeSelf);
@@ -353,12 +363,10 @@ namespace PictoArcher.Tests.PlayMode
 
             // Root を読み直すと、新しい Main が保存を読み込む（終了して起動し直したのと同じ）
             yield return LoadRoot();
-            Click<HomeScene>("_startButton");
-            yield return null;
             var select = View<WeaponSelectView>();
             Assert.IsTrue(Field<GameObject>(select, "_launcherMark").activeSelf, "前回の武器に印");
             Assert.IsFalse(Field<GameObject>(select, "_gunMark").activeSelf);
-            Click<HomeScene>("_gunButton");
+            yield return StartWith("_gunButton");
             yield return WaitForActiveScene("Battle");
             yield return null;
             Assert.AreEqual(WeaponId.Gun, Field<GameContext>(Object.FindAnyObjectByType<BattleScene>(), "_context").Weapon);
@@ -643,13 +651,13 @@ namespace PictoArcher.Tests.PlayMode
             return (string)text.GetType().GetProperty("text").GetValue(text);
         }
 
-        /// <summary>Home で ▶ を押し、武器を選ぶ画面が開いたら、その武器のボタンを押す。</summary>
+        /// <summary>Home で武器のボタンを押して選び、次のフレームで ▶ を押す。</summary>
         static IEnumerator StartWith(string weaponButton)
         {
-            Click<HomeScene>("_startButton");
-            yield return null;
-            Assert.IsTrue(View<WeaponSelectView>().IsOpen, "▶ のあとに武器を選ぶ画面が開くはずです");
             Click<HomeScene>(weaponButton);
+            yield return null;
+            Assert.AreEqual("Home", SceneManager.GetActiveScene().name, "武器を押してもホームのままのはずです");
+            Click<HomeScene>("_startButton");
         }
 
         /// <summary>

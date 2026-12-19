@@ -26,9 +26,9 @@ namespace PictoArcher.Tests.PlayMode
             _battleLoaded = true;
             yield return RootLoader.LoadToHome();
             var home = Object.FindAnyObjectByType<HomeScene>();
-            ((UiButtonRelay)typeof(HomeScene).GetField("_startButton", Flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
-            yield return null;
             ((UiButtonRelay)typeof(HomeScene).GetField("_gunButton", Flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            ((UiButtonRelay)typeof(HomeScene).GetField("_startButton", Flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
             for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Battle"; i++) yield return null;
             Assert.AreEqual("Battle", SceneManager.GetActiveScene().name);
 

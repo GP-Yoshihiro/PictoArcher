@@ -37,9 +37,9 @@ namespace PictoArcher.Tests.PlayMode
             audio.Played += played.Add;
             Assert.AreSame(table.HomeMusic, audio.CurrentMusic, "Home では Home の曲");
 
-            Click<HomeScene>("_startButton");
-            yield return null;
             Click<HomeScene>("_gunButton");
+            yield return null;
+            Click<HomeScene>("_startButton");
             yield return WaitForActiveScene("Battle");
             yield return null;
             yield return null;

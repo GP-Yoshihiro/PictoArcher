@@ -433,11 +433,11 @@ namespace PictoArcher.Tests.PlayMode
             _battleLoaded = true;
             yield return RootLoader.LoadToHome();
             var home = Object.FindAnyObjectByType<HomeScene>();
-            var start = (UiButtonRelay)typeof(HomeScene).GetField("_startButton", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(home);
-            start.GetComponent<Button>().onClick.Invoke();
-            yield return null;   // 武器を選ぶ画面が開く
             var gun = (UiButtonRelay)typeof(HomeScene).GetField("_gunButton", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(home);
             gun.GetComponent<Button>().onClick.Invoke();
+            yield return null;   // 銃を選ぶ
+            var start = (UiButtonRelay)typeof(HomeScene).GetField("_startButton", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(home);
+            start.GetComponent<Button>().onClick.Invoke();
             for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Battle"; i++) yield return null;
             Assert.AreEqual("Battle", SceneManager.GetActiveScene().name);
             yield return new WaitForSeconds(1.3f);
@@ -563,9 +563,9 @@ namespace PictoArcher.Tests.PlayMode
             yield return RootLoader.LoadToHome();
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             var home = Object.FindAnyObjectByType<HomeScene>();
-            ((UiButtonRelay)typeof(HomeScene).GetField("_startButton", flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
-            yield return null;
             ((UiButtonRelay)typeof(HomeScene).GetField("_gunButton", flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            ((UiButtonRelay)typeof(HomeScene).GetField("_startButton", flags).GetValue(home)).GetComponent<Button>().onClick.Invoke();
             for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Battle"; i++) yield return null;
             Assert.AreEqual("Battle", SceneManager.GetActiveScene().name);
             yield return null;

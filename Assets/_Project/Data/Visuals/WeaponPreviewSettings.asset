@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3057c27855f746f592efc943d6fc087, type: 3}
+  m_Name: WeaponPreviewSettings
+  m_EditorClassIdentifier: PictoArcher.Game::PictoArcher.Game.WeaponPreviewSettings
+  _stageSize: {x: 17, y: 30}
+  _field: {fileID: 11400000, guid: 89cb1a8d7b5f645fe939fe649f770c11, type: 2}
+  _topWallRows: 4
+  _bottomWallRows: 1
+  _sideWallColumns: 1
+  _playerPosition: {x: -1.5, y: -9}
+  _targetPosition: {x: 1.5, y: 6}
+  _targetRadius: 0.8
+  _target: {fileID: 11400000, guid: db3e3f2a787e24acd8c51ea33b5ea439, type: 2}
+  _hitFlashSeconds: 0.08
+  _hitFlashColor: {r: 1, g: 1, b: 1, a: 0.45}
