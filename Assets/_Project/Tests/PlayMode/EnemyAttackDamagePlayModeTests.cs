@@ -24,7 +24,7 @@ namespace PictoArcher.Tests.PlayMode
 
         sealed class FakeInput : IMoveInput
         {
-            public Vector2 ReadMove(float dragRadiusPixels) => Vector2.zero;
+            public Vector2 ReadMove(float sensitivity, float maxSpeed, float deltaTime) => Vector2.zero;
         }
 
         /// <summary>通すと決めたダメージだけを本物のプレイヤーに渡す。HP が実際に減ったものを、時刻とともに記録する。</summary>

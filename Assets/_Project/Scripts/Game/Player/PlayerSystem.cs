@@ -72,9 +72,10 @@ namespace PictoArcher.Game
                 return;
             }
 
-            Vector2 move = Vector2.ClampMagnitude(_input.ReadMove(_stats.DragRadiusPixels), 1f);
+            float maxSpeed = _stats.MoveSpeed * _moveSpeedMultiplier;
+            Vector2 move = Vector2.ClampMagnitude(_input.ReadMove(_stats.DragSensitivity, maxSpeed, deltaTime), 1f);
             bool moving = move.sqrMagnitude > 0f;
-            _view.SetVelocity(move * (_stats.MoveSpeed * _moveSpeedMultiplier));
+            _view.SetVelocity(move * maxSpeed);
             if (move.x < 0f) _animator.SetFacingLeft(true);
             else if (move.x > 0f) _animator.SetFacingLeft(false);
 

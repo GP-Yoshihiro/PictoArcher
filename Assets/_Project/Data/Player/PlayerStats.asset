@@ -16,4 +16,4 @@ MonoBehaviour:
   moveSpeed: 6
   moveFireRateMultiplier: 1
   invulnerabilitySeconds: 0.6
-  dragRadiusPixels: 80
+  _dragSensitivity: 1
