@@ -5,7 +5,11 @@ using UnityEngine;
 
 namespace PictoArcher.Game
 {
-    /// <summary>HUD に今の値を写す。上の帯（ウェーブ、段階の点、ボスの HP）と、ウェーブの始まりの大きな n/50、左下のプレイヤーの情報（HP、経験値、★n、コイン、強化の絵）はシーンの Canvas に置いたもの、頭上の HP はプレハブから作る。</summary>
+    /// <summary>
+    /// HUD に今の値を写す（設計書 §10）。ウェーブの始まりの大きな n/50、段階の点、ボスの HP（HudView）と、
+    /// 左上のプレイヤーの情報（コイン、★n と経験値バー、武器と強化の絵。HudStatusView）はシーンの Canvas に置いたもの、
+    /// HP を出す頭上のバー（HeadHpView）はプレハブから作る。
+    /// </summary>
     public sealed class HudSystem : ITickable, IDisposable
     {
         readonly HudView _hud;
@@ -39,19 +43,17 @@ namespace PictoArcher.Game
 
         public void Tick(float deltaTime)
         {
-            _hud.SetWave(_waves.CurrentWave, _waves.TotalWaves);
             bool fighting = _waves.StageCount > 0;
             if (fighting && !_wasFighting) _hud.ShowBanner(_waves.CurrentWave, _waves.TotalWaves);
             _wasFighting = fighting;
             _hud.SetStages(_waves.ReachedStage, _waves.StageCount);
             _hud.Tick(deltaTime);
-            _status.SetHp(_player.Hp, _player.MaxHp);
             _hud.SetBoss(_boss.HasBoss, _boss.BossHp, _boss.BossMaxHp);
             _status.SetLevel(_run.Level);
             _status.SetCoins(_run.Coins);
             _status.SetExperience(_run.Experience, _run.ExperienceToNextLevel);
             ShowSkills();
-            _headHp.Show(_playerBody.Position, _player.Hp, _player.MaxHp);
+            _headHp.Show(_playerBody.Position, _player.Hp, _player.MaxHp, deltaTime);
         }
 
         // 取った強化の絵。数が変わったマスだけ渡す（新しく取った強化は新しいマス、重ね取りは ×n）。
@@ -63,7 +65,8 @@ namespace PictoArcher.Game
                 int count = _run.TakenCountOf(taken[i]);
                 if (i < _shownCounts.Count && _shownCounts[i] == count) continue;
                 var definition = _skills.DefinitionOf(taken[i]);
-                _status.SetSkill(i, taken[i], definition != null ? definition.Icon : null, count);
+                _status.SetSkill(i, taken[i], definition != null ? definition.Icon : null,
+                    definition != null ? definition.Category : SkillCategory.None, count);
                 if (i < _shownCounts.Count) _shownCounts[i] = count;
                 else _shownCounts.Add(count);
             }

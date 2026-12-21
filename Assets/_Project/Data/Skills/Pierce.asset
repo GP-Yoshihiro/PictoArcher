@@ -21,3 +21,4 @@ MonoBehaviour:
   _distance: 0
   _seconds: 0
   _visualPerStack: 0
+  _category: 4

@@ -64,17 +64,50 @@ namespace PictoArcher.Tests.PlayMode
         {
             Assert.AreEqual(1, _view.SlotCount, "武器の絵が先頭に1つ");
             var skill = _skills.Skills[0];
-            _view.SetSkill(0, skill.Id, skill.Icon, 1);
-            _view.SetSkill(1, _skills.Skills[1].Id, _skills.Skills[1].Icon, 3);
+            _view.SetSkill(0, skill.Id, skill.Icon, skill.Category, 1);
+            _view.SetSkill(1, _skills.Skills[1].Id, _skills.Skills[1].Icon, _skills.Skills[1].Category, 3);
             yield return null;
             Assert.AreEqual(3, _view.SlotCount);
             var slots = Child("Slots");
-            Assert.AreEqual(skill.Icon, slots.GetChild(1).GetComponentInChildren<Image>().sprite);
+            Assert.AreEqual(skill.Icon, slots.GetChild(1).Find("Icon").GetComponent<Image>().sprite);
             Assert.IsFalse(slots.GetChild(1).Find("Count").gameObject.activeSelf, "1つのときは ×n を出さない");
             Assert.AreEqual("×3", slots.GetChild(2).Find("Count").GetComponent<TMP_Text>().text);
-            _view.SetSkill(0, skill.Id, skill.Icon, 2);
+            _view.SetSkill(0, skill.Id, skill.Icon, skill.Category, 2);
             Assert.AreEqual("×2", slots.GetChild(1).Find("Count").GetComponent<TMP_Text>().text, "重ね取りで ×2 になる");
         }
+
+        [UnityTest]
+        public IEnumerator Slots_AreTintedByCategory_AndTheWeaponSlotByTheWeaponColors()
+        {
+            var skill = _skills.Skills[0];
+            _view.SetSkill(0, skill.Id, skill.Icon, skill.Category, 1);
+            yield return null;
+            Assert.AreEqual(_icons.WeaponSlotPlateColor, _view.SlotAtIndex(0).PlateColor, "武器のマスの下地");
+            Assert.AreEqual(_icons.WeaponSlotFrameColor, _view.SlotAtIndex(0).FrameColor, "武器のマスの縁");
+            Assert.AreEqual(_icons.SlotPlateColorOf(skill.Category), _view.SlotAtIndex(1).PlateColor, "強化のマスの下地は分類の色を薄く");
+            Assert.AreEqual(_icons.CategoryColorOf(skill.Category), _view.SlotAtIndex(1).FrameColor, "強化のマスの縁は分類の色");
+            Assert.AreSame(_icons.HudPlate, SlotObject(1).GetComponent<Image>().sprite, "下地の絵");
+            Assert.AreSame(_icons.HudFrame, SlotObject(1).Find("Frame").GetComponent<Image>().sprite, "縁の絵");
+        }
+
+        [UnityTest]
+        public IEnumerator Layout_CoinsOnTop_ThenLevelAndExperience_ThenSlots_FromTheTopLeft()
+        {
+            yield return null;
+            float Top(string path) => ((RectTransform)Child(path)).anchoredPosition.y;
+            Assert.Greater(Top("CoinIcon"), Top("LevelIcon"), "コインが★より上");
+            Assert.AreEqual(Top("LevelIcon") - 20f, Top("ExperienceTrack"), 0.5f, "経験値バーは★の段の真ん中");
+            Assert.Greater(Top("ExperienceTrack"), Top("Slots"), "絵の一覧は経験値バーの下");
+            Assert.Less(((RectTransform)Child("LevelIcon")).anchoredPosition.x, ((RectTransform)Child("ExperienceTrack")).anchoredPosition.x, "★は経験値バーの左");
+            Assert.LessOrEqual(((RectTransform)Child("ExperienceTrack")).sizeDelta.y, 16f, "経験値バーは細い（高さ 16 以下）");
+            Assert.IsNull(Child("Hp"), "下の HP の数字はない");
+            Assert.IsNull(Child("HpTrack"), "下の HP のバーはない");
+            Assert.IsNotNull(Child("ExperienceTrack/Frame").GetComponent<Image>().sprite, "経験値バーに縁がある");
+            var grid = Child("Slots").GetComponent<GridLayoutGroup>();
+            Assert.AreEqual(GridLayoutGroup.Corner.UpperLeft, grid.startCorner, "絵は左上から並ぶ");
+        }
+
+        Transform SlotObject(int n) => Child("Slots").GetChild(n);
 
         [UnityTest]
         public IEnumerator Hud_HasNoLettersOnlyPicturesAndDigits()

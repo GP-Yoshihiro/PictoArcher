@@ -6,12 +6,12 @@ using UnityEngine.UI;
 namespace PictoArcher.Game
 {
     /// <summary>
-    /// 画面の上の帯（ウェーブの n/50、その下の段階の点、ボスが出ている間のボスの HP バー）と、ウェーブが始まったときに真ん中へ大きく出す n/50。
-    /// 値が変わったときだけ作り直す。ウェーブ0（チュートリアル）の間は n/50 を出さない。段階の点は、出た段階を濃く、まだの段階を薄くする（1段だけのウェーブでは出さない）。
+    /// ウェーブまわりの表示（設計書 §10）。ウェーブが始まったときだけ真ん中へ大きく出す n/50（ふだんはウェーブの番号を出さない）、
+    /// 上の真ん中の段階の点、ボスが出ている間だけ下の真ん中に出すボスの HP バー。
+    /// 値が変わったときだけ作り直す。段階の点は、出た段階を濃く、まだの段階を薄くする（1段だけのウェーブでは出さない）。
     /// </summary>
     public sealed class HudView : MonoBehaviour
     {
-        [SerializeField] TMP_Text _wave;
         [SerializeField, Tooltip("ボスの HP バー全体（どくろの絵と枠）。ボスがいないときは隠す")] GameObject _bossBar;
         [SerializeField, Tooltip("ボスの HP バーの中身（赤）。anchorMax.x を残りの割合にする")] RectTransform _bossFill;
         [SerializeField, Tooltip("ウェーブが始まったとき、画面の真ん中に大きく出す n/50")] TMP_Text _banner;
@@ -20,8 +20,6 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("段階の点の間隔（中心どうし）")] float _stageDotSpacing = 40f;
         [SerializeField, Range(0f, 1f), Tooltip("まだ出ていない段階の点の濃さ")] float _pendingDotAlpha = 0.3f;
 
-        int _shownWave = -1;
-        int _shownTotal = -1;
         bool _shownBoss;
         float _shownBossRatio = -1f;
         readonly List<Image> _stageDots = new List<Image>();
@@ -38,25 +36,9 @@ namespace PictoArcher.Game
             _shownStageCount = -1;
             _shownReachedStage = -1;
             SetStages(0, 0);
-            _shownWave = -1;
-            _shownTotal = -1;
-            _wave.text = string.Empty;
             _shownBoss = false;
             _shownBossRatio = -1f;
             _bossBar.SetActive(false);
-        }
-
-        public void SetWave(int current, int total)
-        {
-            if (current == _shownWave && total == _shownTotal) return;
-            _shownWave = current;
-            _shownTotal = total;
-            if (current < 1)
-            {
-                _wave.text = string.Empty;
-                return;
-            }
-            _wave.SetText("{0}/{1}", current, total);
         }
 
         /// <summary>ウェーブが始まったときに、真ん中へ大きく n/50 を出す（_bannerSeconds の間）。</summary>
