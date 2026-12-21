@@ -12,7 +12,7 @@
 
 ## Requirement Completeness
 
-- [ ] [NEEDS CLARIFICATION] が残っていない（残り 2 つ）
+- [x] [NEEDS CLARIFICATION] が残っていない（12/21 にすべて決めた）
 - [x] 要件は確かめられる形で書いてある
 - [x] 終わりの条件（Success Criteria）は測れる
 - [x] 受け入れのシナリオがある
