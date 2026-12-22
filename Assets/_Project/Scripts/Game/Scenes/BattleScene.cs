@@ -74,6 +74,8 @@ namespace PictoArcher.Game
         BattleSoundSystem _sounds;
         bool _leaving;
         int _kills;
+        // Pause の 🏠（1）か ↻（2）で閉じられたら、その数字を次の Tick の頭で受けて出ていく（0 なら何もない）
+        int _quitRequest;
 
         public override void Init(GameContext context)
         {
@@ -129,6 +131,12 @@ namespace PictoArcher.Game
 
         public override void Tick(float deltaTime)
         {
+            // Pause の 🏠・↻ で出ていくときは、戦いを進めない（受け付けられなければ次の Tick でもう一度頼む）
+            if (_quitRequest != 0)
+            {
+                if (!_leaving) _leaving = Quit(_quitRequest);
+                return;
+            }
             // カードを選んでいる間は ⏸ を受けず、戦いを進めない（時間は下で止める）
             bool choosing = _levelUp.IsChoosing;
             // ボタンの記録はいつも取り出して捨てるので、|（両方を必ず読む）でつなぐ
@@ -169,20 +177,29 @@ namespace PictoArcher.Game
             if (_runSystem.IsOver && !_leaving) _leaving = _context.FinishRun(NewResult());
         }
 
+        // 50 をクリアしていなければ記録せずに Home かやり直しへ。クリアしていれば、そこで終えたことにして記録し Result へ（🏠 も ↻ も）
+        bool Quit(int request)
+        {
+            if (_runSystem.IsCleared) return _context.FinishRun(NewResult());
+            return _context.RequestScene(request == PauseScene.HomeResult ? SceneId.Home : SceneId.Battle);
+        }
+
         void GrantDebugSkills(DebugRunSettings debug)
         {
             for (int i = 0; i < debug.Skills.Count; i++) _levelUp.Grant(debug.Skills[i].Skill, debug.Skills[i].Stacks);
         }
 
         // クリアしたときは、全滅で吸い寄せ中のコインも足す（拾い終わる前に結果へ移るため）。
+        // 記録の時間は、クリアしたなら 50 をクリアしたときのタイム。統計にはエンドレスの間も含めたプレイの時間を足す。
         RunResult NewResult() => new RunResult(
             _runSystem.IsCleared ? RunOutcome.Cleared : RunOutcome.Died,
             _runSystem.CurrentWave,
-            _runSystem.ElapsedSeconds,
+            _runSystem.IsCleared ? _runSystem.ClearSeconds : _runSystem.ElapsedSeconds,
             _levelUp.Coins + (_runSystem.IsCleared ? _pickups.PendingCoins : 0),
             _context.Weapon,
             _levelUp.TakenSkills,
-            _kills);
+            _kills,
+            _runSystem.ElapsedSeconds);
 
         // ウェーブを全滅させたら、落ちている経験値とコインを全部吸い寄せる。
         void HandleWaveCleared() => _pickups.AttractAll();
@@ -210,6 +227,8 @@ namespace PictoArcher.Game
         {
             // 止まっている間（Pause の読み込み中）に ⏸ をもう一度押していても、閉じた直後に開き直さないよう捨てる。
             _pauseButton.ConsumeClicked();
+            // 🏠・↻ は次の Tick の頭で受ける（閉じたのと同じフレームでは、ほかの依頼が受け付けられないことがあるため）
+            if (id == OverlayId.Pause && (result == PauseScene.HomeResult || result == PauseScene.RestartResult)) _quitRequest = result;
         }
 
         public override void Dispose()

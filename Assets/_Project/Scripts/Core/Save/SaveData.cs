@@ -19,7 +19,8 @@ namespace PictoArcher.Core
             bool validTime = !float.IsNaN(bestClearSeconds) && !float.IsInfinity(bestClearSeconds) && bestClearSeconds >= 0f;
             HasCleared = hasCleared && validTime;
             // クリアしたなら最後のウェーブまで進んでいる
-            BestWave = HasCleared ? WaveLayout.TotalWaves : Math.Min(Math.Max(bestWave, 0), WaveLayout.TotalWaves);
+            // クリアしたなら最後のウェーブまでは進んでいて、上限はない（エンドレスで 50 を超える）。クリアしていなければ 50 を超えない
+            BestWave = HasCleared ? Math.Max(bestWave, WaveLayout.TotalWaves) : Math.Min(Math.Max(bestWave, 0), WaveLayout.TotalWaves);
             BestClearSeconds = HasCleared ? bestClearSeconds : 0f;
             Coins = Math.Max(coins, 0);
             Weapon = weapon ?? string.Empty;
