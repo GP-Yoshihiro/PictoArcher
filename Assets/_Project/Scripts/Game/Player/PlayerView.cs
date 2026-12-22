@@ -5,14 +5,18 @@ namespace PictoArcher.Game
     /// <summary>
     /// プレイヤーのプレハブに付く部品。自分では動かない（PlayerSystem が Tick で動かす）。
     /// プレハブの形：根に Rigidbody2D（Dynamic、Gravity Scale 0、回転を固定、Interpolate）・CircleCollider2D・この部品（レイヤー Player）。子に SpriteRenderer を1つ置く。
+    /// 根に CharacterAuraView（足元の影と青い縁取り、#161）を付ける。無敵の点滅（SetVisible）は体の絵だけを消すので、影と縁取りは残る。
     /// </summary>
     public sealed class PlayerView : MonoBehaviour
     {
         [SerializeField] Rigidbody2D _rigidbody;
         [SerializeField] SpriteRenderer _sprite;
+        [SerializeField, Tooltip("足元の影と青い縁取り（自キャラを見つけやすくする）")] CharacterAuraView _aura;
         [SerializeField, Tooltip("無敵時間の点滅の、消える・出るの1回の長さ（秒）")] float _blinkSeconds = 0.08f;
 
         public SpriteRenderer Sprite => _sprite;
+        /// <summary>足元の影と縁取り。つないでいないときは null（出さない）。</summary>
+        public CharacterAuraView Aura => _aura;
         public float BlinkSeconds => _blinkSeconds;
         public Vector2 Position => _rigidbody.position;
 
@@ -21,6 +25,7 @@ namespace PictoArcher.Game
             transform.position = position;
             _rigidbody.position = position;
             _rigidbody.linearVelocity = Vector2.zero;
+            if (_aura != null) _aura.Init(1f);
         }
 
         public void SetVelocity(Vector2 velocity) => _rigidbody.linearVelocity = velocity;
