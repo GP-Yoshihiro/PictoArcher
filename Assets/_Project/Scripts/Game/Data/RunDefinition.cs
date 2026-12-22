@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using PictoArcher.Core;
 using UnityEngine;
 
 namespace PictoArcher.Game
@@ -7,7 +8,7 @@ namespace PictoArcher.Game
     [CreateAssetMenu(menuName = "PictoArcher/RunDefinition")]
     public sealed class RunDefinition : ScriptableObject
     {
-        [SerializeField, Tooltip("ウェーブ n には (n - 1) % 個数 番目を使う")] List<WaveDefinition> _waves = new List<WaveDefinition>();
+        [SerializeField, Tooltip("ウェーブ n には (n - 1) % 個数 番目を使う（51 から先は 26〜50 をくり返す）")] List<WaveDefinition> _waves = new List<WaveDefinition>();
         [SerializeField, Min(1), Tooltip("確かめるときだけ変える（49 にすると 49/50 から始まる）")] int _startWave = 1;
         [SerializeField, Min(0f)] float _restSeconds = 1.5f;
         [SerializeField, Min(0f), Tooltip("死んだ・全部クリアしたあと、結果の画面へ移るまでの秒数")] float _endDelaySeconds = 1.2f;
@@ -41,7 +42,7 @@ namespace PictoArcher.Game
         public WaveDefinition WaveFor(int wave)
         {
             if (wave < 1) throw new System.ArgumentOutOfRangeException(nameof(wave), "Wave 0 is the tutorial and has no WaveDefinition.");
-            return _waves[(wave - 1) % _waves.Count];
+            return _waves[(WaveLayout.SourceWave(wave) - 1) % _waves.Count];
         }
     }
 }

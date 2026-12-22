@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""仮の UI アイコン（強化26枚と武器3種）を描き直すスクリプト。
+"""仮の UI アイコン（強化26枚と武器3種と ∞）を描き直すスクリプト。
 
 アイコン担当の絵が届かなくても、そのまま出せる仮の絵にする。届いたら同じファイルに
 上書きするだけで済むよう、ファイル名と大きさ（128×128）は変えない（.meta と GUID はそのまま）。
@@ -514,6 +514,23 @@ def weapon_launcher():
 WEAPONS = {"WeaponGun": weapon_gun, "WeaponLaser": weapon_laser, "WeaponLauncher": weapon_launcher}
 
 
+# ---------------------------------------------------------------- ほかの UI のアイコン
+
+
+def endless():
+    """∞（エンドレス。ウェーブ 50 のあと）。横に寝た 8 の字の太い線。"""
+    L = Layer()
+    # レムニスケート（∞ の曲線）。横 100px ほどに収め、細かく丸を並べて太い線にする（つなぎ目にとがりが出ないように）
+    for i in range(720):
+        t = 2 * math.pi * i / 720
+        d = 1 + math.sin(t) ** 2
+        L.circle(64 + 48 * math.cos(t) / d, 64 + 48 * math.sin(t) * math.cos(t) / d, 8)
+    return [L]
+
+
+OTHERS = {"Endless": endless}
+
+
 def main():
     for name, build in SKILLS.items():
         path = os.path.join(SKILL_DIR, name + ".png")
@@ -523,7 +540,9 @@ def main():
         path = os.path.join(UI_DIR, name + ".png")
         assert os.path.exists(path), path
         compose(build()).save(path)
-    print("書き出した: 強化 {} 枚、武器 {} 枚".format(len(SKILLS), len(WEAPONS)))
+    for name, build in OTHERS.items():
+        compose(build()).save(os.path.join(UI_DIR, name + ".png"))
+    print("書き出した: 強化 {} 枚、武器 {} 枚、ほか {} 枚".format(len(SKILLS), len(WEAPONS), len(OTHERS)))
 
 
 if __name__ == "__main__":

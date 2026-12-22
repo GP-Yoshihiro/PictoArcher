@@ -21,10 +21,40 @@ namespace PictoArcher.Tests.EditMode
         [Test] public void WaveKind_HasNoAngel() =>
             CollectionAssert.DoesNotContain(Enum.GetNames(typeof(WaveKind)), "Angel");
 
-        [Test] public void OutOfRange_Throws()
-        {
+        [Test] public void Negative_Throws() =>
             Assert.Throws<ArgumentOutOfRangeException>(() => WaveLayout.GetKind(-1));
-            Assert.Throws<ArgumentOutOfRangeException>(() => WaveLayout.GetKind(51));
+
+        [TestCase(1, 1)]
+        [TestCase(26, 26)]
+        [TestCase(50, 50)]
+        [TestCase(51, 26)]
+        [TestCase(55, 30)]
+        [TestCase(75, 50)]
+        [TestCase(76, 26)]
+        [TestCase(100, 50)]
+        [TestCase(101, 26)]
+        public void SourceWave_RepeatsTheSecondHalfAfterTheLastWave(int wave, int expected) =>
+            Assert.AreEqual(expected, WaveLayout.SourceWave(wave));
+
+        [Test] public void SourceWave_ZeroOrNegative_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => WaveLayout.SourceWave(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => WaveLayout.SourceWave(-1));
         }
+
+        [TestCase(51, WaveKind.Combat)]
+        [TestCase(55, WaveKind.Boss)]       // 55 は 30
+        [TestCase(60, WaveKind.MiniBoss)]   // 60 は 35
+        [TestCase(75, WaveKind.FinalBoss)]
+        [TestCase(100, WaveKind.FinalBoss)]
+        public void GetKind_AfterTheLastWave_FollowsTheSourceWave(int wave, WaveKind expected) =>
+            Assert.AreEqual(expected, WaveLayout.GetKind(wave));
+
+        [TestCase(0, false)]
+        [TestCase(50, false)]
+        [TestCase(51, true)]
+        [TestCase(999, true)]
+        public void IsEndless_OnlyAfterTheLastWave(int wave, bool expected) =>
+            Assert.AreEqual(expected, WaveLayout.IsEndless(wave));
     }
 }

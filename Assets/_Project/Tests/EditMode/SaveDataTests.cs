@@ -28,8 +28,30 @@ namespace PictoArcher.Tests.EditMode
         [TestCase(-3, 0)]
         [TestCase(51, 50)]
         [TestCase(9999, 50)]
-        public void Ctor_ClampsWaveIntoRange(int saved, int expected)
+        public void Ctor_NotCleared_ClampsWaveToTheLastWave(int saved, int expected)
             => Assert.AreEqual(expected, new SaveData(saved, false, 0f, 0, "Gun").BestWave);
+
+        [Test] public void Ctor_ClearedEndlessWave_IsKept()
+            => Assert.AreEqual(63, new SaveData(63, true, 600f, 0, "Gun").BestWave);
+
+        [Test] public void EndlessWave_RoundTripsThroughTheRecord()
+        {
+            var record = new BestRecord();
+            record.Submit(50, true, 640f);
+            record.Submit(63, true, 640f);
+            var back = SaveData.From(record, 0, "Gun").ToRecord();
+            Assert.AreEqual(63, back.BestWave);
+            Assert.IsTrue(back.HasCleared);
+            Assert.AreEqual(640f, back.BestClearSeconds);
+        }
+
+        [Test] public void EndlessRanking_RoundTrips()
+        {
+            var ranking = new[] { new RankingEntry(63, true, 640f, "Gun") };
+            var data = new SaveData(63, true, 640f, 0, "Gun", false, ranking);
+            Assert.AreEqual(63, data.ToRanking()[0].ReachedWave);
+            Assert.AreEqual("63", RankingLine.From(1, data.Ranking[0]).WaveText);
+        }
 
         [TestCase(-1f)]
         [TestCase(float.NaN)]

@@ -105,7 +105,7 @@ namespace PictoArcher.Game
             LastRank = result.ReachedWave > 0 || result.IsCleared
                 ? _ranking.Add(new RankingEntry(result.ReachedWave, result.IsCleared, result.ClearSeconds, result.Weapon.ToString()))
                 : -1;
-            Stats = Stats.Add(result.IsCleared, result.Kills, result.ClearSeconds);
+            Stats = Stats.Add(result.IsCleared, result.Kills, result.PlaySeconds);
             Save();
             return true;
         }

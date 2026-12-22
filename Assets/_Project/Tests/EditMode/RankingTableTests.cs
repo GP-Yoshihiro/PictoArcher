@@ -25,6 +25,18 @@ namespace PictoArcher.Tests.EditMode
             Assert.IsTrue(table[0].Cleared);
         }
 
+        [Test] public void Endless_HigherWaveRanksHigher_ThenFaster()
+        {
+            var table = new RankingTable();
+            table.Add(Cleared(500f));
+            Assert.AreEqual(1, table.Add(new RankingEntry(60, true, 900f, "Gun")));
+            Assert.AreEqual(1, table.Add(new RankingEntry(63, true, 950f, "Gun")));
+            Assert.AreEqual(2, table.Add(new RankingEntry(60, true, 800f, "Gun")));
+            Assert.AreEqual(63, table[0].ReachedWave);
+            Assert.AreEqual(800f, table[1].Seconds);
+            Assert.AreEqual(WaveLayout.TotalWaves, table[3].ReachedWave);
+        }
+
         [Test] public void Cleared_FasterRanksHigher()
         {
             var table = new RankingTable();
