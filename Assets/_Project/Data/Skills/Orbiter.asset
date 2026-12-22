@@ -25,3 +25,4 @@ MonoBehaviour:
   _secondaryAmount: 12
   _secondaryDistance: 8
   _secondarySeconds: 1.5
+  _category: 6
