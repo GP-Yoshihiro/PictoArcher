@@ -85,7 +85,7 @@ namespace PictoArcher.Game
             // 武器はプレイの前に選んだもの（GameContext.Weapon）
             var weapon = _weapons.DefinitionOf(_context.Weapon);
             _shots = new PlayerProjectileSystem(_enemies, _shotPrefab, _shotEffectPrefab);
-            _player = new PlayerSystem(_playerPrefab, _run.PlayerStart, _playerStats, _playerVisual.For(weapon.Id), weapon.Create(), new PlayerMoveInput(), _enemies, _shots);
+            _player = new PlayerSystem(_playerPrefab, _run.PlayerStart, _playerStats, _playerVisual.For(weapon.Id), weapon.Create(), new PlayerMoveInput(context.BoardScale), _enemies, _shots);
             _obstacles = new ObstacleSystem(_obstaclePrefab, _obstacleRoot, _obstacleSettings, _player);
             _lighting = new FieldLightingSystem(_fieldLight, _fieldVisual);
             _enemyShots = new EnemyProjectileSystem(_player);

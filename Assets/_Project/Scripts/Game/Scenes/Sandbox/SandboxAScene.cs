@@ -39,7 +39,7 @@ namespace PictoArcher.Game
             _registry = new EnemyRegistry();
             var weapon = _weapons.DefinitionOf(_weapon);
             _shots = new PlayerProjectileSystem(_registry, _shotPrefab, _shotEffectPrefab);
-            _player = new PlayerSystem(_playerPrefab, _playerStart, _playerStats, _playerVisual.For(weapon.Id), weapon.Create(), new PlayerMoveInput(), _registry, _shots);
+            _player = new PlayerSystem(_playerPrefab, _playerStart, _playerStats, _playerVisual.For(weapon.Id), weapon.Create(), new PlayerMoveInput(context.BoardScale), _registry, _shots);
             _enemyShots = new EnemyProjectileSystem(_player);
             _enemies = new EnemySystem(_registry, _telegraphPrefab, _telegraphSettings, _attackTelegraphPrefab, _enemyShots, _player, _player);
             _player.Damaged += HandleDamaged;

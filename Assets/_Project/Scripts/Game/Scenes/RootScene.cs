@@ -18,6 +18,7 @@ namespace PictoArcher.Game
         Vector3 _cameraHome;
         AudioSystem _audio;
         BoardFrameSystem _boardFrames;
+        float _boardHeightUnits;
 
         /// <summary>Root から再生したとき（ビルドも同じ）に最初に開く中身のシーン。</summary>
         public SceneId FirstScene => _firstScene;
@@ -34,7 +35,11 @@ namespace PictoArcher.Game
             // 盤面の基準の大きさ（270×480）は Pixel Perfect Camera の値を読む。数字をコードに書かない
             var pixelPerfect = _camera.GetComponent<PixelPerfectCamera>();
             if (pixelPerfect != null)
+            {
                 _boardFrames = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height, context.BoardFrames);
+                _boardHeightUnits = (float)pixelPerfect.refResolutionY / pixelPerfect.assetsPPU;
+                FitBoardScale();
+            }
             else
                 Debug.LogError("RootScene: カメラに PixelPerfectCamera がないので、UI を盤面に合わせられません");
             IsInitialized = true;
@@ -56,8 +61,15 @@ namespace PictoArcher.Game
             if (_camera.position != position) _camera.position = position;
             _audio.SetVolume(_context.Volume.Music, _context.Volume.Effects);
             _audio.LateTick(deltaTime);
-            _boardFrames?.LateTick(Screen.width, Screen.height);
+            if (_boardFrames != null)
+            {
+                _boardFrames.LateTick(Screen.width, Screen.height);
+                FitBoardScale();
+            }
         }
+
+        // 指の移動を盤面の距離に直す比を、黒い帯を除いた盤面の高さに合わせる
+        void FitBoardScale() => _context.BoardScale.Fit(_boardFrames.Board.height, _boardHeightUnits);
 
         public override void Dispose()
         {
