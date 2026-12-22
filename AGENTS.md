@@ -67,6 +67,7 @@ C# を書く・直す・レビューする前に、スキル `pictoarcher-coding
 ```
 AGENTS.md                  全員の Codex が読むルール
 .Codex/                   共有の Codex 設定（settings.json、skills/、agents/）
+.specify/                  Spec Kit（テンプレートとスクリプト。memory/constitution.md はルールの要約で、正本はこの文書）
 .github/                   PR と Issue のテンプレート
 Assets/_Project/
   Scripts/Core/            PictoArcher.Core（純粋な C#、テスト対象）
@@ -124,6 +125,7 @@ docs/development-rules.md  開発ルールの正本
 docs/unity-pitfalls.md     Unity の落とし穴（初めての人向け）
 docs/PictoArcher_仕様書.xlsx  仕様書（スクリプトで作る。直接書き換えない）
 docs/superpowers/          設計書（specs/）と計画（plans/）
+docs/speckit/              Spec Kit で書いたタスクの仕様（<Issue番号>-<短い英語>/spec.md と確認リスト）
 ```
 
 ルール：
