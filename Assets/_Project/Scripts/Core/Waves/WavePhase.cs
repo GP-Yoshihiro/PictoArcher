@@ -1,4 +1,4 @@
 namespace PictoArcher.Core
 {
-    public enum WavePhase { NotStarted, Fighting, Resting, Completed, Stopped }
+    public enum WavePhase { NotStarted, Fighting, Resting, Stopped }
 }

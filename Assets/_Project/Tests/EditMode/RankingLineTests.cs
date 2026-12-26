@@ -28,6 +28,23 @@ namespace PictoArcher.Tests.EditMode
         }
 
         [Test]
+        public void ClearedAtTheLastWave_IsNotEndless()
+        {
+            var line = RankingLine.From(1, new RankingEntry(WaveLayout.TotalWaves, true, 754.9f, "Laser"));
+            Assert.IsFalse(line.IsEndless);
+        }
+
+        [Test]
+        public void Endless_ShowsTheWaveWithoutTheTotal_AndTheClearTime()
+        {
+            var line = RankingLine.From(1, new RankingEntry(63, true, 754.9f, "Laser"));
+            Assert.IsTrue(line.IsCleared);
+            Assert.IsTrue(line.IsEndless);
+            Assert.AreEqual("63", line.WaveText);
+            Assert.AreEqual("12:34", line.ValueText);
+        }
+
+        [Test]
         public void NotCleared_ShowsTheWaveItReached()
         {
             var line = RankingLine.From(4, new RankingEntry(23, false, 600f, "Launcher"));

@@ -16,9 +16,35 @@ namespace PictoArcher.Tests.EditMode
 
         [TestCase(-4, 0)]
         [TestCase(99, 50)]
-        public void Ctor_ClampsWave(int wave, int expected) => Assert.AreEqual(expected, new RankingEntry(wave, false, 0f, "Gun").ReachedWave);
+        public void Ctor_NotCleared_ClampsWaveToTheLastWave(int wave, int expected) => Assert.AreEqual(expected, new RankingEntry(wave, false, 0f, "Gun").ReachedWave);
 
-        [Test] public void Ctor_Cleared_IsTheLastWave() => Assert.AreEqual(WaveLayout.TotalWaves, new RankingEntry(3, true, 600f, "Gun").ReachedWave);
+        [Test] public void Ctor_Cleared_IsAtLeastTheLastWave() => Assert.AreEqual(WaveLayout.TotalWaves, new RankingEntry(3, true, 600f, "Gun").ReachedWave);
+
+        [Test] public void Ctor_ClearedEndless_KeepsTheWave() => Assert.AreEqual(63, new RankingEntry(63, true, 600f, "Gun").ReachedWave);
+
+        [Test] public void RanksAbove_HigherWaveFirst_EvenIfSlower()
+        {
+            var far = new RankingEntry(70, true, 900f, "Gun");
+            var near = new RankingEntry(60, true, 600f, "Gun");
+            Assert.IsTrue(far.RanksAbove(near));
+            Assert.IsFalse(near.RanksAbove(far));
+        }
+
+        [Test] public void RanksAbove_SameWave_FasterClearFirst()
+        {
+            var fast = new RankingEntry(63, true, 600f, "Gun");
+            var slow = new RankingEntry(63, true, 700f, "Gun");
+            Assert.IsTrue(fast.RanksAbove(slow));
+            Assert.IsFalse(slow.RanksAbove(fast));
+        }
+
+        [Test] public void RanksAbove_SameWave_ClearedBeforeNotCleared()
+        {
+            var cleared = new RankingEntry(50, true, 900f, "Gun");
+            var notCleared = new RankingEntry(50, false, 100f, "Gun");
+            Assert.IsTrue(cleared.RanksAbove(notCleared));
+            Assert.IsFalse(notCleared.RanksAbove(cleared));
+        }
 
         [TestCase(-1f)]
         [TestCase(float.NaN)]

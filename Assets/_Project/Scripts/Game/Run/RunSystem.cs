@@ -6,7 +6,8 @@ namespace PictoArcher.Game
     /// <summary>
     /// 1回のプレイの進行。ウェーブを順に始め（WaveSequence）、全滅したら休んで次へ。
     /// チュートリアルを渡されたときはウェーブ0から始め、ウェーブ0はチュートリアルに任せる（終わったら全滅と同じに扱う）。
-    /// プレイヤーが死ぬか 50 ウェーブを全部クリアしたら止め、少し待ってから IsOver を true にする（結果の画面へ移るのはシーン）。
+    /// 50 をクリアしたら FinalCleared を出し、止まらずにエンドレス（51 から先）へ進む。
+    /// プレイヤーが死んだら止め、少し待ってから IsOver を true にする（結果の画面へ移るのはシーン）。
     /// </summary>
     public sealed class RunSystem : ITickable, IDisposable, IWaveStatus
     {
@@ -31,7 +32,7 @@ namespace PictoArcher.Game
             _tutorial = tutorial;
             _sequence = new WaveSequence(tutorial != null ? 0 : startWave > 0 ? startWave : definition.StartWave, definition.RestSeconds);
             _sequence.WaveStarted += HandleWaveStarted;
-            _sequence.Completed += HandleCompleted;
+            _sequence.FinalCleared += HandleFinalCleared;
             _spawner.Cleared += HandleCleared;
             if (_tutorial != null) _tutorial.Cleared += HandleCleared;
         }
@@ -40,13 +41,19 @@ namespace PictoArcher.Game
         public int TotalWaves => WaveLayout.TotalWaves;
         public int StageCount => _sequence.Phase == WavePhase.Fighting && _sequence.CurrentWave > 0 && !_ended ? _spawner.StageCount : 0;
         public int ReachedStage => _spawner.ReachedStage;
+        /// <summary>50 をクリアしたら true（そのあとエンドレスで死んでもクリアのまま）。</summary>
         public bool IsCleared { get; private set; }
+        /// <summary>50 をクリアしたときの ElapsedSeconds（クリアのタイム）。クリアしていなければ 0。</summary>
+        public float ClearSeconds { get; private set; }
         public bool IsOver => _ended && _endTimer >= _definition.EndDelaySeconds;
-        /// <summary>ウェーブ1が始まってから終わる（死ぬか 50 ウェーブ目をクリアする）までの Tick の合計。一時停止中は Tick が止まるので数えない。</summary>
+        /// <summary>ウェーブ1が始まってから死ぬまでの Tick の合計（エンドレスの間も数える）。一時停止中は Tick が止まるので数えない。</summary>
         public float ElapsedSeconds { get; private set; }
 
         /// <summary>ウェーブを全滅させて休みに入った。引数は次に始まるウェーブの番号（障害物の切り替えに使う）。</summary>
         public event Action<int> RestStarted;
+
+        /// <summary>50 をクリアした（1回だけ）。このあとも休みを挟んで 51 へ進む。</summary>
+        public event Action FinalCleared;
 
         public void Begin() => _sequence.Begin();
 
@@ -71,7 +78,7 @@ namespace PictoArcher.Game
         {
             if (_tutorial != null) _tutorial.Cleared -= HandleCleared;
             _spawner.Cleared -= HandleCleared;
-            _sequence.Completed -= HandleCompleted;
+            _sequence.FinalCleared -= HandleFinalCleared;
             _sequence.WaveStarted -= HandleWaveStarted;
         }
 
@@ -99,10 +106,11 @@ namespace PictoArcher.Game
             if (_sequence.Phase == WavePhase.Resting) RestStarted?.Invoke(_sequence.CurrentWave);
         }
 
-        void HandleCompleted()
+        void HandleFinalCleared()
         {
             IsCleared = true;
-            _ended = true;
+            ClearSeconds = ElapsedSeconds;
+            FinalCleared?.Invoke();
         }
     }
 }
