@@ -122,6 +122,7 @@ namespace PictoArcher.Game
             _sounds = new BattleSoundSystem(_enemySystem, _player, _pickups, _levelUp, _runSystem, _context.Weapon, _context.Audio);
             _context.Audio.PlayBattleMusic(System.Math.Max(startWave, FirstWave));
             _runSystem.RestStarted += HandleRestStarted;
+            _runSystem.FinalCleared += HandleFinalCleared;
             // ウェーブ0（チュートリアル）はウェーブ1の並びで戦う
             _obstacles.ShowImmediately(_run.WaveFor(System.Math.Max(startWave, FirstWave)).ObstacleLayout);
             _lighting.ShowImmediately(System.Math.Max(startWave, FirstWave));
@@ -216,6 +217,9 @@ namespace PictoArcher.Game
 
         void HandleCollected(PickupKind kind, int amount) => _levelUp.Collect(kind, amount);
 
+        // 50 をクリアしたら、エンドレスの途中で落ちてもクリアが残るよう、クリアとそのタイムをすぐ保存する
+        void HandleFinalCleared() => _context.RecordFinalClear(_runSystem.ClearSeconds);
+
         // 休みに入ったら、障害物の並び（空なら今のまま）と照明を次のウェーブのものへ切り替える
         void HandleRestStarted(int nextWave)
         {
@@ -238,6 +242,7 @@ namespace PictoArcher.Game
             _hitFeel.Dispose();
             _damageNumbers.Dispose();
             _hudSystem.Dispose();
+            _runSystem.FinalCleared -= HandleFinalCleared;
             _runSystem.RestStarted -= HandleRestStarted;
             _runSystem.Dispose();
             if (_tutorial != null)

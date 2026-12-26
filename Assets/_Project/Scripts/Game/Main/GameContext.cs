@@ -110,6 +110,17 @@ namespace PictoArcher.Game
             return true;
         }
 
+        /// <summary>
+        /// 50 をクリアした（エンドレスへ進む前）。最高記録の「クリアした」とクリアのタイムだけをすぐ保存する
+        /// （エンドレスの途中でアプリを閉じたり落ちたりしても、クリアが残るように）。
+        /// 順位・統計・コインはプレイが終わるとき（FinishRun）に1回だけ足す。
+        /// </summary>
+        public void RecordFinalClear(float clearSeconds)
+        {
+            Records.Submit(WaveLayout.TotalWaves, true, clearSeconds);
+            Save();
+        }
+
         /// <summary>中身のシーンを入れ替える。開いている重ねシーンは全部閉じる。受け付けなかったら false（同じフレームの2回目、読み込み中）。</summary>
         public bool RequestScene(SceneId id) => _flow.Request(id);
 
