@@ -210,7 +210,7 @@ git commit -m "feat: add the field art builder for the factory tiles (#164)"
   - `static void AssignTile(string tilePath, string sheetPath, int columns, Tile.ColliderType collider)`：タイルの `.asset` が `PatternTile` でなければ、同じパスのまま中身を `PatternTile` に替える（`.asset` の `m_Script` を `PatternTile` の `MonoScript` に替える。guid を変えないため `DeleteAsset`＋`CreateAsset` はしない）。`_pieces` に切れ端を番号順、`_columns` に 4、`_colliderType` を入れる。床は `None`、壁は `Grid`（今の `m_ColliderType` 0 と 2）。
   - `static void AssignFieldVisual()`：`FieldVisual.asset` の `_floor` を `Field_Floor_Whole`、`_wall` を `Field_Wall_Whole` に。
   - `static void RefreshFieldPrefab()`：`PrefabUtility.LoadPrefabContents` で `Field_Test.prefab` を開き、Tilemap 2つの `RefreshAllTiles()`、ネオンの線を作り直し、`SaveAsPrefabAsset` して `UnloadPrefabContents`。
-    - ネオンの線は、ルートの子 `NeonEdges`（なければ作る）の下に4つ。どれも `SpriteRenderer`（`Field_Neon.png`、Draw Mode Simple、素材は既定の Sprite-Lit-Default、並び順 -5）。位置と大きさ（ルートのローカル。1 px = 1/16 = 0.0625）：
+    - ネオンの線は、ルートの子 `NeonEdges`（なければ作る）の下に4つ。どれも `SpriteRenderer`（`Field_Neon.png`、Draw Mode Simple、素材は既定の Sprite-Lit-Default、並び順 -8。壁 -10 より上、キャラの影 -6 より下）。位置と大きさ（ルートのローカル。1 px = 1/16 = 0.0625）：
       - `Neon_Bottom`：位置 (0, -13.96875)、大きさ (240, 1)
       - `Neon_Top`：位置 (0, 10.96875)、大きさ (240, 1)
       - `Neon_Left`：位置 (-7.46875, -1.5)、大きさ (1, 400)

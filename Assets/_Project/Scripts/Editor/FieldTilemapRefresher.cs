@@ -31,7 +31,7 @@ namespace PictoArcher.Editor
         const int Columns = 4;
         const string WholeSuffix = "_Whole";
         const string NeonParentName = "NeonEdges";
-        const int NeonSortingOrder = -5;
+        const int NeonSortingOrder = -8;
 
         static readonly NeonEdge[] NeonEdges =
         {
