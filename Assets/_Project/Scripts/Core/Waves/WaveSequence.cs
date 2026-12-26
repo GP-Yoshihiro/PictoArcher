@@ -12,11 +12,12 @@ namespace PictoArcher.Core
         public int CurrentWave { get; private set; }
         public WavePhase Phase { get; private set; } = WavePhase.NotStarted;
         public event Action<int> WaveStarted;
-        public event Action Completed;
+        /// <summary>最後のウェーブ（50）を倒したとき（1回だけ）。止まらずに休みを挟んで 51 へ進む。</summary>
+        public event Action FinalCleared;
 
         public WaveSequence(int startWave, float restSeconds)
         {
-            if (startWave < 0 || startWave > WaveLayout.TotalWaves) throw new ArgumentOutOfRangeException(nameof(startWave));
+            if (startWave < 0) throw new ArgumentOutOfRangeException(nameof(startWave));
             CurrentWave = startWave;
             _restSeconds = restSeconds;
         }
@@ -31,15 +32,11 @@ namespace PictoArcher.Core
         public void NotifyCleared()
         {
             if (Phase != WavePhase.Fighting) return;
-            if (CurrentWave == WaveLayout.TotalWaves)
-            {
-                Phase = WavePhase.Completed;
-                Completed?.Invoke();
-                return;
-            }
+            bool final = CurrentWave == WaveLayout.TotalWaves;
             CurrentWave++;
             _restElapsed = 0f;
             Phase = WavePhase.Resting;
+            if (final) FinalCleared?.Invoke();
         }
 
         public void Tick(float deltaTime)
@@ -54,7 +51,6 @@ namespace PictoArcher.Core
 
         public void Stop()
         {
-            if (Phase == WavePhase.Completed) return;
             Phase = WavePhase.Stopped;
         }
     }

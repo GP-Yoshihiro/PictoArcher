@@ -204,6 +204,58 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(2, context.LastRank);
         }
 
+        [Test] public void RecordFinalClear_SavesTheClearAndItsTime_BeforeTheRunEnds()
+        {
+            var store = new MemoryStore();
+            var (_, context) = Running(new SaveData(37, false, 0f, 5, "Gun"), store);
+            context.RecordFinalClear(1425.4f);
+            Assert.AreEqual(1, store.SaveCount);
+            Assert.IsTrue(store.Saved.HasCleared);
+            Assert.AreEqual(1425.4f, store.Saved.BestClearSeconds);
+            Assert.AreEqual(WaveLayout.TotalWaves, store.Saved.BestWave);
+            // 順位・統計・コインはプレイが終わるとき（FinishRun）だけ
+            Assert.AreEqual(0, context.Ranking.Count);
+            Assert.AreEqual(0, context.Stats.Plays);
+            Assert.AreEqual(5, context.Coins);
+            Assert.IsNull(context.LastRun);
+        }
+
+        [Test] public void RecordFinalClear_ThenTheAppStops_KeepsTheClearOnTheNextStart()
+        {
+            var store = new MemoryStore();
+            var (_, first) = Running(store: store);
+            first.RecordFinalClear(1425.4f);
+            // エンドレスの途中で落ちた（FinishRun は呼ばれない）
+
+            var (_, second) = Running(store.Load(), store);
+            Assert.IsTrue(second.Records.HasCleared);
+            Assert.AreEqual(1425.4f, second.Records.BestClearSeconds);
+            Assert.AreEqual(WaveLayout.TotalWaves, second.Records.BestWave);
+        }
+
+        [Test] public void RecordFinalClear_ThenFinishRun_CountsTheRunOnce()
+        {
+            var store = new MemoryStore();
+            var (_, context) = Running(store: store);
+            context.RecordFinalClear(1425.4f);
+            Assert.IsTrue(context.FinishRun(new RunResult(RunOutcome.Cleared, 63, 1425.4f, 321, WeaponId.Gun, null, 400, 2140f)));
+            Assert.AreEqual(1, context.Ranking.Count);
+            Assert.AreEqual(63, context.Ranking[0].ReachedWave);
+            Assert.AreEqual(1, context.Stats.Plays);
+            Assert.AreEqual(1, context.Stats.Clears);
+            Assert.AreEqual(321, context.Coins);
+            Assert.AreEqual(63, store.Saved.BestWave);
+            Assert.AreEqual(1425.4f, store.Saved.BestClearSeconds);
+        }
+
+        [Test] public void RecordFinalClear_SlowerThanTheBest_KeepsTheBest()
+        {
+            var store = new MemoryStore();
+            var (_, context) = Running(new SaveData(50, true, 900f, 0, "Gun"), store);
+            context.RecordFinalClear(1425.4f);
+            Assert.AreEqual(900f, store.Saved.BestClearSeconds);
+        }
+
         [Test] public void FinishRun_AddsToTheStats()
         {
             var store = new MemoryStore();

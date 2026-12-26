@@ -60,19 +60,32 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(2, seq.CurrentWave);
         }
 
-        [Test] public void LastWaveCleared_CompletesOnce()
+        [Test] public void LastWaveCleared_RaisesFinalClearedOnce_ThenGoesOnToTheNextWave()
         {
             var (seq, started) = Make(50);
-            int completed = 0;
-            seq.Completed += () => completed++;
+            int finalCleared = 0;
+            seq.FinalCleared += () => finalCleared++;
             seq.Begin();
             seq.NotifyCleared();
             seq.NotifyCleared();
+            Assert.AreEqual(1, finalCleared);
+            Assert.AreEqual(51, seq.CurrentWave);
+            Assert.AreEqual(WavePhase.Resting, seq.Phase);
             seq.Tick(10f);
-            Assert.AreEqual(1, completed);
-            Assert.AreEqual(50, seq.CurrentWave);
-            Assert.AreEqual(WavePhase.Completed, seq.Phase);
-            CollectionAssert.AreEqual(new[] { 50 }, started);
+            CollectionAssert.AreEqual(new[] { 50, 51 }, started);
+            Assert.AreEqual(WavePhase.Fighting, seq.Phase);
+        }
+
+        [Test] public void EndlessWaveCleared_DoesNotRaiseFinalClearedAgain()
+        {
+            var (seq, started) = Make(51);
+            int finalCleared = 0;
+            seq.FinalCleared += () => finalCleared++;
+            seq.Begin();
+            seq.NotifyCleared();
+            seq.Tick(10f);
+            Assert.AreEqual(0, finalCleared);
+            CollectionAssert.AreEqual(new[] { 51, 52 }, started);
         }
 
         [Test] public void StopThenClear_DoesNotAdvance()
@@ -101,7 +114,13 @@ namespace PictoArcher.Tests.EditMode
         [Test] public void StartWaveOutOfRange_Throws()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new WaveSequence(-1, 1.5f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new WaveSequence(51, 1.5f));
+        }
+
+        [Test] public void StartWaveAfterTheLastWave_IsAllowed()
+        {
+            var (seq, started) = Make(60);
+            seq.Begin();
+            CollectionAssert.AreEqual(new[] { 60 }, started);
         }
     }
 }

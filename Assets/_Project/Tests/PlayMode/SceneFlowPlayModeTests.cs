@@ -198,6 +198,31 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Ranking_EndlessRecord_ShowsInfinityAndReachedWave()
+        {
+            new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Save(new PictoArcher.Core.SaveData(63, true, 754f, 0, "Gun", true,
+                new[] { new PictoArcher.Core.RankingEntry(63, true, 2140f, "Gun"), new PictoArcher.Core.RankingEntry(50, true, 754f, "Laser") }));
+            yield return LoadRoot();
+            Click<HomeScene>("_rankingButton");
+            yield return WaitForSceneLoaded("Ranking");
+            yield return null;
+            var view = View<RankingView>();
+            var icons = Field<UiIconVisual>(Object.FindAnyObjectByType<RankingScene>(), "_icons");
+
+            var first = view.RowAt(0);
+            Assert.AreSame(icons.Endless, Field<Image>(first, "_clearIcon").sprite, "51 から先まで進んだ記録は 🏆 の代わりに ∞");
+            Assert.IsTrue(Field<Component>(first, "_waveText").gameObject.activeSelf);
+            Assert.AreEqual("63", TextOf(first, "_waveText"));
+            Assert.AreEqual("35:40", TextOf(first, "_valueText"), "⏱ は 50 をクリアした時間");
+
+            var second = view.RowAt(1);
+            Assert.AreSame(icons.Trophy, Field<Image>(second, "_clearIcon").sprite, "50 で止めたクリアは 🏆 のまま");
+            Assert.IsFalse(Field<Component>(second, "_waveText").gameObject.activeSelf);
+            Assert.AreEqual("12:34", TextOf(second, "_valueText"));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Ranking_ShowsSavedRecords_AndEscClosesIt()
         {
             // クリアした記録（レーザー）と、クリアしていない記録（ランチャー）を保存しておく
@@ -573,6 +598,7 @@ namespace PictoArcher.Tests.PlayMode
             Assert.IsFalse(View<DefeatView>().gameObject.activeSelf);
             Assert.AreEqual("23:45", TextOf(clear, "_timeText"));
             Assert.AreEqual("321", TextOf(clear, "_coinText"));
+            Assert.IsFalse(Field<GameObject>(clear, "_endlessRow").activeSelf, "50 で止めたクリアに ∞ は出さない");
 
             Click<ResultScene>("_homeButton");
             yield return WaitForActiveScene("Home");
@@ -581,7 +607,58 @@ namespace PictoArcher.Tests.PlayMode
             Assert.IsTrue(Field<GameObject>(home, "_bestTimeGroup").activeSelf, "クリア済みなら ⏱ 最短タイム");
             Assert.IsFalse(Field<Component>(home, "_bestWaveText").gameObject.activeSelf);
             Assert.AreEqual("23:45", TextOf(home, "_bestTimeText"));
+            Assert.IsFalse(Field<GameObject>(home, "_endlessGroup").activeSelf, "51 から先へ進んでいなければ ∞ は出さない");
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator EndlessClear_ShowsInfinityAndReachedWave_OnResultAndHome()
+        {
+            yield return LoadRoot();
+            var host = OpenHostScene("HostEndless");
+            yield return WaitUntilInitialized(host);
+            // 50 を 23:45 でクリアし、そのまま 63 まで進んで 35:40 に倒れた
+            Assert.IsTrue(host.Context.FinishRun(new RunResult(RunOutcome.Cleared, 63, 1425.4f, 321, WeaponId.Gun, null, 0, 2140f)));
+            yield return WaitForActiveScene("Result");
+            var clear = View<ClearView>();
+            Assert.IsTrue(clear.gameObject.activeSelf, "エンドレスで倒れても、クリアの板");
+            Assert.AreEqual("23:45", TextOf(clear, "_timeText"), "⏱ は 50 をクリアした時間");
+            Assert.IsTrue(Field<GameObject>(clear, "_endlessRow").activeSelf, "51 から先へ進んだら ∞ の行を出す");
+            Assert.AreEqual("63", TextOf(clear, "_endlessWaveText"));
+            var icons = Field<UiIconVisual>(Object.FindAnyObjectByType<ResultScene>(), "_icons");
+            Assert.AreSame(icons.Endless, Field<Image>(clear, "_endlessIcon").sprite);
+
+            Click<ResultScene>("_homeButton");
+            yield return WaitForActiveScene("Home");
+            var home = View<HomeView>();
+            Assert.IsTrue(Field<GameObject>(home, "_bestTimeGroup").activeSelf, "⏱ 最短タイムはそのまま");
+            Assert.AreEqual("23:45", TextOf(home, "_bestTimeText"));
+            Assert.IsTrue(Field<GameObject>(home, "_endlessGroup").activeSelf, "∞ と最高のウェーブ");
+            Assert.AreEqual("63", TextOf(home, "_endlessWaveText"));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Battle_AfterClearingWave50_PauseHome_FinishesTheRunAsCleared()
+        {
+            yield return LoadRoot();
+            yield return StartWith("_gunButton");
+            yield return WaitForActiveScene("Battle");
+            yield return null;
+            // 50 をクリアしたあと（エンドレス）の状態にする
+            var run = Field<RunSystem>(Object.FindAnyObjectByType<BattleScene>(), "_runSystem");
+            typeof(RunSystem).GetProperty("IsCleared").SetValue(run, true);
+            typeof(RunSystem).GetProperty("ClearSeconds").SetValue(run, 1425.4f);
+
+            Click<BattleScene>("_pauseButton");
+            yield return WaitForSceneLoaded("Pause");
+            Click<PauseScene>("_homeButton");
+            yield return WaitForActiveScene("Result");
+            Assert.AreEqual("Result", SceneManager.GetActiveScene().name, "クリアしたあとに 🏠 でやめると、そこで終えたことにして結果へ");
+            yield return WaitForSceneCount(2);
+            Assert.IsTrue(View<ClearView>().gameObject.activeSelf);
+            Assert.AreEqual("23:45", TextOf(View<ClearView>(), "_timeText"));
+            Assert.AreEqual(1f, Time.timeScale);
         }
 
         [UnityTest]
