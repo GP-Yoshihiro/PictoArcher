@@ -41,10 +41,11 @@ namespace PictoArcher.Game
             _bossBar.SetActive(false);
         }
 
-        /// <summary>ウェーブが始まったときに、真ん中へ大きく n/50 を出す（_bannerSeconds の間）。</summary>
+        /// <summary>ウェーブが始まったときに、真ん中へ大きく n/50 を出す（_bannerSeconds の間）。50 を超えたら（エンドレス）分母なしの n。</summary>
         public void ShowBanner(int current, int total)
         {
-            _banner.SetText("{0}/{1}", current, total);
+            if (current > total) _banner.SetText("{0}", current);
+            else _banner.SetText("{0}/{1}", current, total);
             _banner.alpha = 1f;
             _banner.gameObject.SetActive(true);
             _bannerLeft = _bannerSeconds;

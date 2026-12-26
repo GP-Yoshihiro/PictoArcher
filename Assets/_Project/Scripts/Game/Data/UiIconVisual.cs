@@ -24,6 +24,7 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("経験値")] Sprite _experience;
         [SerializeField, Tooltip("★ レベル")] Sprite _level;
         [SerializeField, Tooltip("⏱ 時間")] Sprite _timer;
+        [SerializeField, Tooltip("∞ エンドレス（ウェーブ 50 のあと、51 から先）")] Sprite _endless;
         [SerializeField, Tooltip("💀 ボスの HP バー")] Sprite _boss;
         [SerializeField, Tooltip("⚠ 中ボス・危険")] Sprite _warning;
         [SerializeField, Tooltip("マスやバーの下地（9スライス、白。色をかけて使う）")] Sprite _hudPlate;
@@ -83,6 +84,7 @@ namespace PictoArcher.Game
         public Sprite Experience => _experience;
         public Sprite Level => _level;
         public Sprite Timer => _timer;
+        public Sprite Endless => _endless;
         public Sprite Boss => _boss;
         public Sprite Warning => _warning;
         public Sprite HudPlate => _hudPlate;
