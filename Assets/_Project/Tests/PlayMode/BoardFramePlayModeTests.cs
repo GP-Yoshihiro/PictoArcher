@@ -56,6 +56,17 @@ namespace PictoArcher.Tests.PlayMode
             AssertCorners(DimmerOf(rankingFrame), letterbox.Board, "全画面の Ranking の暗い板");
             letterbox.Dispose();
 
+            // iPad の 3:4（1536×2048、#163）：盤面は高さいっぱい。枠と暗い板は盤面だけを覆い、左右の背景の上に出ない
+            var ipad = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, 1536, 2048);
+            Assert.AreEqual(new Rect(192f, 0f, 1152f, 2048f), ipad.Board);
+            ipad.Attach(homeFrame);
+            ipad.Attach(rankingFrame);
+            yield return null;
+            AssertInsideBoard(homeFrame, ipad.Board);
+            AssertInsideBoard(rankingFrame, ipad.Board);
+            AssertCorners(DimmerOf(rankingFrame), ipad.Board, "3:4 の Ranking の暗い板");
+            ipad.Dispose();
+
             // 元の画面の大きさに戻す（Root は画面の大きさが変わったときだけ合わせ直すので）
             var restore = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height);
             restore.Attach(homeFrame);
