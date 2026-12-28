@@ -9,14 +9,19 @@ namespace PictoArcher.Game
     {
         readonly List<SkillId> _skills = new List<SkillId>();
 
-        public RunResult(RunOutcome outcome, int reachedWave, float clearSeconds, int coins, WeaponId weapon, IReadOnlyList<SkillId> skills, int kills = 0)
+        /// <param name="playSeconds">プレイの時間の合計（統計に足す）。負なら clearSeconds と同じにする。</param>
+        public RunResult(RunOutcome outcome, int reachedWave, float clearSeconds, int coins, WeaponId weapon, IReadOnlyList<SkillId> skills, int kills = 0, float playSeconds = -1f)
         {
             if (kills < 0) throw new ArgumentOutOfRangeException(nameof(kills));
-            if (reachedWave < 0 || reachedWave > WaveLayout.TotalWaves) throw new ArgumentOutOfRangeException(nameof(reachedWave));
-            if (clearSeconds < 0f || float.IsNaN(clearSeconds) || float.IsInfinity(clearSeconds)) throw new ArgumentOutOfRangeException(nameof(clearSeconds));
+            // 上限はない（50 をクリアしたあとはエンドレスで先へ進む）
+            if (reachedWave < 0) throw new ArgumentOutOfRangeException(nameof(reachedWave));
+            if (!IsValidSeconds(clearSeconds)) throw new ArgumentOutOfRangeException(nameof(clearSeconds));
+            if (playSeconds < 0f) playSeconds = clearSeconds;
+            if (!IsValidSeconds(playSeconds)) throw new ArgumentOutOfRangeException(nameof(playSeconds));
             Outcome = outcome;
             ReachedWave = reachedWave;
             ClearSeconds = clearSeconds;
+            PlaySeconds = playSeconds;
             Coins = coins;
             Weapon = weapon;
             Kills = kills;
@@ -31,13 +36,19 @@ namespace PictoArcher.Game
         public RunOutcome Outcome { get; }
         public bool IsCleared => Outcome == RunOutcome.Cleared;
         public int ReachedWave { get; }
-        /// <summary>プレイの時間（秒。一時停止の間は数えない）。</summary>
+        /// <summary>記録に使う時間（秒。一時停止の間は数えない）。クリアなら 50 をクリアしたときのタイム、そうでなければプレイの時間。</summary>
         public float ClearSeconds { get; }
+        /// <summary>プレイの時間の合計（秒。エンドレスの間も含む）。統計に足す。</summary>
+        public float PlaySeconds { get; }
+        /// <summary>50 をクリアしたあと、51 から先まで進んだなら true（∞ の行を出す）。</summary>
+        public bool IsEndless => IsCleared && WaveLayout.IsEndless(ReachedWave);
         public int Coins { get; }
         public WeaponId Weapon { get; }
         /// <summary>倒した敵の数（分かれた敵や呼ばれた敵も1体ずつ数える）。</summary>
         public int Kills { get; }
         /// <summary>取った強化（重なりを除いて取った順）。</summary>
         public IReadOnlyList<SkillId> Skills => _skills;
+
+        static bool IsValidSeconds(float seconds) => seconds >= 0f && !float.IsNaN(seconds) && !float.IsInfinity(seconds);
     }
 }

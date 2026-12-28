@@ -66,6 +66,32 @@ namespace PictoArcher.Tests.EditMode
             Assert.Greater(_run.StageSeconds, 0f);
         }
 
+        [TestCase(51, 26)]
+        [TestCase(60, 35)]
+        [TestCase(75, 50)]
+        [TestCase(76, 26)]
+        [TestCase(100, 50)]
+        public void WaveFor_AfterTheLastWave_RepeatsTheSecondHalf(int wave, int source)
+        {
+            Assert.AreSame(_run.WaveFor(source), _run.WaveFor(wave), $"ウェーブ {wave} は 26〜50 の組をくり返して {source} の並びを使う");
+        }
+
+        [Test]
+        public void EndlessWaves_HpAndDamageMultipliers_NeverDecrease()
+        {
+            // SC-004：51〜100 の各ウェーブの HP の倍率と攻撃の倍率が、前のウェーブ以上（今の調整値で）
+            float Hp(int w) => PictoArcher.Core.WaveHpScaling.Multiplier(w, _run.EnemyHpGrowthPerWave)
+                + PictoArcher.Core.WaveHpScaling.LateGrowth(w, _run.EnemyLateHpGrowthFromWave, _run.EnemyLateHpGrowthPerWave);
+            float BossHp(int w) => 1f + PictoArcher.Core.WaveHpScaling.LateGrowth(w, _run.EnemyLateHpGrowthFromWave, _run.EnemyLateHpGrowthPerWave);
+            float Damage(int w) => PictoArcher.Core.WaveDamageScaling.Multiplier(w, _run.EnemyDamageGrowthFromWave, _run.EnemyDamageGrowthPerWave);
+            for (int w = 51; w <= 100; w++)
+            {
+                Assert.GreaterOrEqual(Hp(w), Hp(w - 1), $"ふつうの敵の HP の倍率（ウェーブ {w}）");
+                Assert.GreaterOrEqual(BossHp(w), BossHp(w - 1), $"中ボス・ボスの HP の倍率（ウェーブ {w}）");
+                Assert.GreaterOrEqual(Damage(w), Damage(w - 1), $"攻撃の倍率（ウェーブ {w}）");
+            }
+        }
+
         [Test]
         public void WaveDefinition_DefaultsToTier0()
         {

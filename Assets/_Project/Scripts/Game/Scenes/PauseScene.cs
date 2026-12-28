@@ -5,10 +5,16 @@ namespace PictoArcher.Game
 {
     /// <summary>
     /// 一時停止の重ねシーン。開いている間は下のシーンが止まる。
-    /// ▶（または Esc）で閉じて戻り、↻ で同じ武器のまま Battle をはじめからやり直し、🏠 で Home へ。⚙ で設定を重ねて開く。
+    /// ▶（または Esc）で閉じて戻り、⚙ で設定を重ねて開く。
+    /// ↻ と 🏠 は閉じて下の Battle に返す（50 をクリアしていなければ Battle が、やり直しか Home へ。クリアしていればそこで終えて Result へ）。
     /// </summary>
     public sealed class PauseScene : SceneBase
     {
+        /// <summary>🏠 で閉じたときに下のシーンへ渡す数字。</summary>
+        public const int HomeResult = 1;
+        /// <summary>↻ で閉じたときに下のシーンへ渡す数字。</summary>
+        public const int RestartResult = 2;
+
         [SerializeField] UiButtonRelay _resumeButton;
         [SerializeField] UiButtonRelay _restartButton;
         [SerializeField] UiButtonRelay _homeButton;
@@ -42,8 +48,8 @@ namespace PictoArcher.Game
             // 依頼は1フレームに1つ。受け付けられたら、閉じるまでほかのボタンを受けない
             if (_leaving) return;
             if (_context.Audio.Clicked(_resumeButton.ConsumeClicked() || _pauseKey.WasPressed())) _leaving = _context.CloseOverlay(0);
-            else if (_context.Audio.Clicked(_restartButton.ConsumeClicked())) _leaving = _context.RequestScene(SceneId.Battle);
-            else if (_context.Audio.Clicked(_homeButton.ConsumeClicked())) _leaving = _context.RequestScene(SceneId.Home);
+            else if (_context.Audio.Clicked(_restartButton.ConsumeClicked())) _leaving = _context.CloseOverlay(RestartResult);
+            else if (_context.Audio.Clicked(_homeButton.ConsumeClicked())) _leaving = _context.CloseOverlay(HomeResult);
             else if (_settingsButton.ConsumeClicked() && _context.OpenOverlay(OverlayId.Settings)) _context.Audio.Play(SoundId.Button);
         }
 

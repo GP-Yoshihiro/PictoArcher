@@ -23,8 +23,10 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("2つ目の効果量。雷は1段階あたりの連鎖の数、小型機は弾の速さ")] float _secondaryAmount;
         [SerializeField, Tooltip("2つ目の距離。死亡時の縦横の爆発は帯の片側の幅、小型機は撃つ範囲")] float _secondaryDistance;
         [SerializeField, Tooltip("2つ目の秒数。炎・毒は継続ダメージの間隔、小型機は弾の寿命、吸い寄せはクールタイム")] float _secondarySeconds;
+        [SerializeField, Tooltip("分類。HUD の強化のマスの下地と縁の色を決める（色は UiIconVisual）")] SkillCategory _category;
 
         public SkillId Id => _id;
+        public SkillCategory Category => _category;
         public SpriteVisual EffectVisual => _effectVisual;
         public float SecondaryAmount => _secondaryAmount;
         public float SecondaryDistance => _secondaryDistance;

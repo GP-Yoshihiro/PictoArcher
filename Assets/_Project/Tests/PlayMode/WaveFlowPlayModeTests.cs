@@ -155,15 +155,18 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ClearingWave50_DoesNotRaiseRestStarted()
+        public IEnumerator ClearingWave50_RaisesFinalClearedOnce_ThenRestsBeforeWave51()
         {
             var rig = new Rig(50);
-            int rests = 0;
-            rig.Run.RestStarted += n => rests++;
+            var rests = new List<int>();
+            int finals = 0;
+            rig.Run.RestStarted += n => rests.Add(n);
+            rig.Run.FinalCleared += () => finals++;
             rig.Tick(1f);
             rig.KillAll();
             rig.Tick(Step);
-            Assert.AreEqual(0, rests, "最後のウェーブのあとは休まない");
+            Assert.AreEqual(1, finals, "50 を全滅させるとクリアが1回だけ届く");
+            CollectionAssert.AreEqual(new[] { 51 }, rests, "クリアのあとも休みに入り、次は 51");
             rig.Dispose();
             yield return null;
         }
@@ -190,7 +193,7 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ClearingWave50_EndsAsCleared()
+        public IEnumerator ClearingWave50_IsCleared_ButKeepsGoingToWave51()
         {
             var rig = new Rig(50);
             Assert.AreEqual(50, rig.Run.CurrentWave);
@@ -198,22 +201,46 @@ namespace PictoArcher.Tests.PlayMode
             rig.KillAll();
             rig.Tick(Step);
             Assert.IsTrue(rig.Run.IsCleared, "50/50 を全滅させるとクリア");
-            rig.Tick(1f);
-            Assert.IsTrue(rig.Run.IsOver);
-            Assert.AreEqual(50, rig.Run.CurrentWave);
-            Assert.AreEqual(1f, rig.Run.ElapsedSeconds, 0.0001f, "最後の敵を倒した所で止まり、そのあとの時間は数えない");
+            Assert.IsFalse(rig.Run.IsOver, "クリアしても終わらず、エンドレスへ進む");
+            Assert.AreEqual(1f, rig.Run.ClearSeconds, 0.0001f, "クリアタイムは最後の敵を倒した所");
+            int before = rig.Spawned.Count;
+            rig.Tick(1.6f);   // 休み
+            Assert.AreEqual(51, rig.Run.CurrentWave);
+            rig.Tick(1f);     // 予兆が終わって敵が出る
+            Assert.GreaterOrEqual(rig.Spawned.Count - before, 1, "51 の敵が出る");
+            Assert.AreEqual(1f, rig.Run.ClearSeconds, 0.0001f, "クリアタイムはあとで変わらない");
+            Assert.Greater(rig.Run.ElapsedSeconds, rig.Run.ClearSeconds, "遊んだ時間は 51 からも数える");
             rig.Dispose();
             yield return null;
         }
 
         [UnityTest]
-        public IEnumerator RealRun_AllFiftyWavesSpawnAndClear_InOrder()
+        public IEnumerator DyingInTheEndlessWaves_EndsAsClearedAtTheReachedWave()
+        {
+            var rig = new Rig(50);
+            rig.Tick(1f);
+            rig.KillAll();
+            rig.Tick(Step);
+            rig.Tick(1.6f);   // 休み
+            rig.Tick(1f);     // 51 の敵が出る
+            Assert.AreEqual(51, rig.Run.CurrentWave);
+            rig.Player.IsDead = true;
+            rig.Tick(1f);
+            Assert.IsTrue(rig.Run.IsOver, "エンドレスで死ぬと終わる");
+            Assert.IsTrue(rig.Run.IsCleared, "50 はクリアしたまま");
+            Assert.AreEqual(51, rig.Run.CurrentWave, "到達ウェーブは死んだウェーブ");
+            rig.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator RealRun_AllFiftyWavesSpawnAndClear_InOrder_ThenTheEndlessWavesFollow()
         {
             var run = AssetDatabase.LoadAssetAtPath<RunDefinition>("Assets/_Project/Data/Waves/RunDefinition.asset");
             var rig = new Rig(1, run);
             int clears = 0;
             rig.Waves.Cleared += () => clears++;
-            for (int n = 1; n <= 50; n++)
+            for (int n = 1; n <= 52; n++)
             {
                 Assert.AreEqual(n, rig.Run.CurrentWave);
                 int before = rig.Spawned.Count;
@@ -225,10 +252,11 @@ namespace PictoArcher.Tests.PlayMode
                     rig.KillAll(100000);
                     rig.Tick(Step);
                 }
-                if (n < 50) rig.Tick(1.6f);   // 休み
+                if (n == 50) Assert.IsTrue(rig.Run.IsCleared, "50 ウェーブを全部クリアした");
+                rig.Tick(1.6f);   // 休み（50 のあとも休んで 51 へ）
             }
-            rig.Tick(1f);
-            Assert.IsTrue(rig.Run.IsCleared, "50 ウェーブを全部クリアした");
+            Assert.IsFalse(rig.Run.IsOver, "エンドレスの 51・52 も出てクリアでき、まだ終わらない");
+            Assert.AreEqual(53, rig.Run.CurrentWave);
             rig.Dispose();
             yield return null;
         }
@@ -447,23 +475,18 @@ namespace PictoArcher.Tests.PlayMode
             Assert.GreaterOrEqual(Object.FindObjectsByType<EnemyView>().Length, 1, "最初のウェーブの敵が出る");
             Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>().Length, "1ウェーブ目の障害物（四隅）が出る");
             var hud = Object.FindAnyObjectByType<HudView>();
-            // テストの asmdef は TextMeshPro を参照しないので、文字はリフレクションで読む
-            var wave = (Component)typeof(HudView).GetField("_wave", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(hud);
-            Assert.AreEqual("1/50", (string)wave.GetType().GetProperty("text").GetValue(wave));
+            // テストの asmdef は TextMeshPro を参照しないので、文字はリフレクションで読む。ふだんはウェーブの番号を出さず、始まりの大きな n/50 だけ
             var hudFlags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             var banner = (Component)typeof(HudView).GetField("_banner", hudFlags).GetValue(hud);
             Assert.AreEqual("1/50", (string)banner.GetType().GetProperty("text").GetValue(banner), "ウェーブの始まりに真ん中へ大きく出す");
             Assert.AreEqual(0, hud.ShownStageDots, "1段のウェーブでは段階の点を出さない");
 
-            // 左下のプレイヤーの情報に HP の数字とバーを出す
-            var status = Object.FindAnyObjectByType<HudStatusView>();
-            var hpText = (Component)typeof(HudStatusView).GetField("_hp", hudFlags).GetValue(status);
-            var hpFill = (RectTransform)typeof(HudStatusView).GetField("_hpFill", hudFlags).GetValue(status);
-            var hpParts = ((string)hpText.GetType().GetProperty("text").GetValue(hpText)).Split('/');
-            Assert.AreEqual(2, hpParts.Length, "HP は 今/最大");
-            int hpNow = int.Parse(hpParts[0]), hpMax = int.Parse(hpParts[1]);
-            Assert.Greater(hpMax, 0);
-            Assert.AreEqual((float)hpNow / hpMax, hpFill.anchorMax.x, 0.001f, "HP バーは残りの割合");
+            // HP は頭上のバーだけ（数字は出さない）。緑の中身が残りの割合
+            var headHp = Object.FindAnyObjectByType<HeadHpView>();
+            Assert.That(headHp.ShownValue, Is.InRange(0.01f, 1f), "緑の中身は残りの HP の割合");
+            Assert.GreaterOrEqual(headHp.ShownTrail, headHp.ShownValue, "白い帯は緑より短くならない");
+            foreach (var part in headHp.GetComponentsInChildren<Component>(true))
+                StringAssert.DoesNotContain("TextMeshPro", part.GetType().Name, "頭上の HP に数字（TextMeshPro）を出さない");
 
             // ボスの HP バー：ボスがいない間は隠れていて、ボスが出たら HP の割合を写す
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -471,6 +494,9 @@ namespace PictoArcher.Tests.PlayMode
             var fill = (RectTransform)typeof(HudView).GetField("_bossFill", flags).GetValue(hud);
             Assert.IsFalse(bar.activeSelf, "ボスがいない間は隠す");
             var battle = Object.FindAnyObjectByType<BattleScene>();
+            // ⏸ は押せる所 128×128（小さくした）
+            var pause = (UiButtonRelay)typeof(BattleScene).GetField("_pauseButton", flags).GetValue(battle);
+            Assert.AreEqual(new Vector2(128f, 128f), ((RectTransform)pause.transform).sizeDelta, "⏸ は 128×128");
             // 照明：シーンの Global Light 2D と FieldVisual がつながっていて、ウェーブ1の照明になっている
             var fieldLight = (UnityEngine.Rendering.Universal.Light2D)typeof(BattleScene).GetField("_fieldLight", flags).GetValue(battle);
             var fieldVisual = (FieldVisual)typeof(BattleScene).GetField("_fieldVisual", flags).GetValue(battle);
@@ -514,8 +540,8 @@ namespace PictoArcher.Tests.PlayMode
             Assert.AreEqual(1, enemies.PendingCount + Object.FindObjectsByType<EnemyView>().Length, "敵は1体だけ");
             Assert.AreEqual(4, Object.FindObjectsByType<ObstacleView>().Length, "障害物は1ウェーブ目の並び（四隅）");
             var hud = Object.FindAnyObjectByType<HudView>();
-            var wave = (Component)typeof(HudView).GetField("_wave", flags).GetValue(hud);
-            Assert.AreEqual(string.Empty, (string)wave.GetType().GetProperty("text").GetValue(wave), "ウェーブ0の間は n/50 を出さない");
+            var banner = (Component)typeof(HudView).GetField("_banner", flags).GetValue(hud);
+            Assert.IsFalse(banner.gameObject.activeSelf, "ウェーブ0の間は n/50 を出さない");
             Assert.IsTrue(Object.FindAnyObjectByType<ControlGuideView>(FindObjectsInactive.Include).gameObject.activeInHierarchy, "操作案内が出る");
         }
 
