@@ -14,6 +14,9 @@ namespace PictoArcher.Game
     {
         public const string FileName = "save.json";
 
+        /// <summary>エディタの中だけで効く、保存先のフォルダを替える環境変数。PlayMode のテストが本物の保存に触らないために使う。</summary>
+        public const string EditorFolderVariable = "PICTOARCHER_EDITOR_SAVE_FOLDER";
+
         readonly string _path;
 
         public JsonFileSaveStore(string path)
@@ -22,8 +25,15 @@ namespace PictoArcher.Game
             _path = path;
         }
 
-        /// <summary>本番の保存先（Application.persistentDataPath の save.json）。</summary>
-        public static string DefaultPath() => Path.Combine(Application.persistentDataPath, FileName);
+        /// <summary>本番の保存先（Application.persistentDataPath の save.json）。エディタの中だけ、EditorFolderVariable にフォルダがあればそこにする。</summary>
+        public static string DefaultPath()
+        {
+#if UNITY_EDITOR
+            var folder = Environment.GetEnvironmentVariable(EditorFolderVariable);
+            if (!string.IsNullOrEmpty(folder)) return Path.Combine(folder, FileName);
+#endif
+            return Path.Combine(Application.persistentDataPath, FileName);
+        }
 
         public SaveData Load()
         {

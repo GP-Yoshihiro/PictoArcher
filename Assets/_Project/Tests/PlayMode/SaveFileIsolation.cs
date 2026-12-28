@@ -1,38 +1,51 @@
+using System;
 using System.IO;
 using NUnit.Framework;
 using PictoArcher.Core;
 using PictoArcher.Game;
+using UnityEngine;
 
 namespace PictoArcher.Tests.PlayMode
 {
     /// <summary>
-    /// PlayMode のテストは本物の Main を動かすので、本物の保存先（persistentDataPath の save.json）を使う。
-    /// 全テストの前に今の保存を退避し、終わったら戻す。Root を読み込むテストは [SetUp] で Clear を呼び、前のテストの記録や武器を持ち越さない。
+    /// PlayMode のテストは本物の Main を動かすので、テストの間だけ保存先をこのワークツリーの Temp に替える。
+    /// 本物の保存（persistentDataPath の save.json）は全部のワークツリーで同じ場所なので、移さず、消さず、書かない。
+    /// Root を読み込むテストは [SetUp] で Clear を呼び、前のテストの記録や武器を持ち越さない。
     /// </summary>
     [SetUpFixture]
     public sealed class SaveFileIsolation
     {
         static string SavePath => JsonFileSaveStore.DefaultPath();
-        static string BackupPath => SavePath + ".testbackup";
 
         [OneTimeSetUp]
-        public void BackUp()
+        public void UseTestFolder()
         {
-            // 前の実行が途中で止まって退避が残っているなら、それが本物なので上書きしない
-            if (File.Exists(BackupPath)) Clear();
-            else if (File.Exists(SavePath)) File.Move(SavePath, BackupPath);
+            var project = Path.GetDirectoryName(Application.dataPath);
+            Environment.SetEnvironmentVariable(JsonFileSaveStore.EditorFolderVariable, Path.Combine(project, "Temp", "PlayModeTestSave"));
+            // テストを途中で止めると OneTimeTearDown が呼ばれないことがあるので、再生が終わるときにも戻す
+            Application.quitting += UseRealFolder;
+            Clear();
         }
 
         [OneTimeTearDown]
-        public void Restore()
+        public void RestoreFolder()
         {
             Clear();
-            if (File.Exists(BackupPath)) File.Move(BackupPath, SavePath);
+            UseRealFolder();
+        }
+
+        static void UseRealFolder()
+        {
+            Application.quitting -= UseRealFolder;
+            Environment.SetEnvironmentVariable(JsonFileSaveStore.EditorFolderVariable, null);
         }
 
         /// <summary>テストが作った保存を消す（初めての起動と同じ状態にする）。</summary>
         public static void Clear()
         {
+            // 保存先を替えていないときに呼ばれても、本物の保存は消さない
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(JsonFileSaveStore.EditorFolderVariable)))
+                throw new InvalidOperationException("テストの保存先に替わっていません。本物の保存を消さないように止めます。");
             Delete(SavePath);
             Delete(SavePath + ".tmp");
             Delete(SavePath + ".broken");
