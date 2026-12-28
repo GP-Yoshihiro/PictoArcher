@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -56,11 +58,75 @@ namespace PictoArcher.Tests.PlayMode
             AssertCorners(DimmerOf(rankingFrame), letterbox.Board, "全画面の Ranking の暗い板");
             letterbox.Dispose();
 
+            // iPad の 3:4（1536×2048、#163）：盤面は高さいっぱい。枠と暗い板は盤面だけを覆い、左右の背景の上に出ない
+            var ipad = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, 1536, 2048);
+            Assert.AreEqual(new Rect(192f, 0f, 1152f, 2048f), ipad.Board);
+            ipad.Attach(homeFrame);
+            ipad.Attach(rankingFrame);
+            yield return null;
+            AssertInsideBoard(homeFrame, ipad.Board);
+            AssertInsideBoard(rankingFrame, ipad.Board);
+            AssertCorners(DimmerOf(rankingFrame), ipad.Board, "3:4 の Ranking の暗い板");
+            ipad.Dispose();
+
             // 元の画面の大きさに戻す（Root は画面の大きさが変わったときだけ合わせ直すので）
             var restore = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height);
             restore.Attach(homeFrame);
             restore.Attach(rankingFrame);
             restore.Dispose();
+        }
+
+        // 画面の大きさはテストから変えられないので、Root の持つ BoardAspectSystem にだけ別の比の画面を渡し、
+        // 次の LateTick で Root が今の画面に合わせ直すことを見る（#163）
+        [UnityTest]
+        public IEnumerator Root_KeepsTheBoardAspectInStepWithTheScreen()
+        {
+            yield return RootLoader.LoadToHome();
+            yield return null;
+
+            var root = Object.FindAnyObjectByType<RootScene>();
+            var pixelPerfect = Object.FindAnyObjectByType<PixelPerfectCamera>();
+            var sides = Object.FindAnyObjectByType<SideBackdropView>(FindObjectsInactive.Include);
+            var aspect = FieldOf<BoardAspectSystem>(root, "_boardAspect");
+            bool fills = BoardViewport.FillsHeight(Screen.width, Screen.height, pixelPerfect.refResolutionX, pixelPerfect.refResolutionY);
+            AssertFills(fills, pixelPerfect, sides, "始まったとき");
+
+            if (fills) aspect.LateTick(540, 960);
+            else aspect.LateTick(1536, 2048);
+            AssertFills(!fills, pixelPerfect, sides, "別の比の画面を渡したとき");
+
+            yield return null;   // この間に Root の LateTick が1回進む
+            AssertFills(fills, pixelPerfect, sides, "Root の LateTick のあと");
+        }
+
+        // 左右の背景をつなぎ忘れても、エラーを出してゲームは始まる（#163）
+        [UnityTest]
+        public IEnumerator Root_WithoutTheSideBackdrop_LogsAnErrorAndStillStarts()
+        {
+            yield return RootLoader.LoadToHome();
+            var root = Object.FindAnyObjectByType<RootScene>();
+            var context = FieldOf<GameContext>(root, "_context");
+            root.Dispose();
+            typeof(RootScene).GetField("_sideBackdrop", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(root, null);
+
+            LogAssert.Expect(LogType.Error, new Regex("SideBackdropView"));
+            root.Init(context);
+            Assert.IsTrue(root.IsInitialized);
+            Assert.Greater(root.BoardPixels.width, 0f, "UI の枠は今までどおり盤面に合う");
+            yield return null;   // LateTick も止まらない
+        }
+
+        static T FieldOf<T>(object owner, string name) where T : class
+        {
+            var value = owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner) as T;
+            Assert.IsNotNull(value, name);
+            return value;
+        }
+
+        static void AssertFills(bool fills, PixelPerfectCamera camera, SideBackdropView sides, string when)
+        {
+            Assert.AreEqual(fills ? PixelPerfectCamera.CropFrame.StretchFill : PixelPerfectCamera.CropFrame.Windowbox, camera.cropFrame, when + "の盤面の広げ方");
+            Assert.AreEqual(fills, sides.gameObject.activeSelf, when + "の左右の背景");
         }
 
         static RectTransform DimmerOf(BoardFrameView frame)

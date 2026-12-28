@@ -122,6 +122,7 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Result", typeof(ResultScene), "_retryIcon")]
         [TestCase("Result", typeof(ResultScene), "_homeIcon")]
         [TestCase("Root", typeof(RootScene), "_camera")]
+        [TestCase("Root", typeof(RootScene), "_sideBackdrop")]
         [TestCase("Battle", typeof(BattleScene), "_hitFeelSettings")]
         [TestCase("Battle", typeof(BattleScene), "_pauseIcon")]
         [TestCase("Ranking", typeof(RankingScene), "_view")]
