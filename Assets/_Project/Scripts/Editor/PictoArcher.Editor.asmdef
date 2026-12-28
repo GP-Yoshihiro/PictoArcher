@@ -3,7 +3,8 @@
     "rootNamespace": "PictoArcher.Editor",
     "references": [
         "PictoArcher.Core",
-        "PictoArcher.Game"
+        "PictoArcher.Game",
+        "Unity.2D.Sprite.Editor"
     ],
     "includePlatforms": [
         "Editor"

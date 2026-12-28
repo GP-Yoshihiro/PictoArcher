@@ -9,28 +9,41 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
+  m_Script: {fileID: 11500000, guid: 78d35adb352354c4fb401c020484e327, type: 3}
   m_Name: FloorTile
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: 16c2a2acc57bc475fb91df1e2d1fb1ec, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Transform:
-    e00: 1
-    e01: 0
-    e02: 0
-    e03: 0
-    e10: 0
-    e11: 1
-    e12: 0
-    e13: 0
-    e20: 0
-    e21: 0
-    e22: 1
-    e23: 0
-    e30: 0
-    e31: 0
-    e32: 0
-    e33: 1
-  m_InstancedGameObject: {fileID: 0}
-  m_Flags: 1
-  m_ColliderType: 0
+  m_EditorClassIdentifier: 
+  _pieces:
+  - {fileID: -5773225206912960540, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 885936881, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1580792603, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -1001756447, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -639485608, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -506625198, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1221631372, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -1285360239, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -497973697, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 499808579, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1980574787, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -2054281215, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1826245356, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 328906178, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -465040485, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1147211586, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -587274297, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1911123551, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1778821634, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 164077639, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1705173864, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -1146480308, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1573929794, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -1356563313, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1685014537, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1407559285, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1633554604, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1296668598, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1134913198, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: 1094924050, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -373701713, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  - {fileID: -1305405310, guid: 5d183fe35699a490b9fdc3369d18ed24, type: 3}
+  _columns: 4
+  _colliderType: 0

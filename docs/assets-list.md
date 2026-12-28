@@ -10,15 +10,21 @@ Unity Asset Store の無料の素材も、表記の要らないものは使っ�
 
 ## タイル・障害物
 
-すべて Kenney「Tiny Factory」（1.0、CC0。同梱の `License.txt` で確かめた）の 16×16 のタイル（`Tilemap/tilemap_packed.png`）から切り出した。タイルの番号は、シートの左上を 0 として横に数えた番号（12 枚で次の段）。大きさは差し替える前の仮の絵と同じにした（障害物の当たり判定は絵の大きさで決まるので、遊びの中身は変わらない）。色のルールに合わせ、黄・青・赤・緑・紫が目立つタイルは使っていない。
+すべて Atomic Realm「Industrial Tileset - Free」（v1.1.0、Unity Asset Store、無料）の工場のタイル（`Sprites/32p/A_Factory/` の前景 `1_Industrial_Tileset_1.png` と背景の層 `2_Industrial_Tileset_1_Background.png`）から、`tools/art/build_field_art.py` で作った。座標は元のシートの左上を (0, 0) とした画素の範囲。色のルールに合わせ、絵はすべて灰色に直した（元の絵はわずかに青・紫に寄った灰で、紺の画素もあるため）。灰と青緑のほかの画素がないことは、スクリプトが最後に数えて確かめる。障害物の大きさは前の絵と同じにした（当たり判定は絵の大きさで決まるので、遊びの中身は変わらない）。
+
+- 作り直し方：素材を Asset Store で My Assets に足し、Package Manager で Download する。できた `.unitypackage`（`~/Library/Unity/Asset Store-5.x/Atomic Realm/...`）を別のフォルダに展開し、`Sprites/32p/A_Factory/` の2枚を渡して `python3 tools/art/build_field_art.py <1_Industrial_Tileset_1.png> <2_Industrial_Tileset_1_Background.png>` を流す。そのあとエディタのメニュー PictoArcher → Field → Rebuild Field Tiles で、床と壁を 16×16 に切り分け、タイル・見た目の表・`Field_Test.prefab` を付け替える。素材そのもの（`.unitypackage` と展開したファイル）はリポジトリに入れない。
+- 例外と理由：下の6枚は、素材の絵を切り出して灰色に直しただけなので、素材のファイルそのものに近い（標準 EULA では、素材のファイルそのものを配ることが禁じられている）。今回だけの例外として、これを `Assets/_Project/Art/` に入れている。床と壁はマスの位置で切れ端を選ぶタイルにするので、Unity が切り分けられる形の絵がリポジトリに要るから。リポジトリが非公開になってから push する（12/24 の山田さんの指示）。
+- ネオンの線は青緑 (40, 215, 190) の1色だけ（設計書 v3 §5 の色の意味。意味の5色には入れない）。光らせず、明滅させない。
+- Dieselpunk と Steampunk のシートは、茶・橙・黄が多く色のルールに合わないので使わない。
 
 | ファイル | 入手先URL | ライセンス | 使用箇所 | 文字の確認 |
 |---|---|---|---|---|
-| `Assets/_Project/Art/Tiles/Floor.png`（16×16。タイル 3） | https://kenney.nl/assets/tiny-factory | CC0 | `Art/Tiles/FloorTile.asset`（`Prefabs/Field/Field_Test.prefab` の床の Tilemap）、`Data/Visuals/FieldVisual.asset` の床の枠 | 無地の床。文字なしを目で確認した |
-| `Assets/_Project/Art/Tiles/Wall.png`（16×16。タイル 84） | https://kenney.nl/assets/tiny-factory | CC0 | `Art/Tiles/WallTile.asset`（`Field_Test.prefab` の壁の Tilemap）、`FieldVisual.asset` の壁の枠 | 灰色の引き出しの棚。文字なしを目で確認した |
-| `Assets/_Project/Art/Tiles/Obstacle_Container.png`（32×32。タイル 73・73／85・85 を 2×2 に並べた） | https://kenney.nl/assets/tiny-factory | CC0 | `Data/Visuals/Obstacles/Container.asset` | 茶色の段ボール箱の山。文字なしを目で確認した |
-| `Assets/_Project/Art/Tiles/Obstacle_MachineBox.png`（32×32。タイル 46・47／58・59 を 2×2 に並べ、黄色の部分を灰色に塗り替え、上と左の切れ目を縁取りで閉じた） | https://kenney.nl/assets/tiny-factory | CC0 | `Data/Visuals/Obstacles/MachineBox.asset` | 灰色の機械。文字なしを目で確認した |
-| `Assets/_Project/Art/Tiles/Obstacle_Pillar.png`（16×32。タイル 72／84 を縦に並べた） | https://kenney.nl/assets/tiny-factory | CC0 | `Data/Visuals/Obstacles/Pillar.asset` | 背の高い灰色の棚。文字なしを目で確認した |
+| `Assets/_Project/Art/Tiles/Field_Floor.png`（64×128。背景の層の (128, 0)〜(192, 128) を暗い灰に） | https://assetstore.unity.com/packages/2d/environments/industrial-tileset-free-418542 | 標準 Unity Asset Store EULA（クレジット不要） | `Art/Tiles/FloorTile.asset`（16×16 の切れ端 32 枚。`Prefabs/Field/Field_Test.prefab` の床の Tilemap）、`Data/Visuals/FieldVisual.asset` の床の枠（`Field_Floor_Whole`） | A_Factory を6倍に拡大して1枚ずつ見た。パネルの線・通気口・小さな四角だけで文字なし |
+| `Assets/_Project/Art/Tiles/Field_Wall.png`（64×128。前景の (128, 0)〜(192, 128) を灰に） | 同上 | 同上 | `Art/Tiles/WallTile.asset`（16×16 の切れ端 32 枚。`Field_Test.prefab` の壁の Tilemap）、`FieldVisual.asset` の壁の枠（`Field_Wall_Whole`） | 同上 |
+| `Assets/_Project/Art/Tiles/Field_Neon.png`（1×1。青緑 (40, 215, 190)） | 同上（色だけ） | 同上 | `Field_Test.prefab` の `NeonEdges`（床の縁の4本の線） | 1色だけ |
+| `Assets/_Project/Art/Tiles/Obstacle_Container.png`（32×32。前景の (128, 32)〜(160, 64)） | 同上 | 同上 | `Data/Visuals/Obstacles/Container.asset` | 同上。外周 1px を明るい灰、上の縁の1つ内側の行を青緑にした |
+| `Assets/_Project/Art/Tiles/Obstacle_MachineBox.png`（32×32。前景の (160, 64)〜(192, 96)） | 同上 | 同上 | `Data/Visuals/Obstacles/MachineBox.asset` | 同上 |
+| `Assets/_Project/Art/Tiles/Obstacle_Pillar.png`（16×32。前景の (96, 48)〜(112, 80)） | 同上 | 同上 | `Data/Visuals/Obstacles/Pillar.asset` | 同上 |
 
 ## 強化のアイコン
 
