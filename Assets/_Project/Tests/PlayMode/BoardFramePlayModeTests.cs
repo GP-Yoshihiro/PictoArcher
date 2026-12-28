@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -72,6 +74,59 @@ namespace PictoArcher.Tests.PlayMode
             restore.Attach(homeFrame);
             restore.Attach(rankingFrame);
             restore.Dispose();
+        }
+
+        // 画面の大きさはテストから変えられないので、Root の持つ BoardAspectSystem にだけ別の比の画面を渡し、
+        // 次の LateTick で Root が今の画面に合わせ直すことを見る（#163）
+        [UnityTest]
+        public IEnumerator Root_KeepsTheBoardAspectInStepWithTheScreen()
+        {
+            yield return RootLoader.LoadToHome();
+            yield return null;
+
+            var root = Object.FindAnyObjectByType<RootScene>();
+            var pixelPerfect = Object.FindAnyObjectByType<PixelPerfectCamera>();
+            var sides = Object.FindAnyObjectByType<SideBackdropView>(FindObjectsInactive.Include);
+            var aspect = FieldOf<BoardAspectSystem>(root, "_boardAspect");
+            bool fills = BoardViewport.FillsHeight(Screen.width, Screen.height, pixelPerfect.refResolutionX, pixelPerfect.refResolutionY);
+            AssertFills(fills, pixelPerfect, sides, "始まったとき");
+
+            if (fills) aspect.LateTick(540, 960);
+            else aspect.LateTick(1536, 2048);
+            AssertFills(!fills, pixelPerfect, sides, "別の比の画面を渡したとき");
+
+            yield return null;   // この間に Root の LateTick が1回進む
+            AssertFills(fills, pixelPerfect, sides, "Root の LateTick のあと");
+        }
+
+        // 左右の背景をつなぎ忘れても、エラーを出してゲームは始まる（#163）
+        [UnityTest]
+        public IEnumerator Root_WithoutTheSideBackdrop_LogsAnErrorAndStillStarts()
+        {
+            yield return RootLoader.LoadToHome();
+            var root = Object.FindAnyObjectByType<RootScene>();
+            var context = FieldOf<GameContext>(root, "_context");
+            root.Dispose();
+            typeof(RootScene).GetField("_sideBackdrop", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(root, null);
+
+            LogAssert.Expect(LogType.Error, new Regex("SideBackdropView"));
+            root.Init(context);
+            Assert.IsTrue(root.IsInitialized);
+            Assert.Greater(root.BoardPixels.width, 0f, "UI の枠は今までどおり盤面に合う");
+            yield return null;   // LateTick も止まらない
+        }
+
+        static T FieldOf<T>(object owner, string name) where T : class
+        {
+            var value = owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner) as T;
+            Assert.IsNotNull(value, name);
+            return value;
+        }
+
+        static void AssertFills(bool fills, PixelPerfectCamera camera, SideBackdropView sides, string when)
+        {
+            Assert.AreEqual(fills ? PixelPerfectCamera.CropFrame.StretchFill : PixelPerfectCamera.CropFrame.Windowbox, camera.cropFrame, when + "の盤面の広げ方");
+            Assert.AreEqual(fills, sides.gameObject.activeSelf, when + "の左右の背景");
         }
 
         static RectTransform DimmerOf(BoardFrameView frame)

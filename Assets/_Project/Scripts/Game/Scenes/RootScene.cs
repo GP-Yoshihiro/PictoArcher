@@ -38,7 +38,10 @@ namespace PictoArcher.Game
             if (pixelPerfect != null)
             {
                 _boardFrames = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height, context.BoardFrames);
-                _boardAspect = new BoardAspectSystem(pixelPerfect, _sideBackdrop, Screen.width, Screen.height);
+                if (_sideBackdrop != null)
+                    _boardAspect = new BoardAspectSystem(pixelPerfect, _sideBackdrop, Screen.width, Screen.height);
+                else
+                    Debug.LogError("RootScene: SideBackdropView（左右の背景）がつながっていないので、iPad の比の画面で盤面を高さいっぱいにできません");
             }
             else
                 Debug.LogError("RootScene: カメラに PixelPerfectCamera がないので、UI を盤面に合わせられません");
