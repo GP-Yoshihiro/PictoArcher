@@ -89,6 +89,7 @@ namespace PictoArcher.Game
             _splitTracker = definition.Split == null ? null : new SplitTracker(definition.Split.HpThresholds);
             _behavior = definition.Behavior.Create();
             _animator = new CharacterSpriteAnimator(view.Sprite, definition.Visual);
+            view.ShowAura(definition.Visual.Scale);   // 足元の影と赤い縁取り（#161）。中ボス・ボスは影も倍率ぶん大きく
             if (definition.Motion != null)
             {
                 _motion = new ProceduralMotion(definition.Motion.Settings, StartPhaseOf(view.Position));
@@ -286,6 +287,7 @@ namespace PictoArcher.Game
             if (_deathRaised) return;
             _deathRaised = true;
             _view.Freeze();
+            _view.HideAura();   // やられの演出の間は影も縁取りも出さない
             ReleaseTelegraphs();
             _status.Clear();
             _glowUsed = false;   // 光っている途中で倒れても、やられの絵は体の色で出す
