@@ -97,6 +97,7 @@ M484 Games の「Explosion Set 1」「Explosion Set 2」（OpenGameArt、CC0）�
 | `Assets/_Project/Art/Placeholder/UI/MedalGold.png`・`MedalSilver.png`・`MedalBronze.png`（ランキングの 🥇🥈🥉。128×128） | なし（自作。`tools/art/build_medal_icons.py` で描いた） | なし（自作） | `UiIconVisual` の `_medalGold`・`_medalSilver`・`_medalBronze`（ランキングの1〜3位） | 灰色のリボンと、くすんだ金・銀・銅の面に順位の数字（ゲームと同じ数字のフォント）。数字のほかに文字なしを目で確認した。金は黄とまぎれないよう彩度を落とした。届いた絵があれば同じファイル名で上書きする |
 | `Assets/_Project/Art/Placeholder/UI/Music.png`・`MusicMute.png`・`VolumeMute.png`・`Minus.png`・`Plus.png`・`Back.png`（設定の ♪、消音の ♪ と 🔊、−、＋、←。128×128） | なし（自作。`tools/art/build_settings_icons.py` で描いた） | なし（自作） | `UiIconVisual` の `_music`・`_musicMute`・`_volumeMute`・`_minus`・`_plus`・`_back`（設定の画面） | 白い図形だけ。消音は × を添える。文字なしを目で確認した。届いた絵があれば同じファイル名で上書きする |
 | `Assets/_Project/Art/Placeholder/Effects/PullRing_0`〜`PullRing_5`（吸い寄せの渦、48×48・6コマ） | なし（自作。Pillow で描いた） | なし（自作） | `Data/Visuals/Effects/PullRing.asset`（強化「敵の死亡時に吸い寄せ」とカードの実演） | 縮む輪と回る腕だけ。白と濃い灰で、5色と文字なしを目で確認した |
+| `Assets/_Project/Art/Effects/CharacterAura.png`（体のまわりの縁取り。白い丸いぼかし、48×48）・`CharacterShadow.png`（足元の影。白い楕円のぼかし、32×12） | なし（自作。`tools/art/build_character_aura.py` で描いた） | なし（自作） | `Prefabs/Player/Player.prefab`・`Prefabs/Enemies/Chaser.prefab`・`ChaserLarge.prefab` の `CharacterAuraView`（色は `Data/Visuals/PlayerAura`・`EnemyAura` で塗る） | 白いぼかしだけ。文字なしを目で確認した |
 
 ## 音
 
