@@ -43,8 +43,9 @@ namespace PictoArcher.Tests.PlayMode
         /// <summary>テストが作った保存を消す（初めての起動と同じ状態にする）。</summary>
         public static void Clear()
         {
-            // 保存先を替えていないときに呼ばれても、本物の保存は消さない
-            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(JsonFileSaveStore.EditorFolderVariable)))
+            // 消す先が本物の保存なら、何も消さずに止める（保存先が替わっていないときも、替える仕組みが壊れたときも）
+            var real = Path.Combine(Application.persistentDataPath, JsonFileSaveStore.FileName);
+            if (Path.GetFullPath(SavePath) == Path.GetFullPath(real))
                 throw new InvalidOperationException("テストの保存先に替わっていません。本物の保存を消さないように止めます。");
             Delete(SavePath);
             Delete(SavePath + ".tmp");
