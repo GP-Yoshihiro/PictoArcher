@@ -7,13 +7,13 @@ PC 向けに、縦長のウィンドウで遊べるアプリを作る手順。
 | 項目 | 値 |
 |---|---|
 | ウィンドウ | 540×960（基準 270×480 の2倍）。起動はウィンドウ表示（Fullscreen Mode は Windowed）。大きさは変えられる |
-| 全画面 | 切り替えてよい（Allow Fullscreen Switch）。Pixel Perfect Camera（`Prefabs/System/MainCamera.prefab`、Crop Frame は Windowbox）が整数倍で拡大し、余りは黒い帯になる |
+| 全画面 | 切り替えてよい（Allow Fullscreen Switch）。Pixel Perfect Camera（`Prefabs/System/MainCamera.prefab`、Crop Frame は Windowbox）が整数倍で拡大し、余りは黒い帯になる。縦長で 9:16 より横に広い画面（iPad の 3:4 など）だけは、高さいっぱいに拡大して左右を背景の絵で埋める |
 | スプラッシュ画面 | 出さない（Show Splash Screen はオフ） |
 | 最初のシーン | Build の 0 番の `Root.unity`。そのあと Title、Home と進む |
 | スクリプトの実行方式 | Mono（PC 向けの既定） |
 | アプリ名 | Pictogunman（Product Name。OS がウィンドウやメニューに出す名前で、画面の中ではない） |
 
-ウィンドウの大きさを変えても 9:16 の比は保たれ、余りは黒い帯になる。
+ウィンドウの大きさを変えても盤面の 9:16 の比は保たれ、余りは黒い帯になる。ウィンドウを縦長のまま 9:16 より横に広げたとき（540×960 の横だけを広げたときも）は、黒い帯の代わりに、盤面が高さいっぱいに広がって左右に背景の絵が出る（#163）。横長にすると黒い帯に戻る。
 
 ## 用意するもの
 
