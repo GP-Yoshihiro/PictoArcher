@@ -379,6 +379,21 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Saving_DuringTests_LeavesTheRealSaveAlone()
+        {
+            string real = System.IO.Path.Combine(Application.persistentDataPath, JsonFileSaveStore.FileName);
+            bool existed = System.IO.File.Exists(real);
+            var before = System.IO.File.GetLastWriteTimeUtc(real);
+            yield return LoadRoot();
+            yield return StartWith("_launcherButton");
+            yield return WaitForActiveScene("Battle");
+            Assert.IsTrue(System.IO.File.Exists(JsonFileSaveStore.DefaultPath()), "武器を選んだら保存する");
+            Assert.AreNotEqual(real, JsonFileSaveStore.DefaultPath(), "テストの保存先は本物と別");
+            Assert.AreEqual(existed, System.IO.File.Exists(real), "本物の保存を作らない・消さない");
+            Assert.AreEqual(before, System.IO.File.GetLastWriteTimeUtc(real), "本物の保存に書かない");
+        }
+
+        [UnityTest]
         public IEnumerator Restart_KeepsTheLastWeapon()
         {
             yield return LoadRoot();

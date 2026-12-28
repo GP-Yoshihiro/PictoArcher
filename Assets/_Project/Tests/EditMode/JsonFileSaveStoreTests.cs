@@ -161,5 +161,25 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(0, data.Volume.MusicStep);
             Assert.AreEqual(VolumeSettings.Steps, data.Volume.EffectsStep);
         }
+
+        [Test] public void DefaultPath_WithoutEditorFolder_IsThePersistentPath()
+            => WithEditorFolder(null, () => Assert.AreEqual(Path.Combine(Application.persistentDataPath, "save.json"), JsonFileSaveStore.DefaultPath()));
+
+        [Test] public void DefaultPath_WithEditorFolder_IsInThatFolder()
+            => WithEditorFolder(_folder, () => Assert.AreEqual(_path, JsonFileSaveStore.DefaultPath()));
+
+        static void WithEditorFolder(string folder, System.Action check)
+        {
+            var before = System.Environment.GetEnvironmentVariable(JsonFileSaveStore.EditorFolderVariable);
+            System.Environment.SetEnvironmentVariable(JsonFileSaveStore.EditorFolderVariable, folder);
+            try
+            {
+                check();
+            }
+            finally
+            {
+                System.Environment.SetEnvironmentVariable(JsonFileSaveStore.EditorFolderVariable, before);
+            }
+        }
     }
 }
