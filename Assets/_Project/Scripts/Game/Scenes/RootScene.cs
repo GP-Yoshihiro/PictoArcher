@@ -19,6 +19,7 @@ namespace PictoArcher.Game
         Vector3 _cameraHome;
         AudioSystem _audio;
         BoardFrameSystem _boardFrames;
+        float _boardHeightUnits;
         BoardAspectSystem _boardAspect;
 
         /// <summary>Root から再生したとき（ビルドも同じ）に最初に開く中身のシーン。</summary>
@@ -38,6 +39,8 @@ namespace PictoArcher.Game
             if (pixelPerfect != null)
             {
                 _boardFrames = new BoardFrameSystem(pixelPerfect.refResolutionX, pixelPerfect.refResolutionY, Screen.width, Screen.height, context.BoardFrames);
+                _boardHeightUnits = (float)pixelPerfect.refResolutionY / pixelPerfect.assetsPPU;
+                FitBoardScale();
                 if (_sideBackdrop != null)
                     _boardAspect = new BoardAspectSystem(pixelPerfect, _sideBackdrop, Screen.width, Screen.height);
                 else
@@ -64,9 +67,16 @@ namespace PictoArcher.Game
             if (_camera.position != position) _camera.position = position;
             _audio.SetVolume(_context.Volume.Music, _context.Volume.Effects);
             _audio.LateTick(deltaTime);
-            _boardFrames?.LateTick(Screen.width, Screen.height);
+            if (_boardFrames != null)
+            {
+                _boardFrames.LateTick(Screen.width, Screen.height);
+                FitBoardScale();
+            }
             _boardAspect?.LateTick(Screen.width, Screen.height);
         }
+
+        // 指の移動を盤面の距離に直す比を、黒い帯を除いた盤面の高さに合わせる
+        void FitBoardScale() => _context.BoardScale.Fit(_boardFrames.Board.height, _boardHeightUnits);
 
         public override void Dispose()
         {

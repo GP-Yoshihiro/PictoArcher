@@ -29,7 +29,7 @@ namespace PictoArcher.Game
             _guide.Tick(deltaTime, _player.Position);
             if (_guide.IsVisible)
             {
-                _view.Show(_guide.HighlightedKey, _guide.DragOffset);
+                _view.Show(_guide.HighlightedKey, _guide.DragOffset, _guide.HandPressed);
                 return;
             }
             _view.Hide();

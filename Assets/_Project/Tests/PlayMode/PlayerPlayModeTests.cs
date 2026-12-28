@@ -25,7 +25,7 @@ namespace PictoArcher.Tests.PlayMode
         sealed class FakeInput : IMoveInput
         {
             public Vector2 Move;
-            public Vector2 ReadMove(float dragRadiusPixels) => Move;
+            public Vector2 ReadMove(float sensitivity, float maxSpeed, float deltaTime) => Move;
         }
 
         sealed class FakeEnemy : IEnemyTarget

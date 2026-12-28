@@ -37,6 +37,9 @@ namespace PictoArcher.Game
         /// <summary>UI の枠を盤面に合わせる頼み（全体で1つ）。戦いの途中で UI を作った System が頼み、RootScene の BoardFrameSystem が取り出して合わせる。</summary>
         public BoardFrameRequests BoardFrames { get; } = new BoardFrameRequests();
 
+        /// <summary>画面の 1 ピクセルが盤面の何ユニットか（全体で1つ）。RootScene が画面の大きさに合わせて直し、プレイヤーの移動の入力が読む。</summary>
+        public BoardScale BoardScale { get; } = new BoardScale();
+
         /// <summary>音の頼み（全体で1つ）。シーンや System が頼み、RootScene の AudioSystem が取り出して鳴らす。</summary>
         public AudioRequests Audio { get; } = new AudioRequests();
 

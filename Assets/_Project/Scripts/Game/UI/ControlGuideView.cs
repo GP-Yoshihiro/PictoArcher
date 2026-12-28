@@ -16,6 +16,7 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("矢印キー1つを光らせる長さ（秒）")] float _stepSeconds = 0.6f;
         [SerializeField, Tooltip("プレイヤーが始めの位置からこれだけ動いたら消す（ユニット）")] float _dismissDistance = 0.5f;
         [SerializeField, Range(0f, 1f), Tooltip("光っていないキーの不透明度")] float _dimAlpha = 0.35f;
+        [SerializeField, Range(0f, 1f), Tooltip("指を上げて戻る間の手の不透明度（押している間は 1）")] float _liftedHandAlpha = 0.45f;
 
         RectTransform _handTransform;
         Vector2 _handHome;
@@ -35,7 +36,7 @@ namespace PictoArcher.Game
             gameObject.SetActive(true);
         }
 
-        public void Show(int highlightedKey, Vector2 dragOffset)
+        public void Show(int highlightedKey, Vector2 dragOffset, bool handPressed)
         {
             if (highlightedKey != _shownKey)
             {
@@ -48,6 +49,13 @@ namespace PictoArcher.Game
                 }
             }
             _handTransform.anchoredPosition = _handHome + dragOffset * _handTravel;
+            var handColor = _hand.color;
+            float handAlpha = handPressed ? 1f : _liftedHandAlpha;
+            if (handColor.a != handAlpha)
+            {
+                handColor.a = handAlpha;
+                _hand.color = handColor;
+            }
         }
 
         public void Hide() => gameObject.SetActive(false);
