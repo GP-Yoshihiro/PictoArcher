@@ -50,8 +50,37 @@ namespace PictoArcher.Tests.EditMode
             AssertRect(new Rect(135, 0, 270, 480), BoardViewport.Calculate(541, 480, RefWidth, RefHeight));
         }
 
+        // iPad のような縦長で 9:16 より幅の広い画面（#163）：高さいっぱいに広げ、余りは左右だけ
+        [TestCase(1536, 2048, 192, 1152)]
+        [TestCase(720, 960, 90, 540)]
+        [TestCase(2048, 2732, 256, 1536.75f)]
+        [TestCase(1488, 2266, 107, 1274.625f)]
+        public void PortraitWiderThanTheBoard_FillsTheHeight(int screenWidth, int screenHeight, float x, float width)
+        {
+            var board = BoardViewport.Calculate(screenWidth, screenHeight, RefWidth, RefHeight);
+            AssertRect(new Rect(x, 0, width, screenHeight), board);
+            Assert.AreEqual(9f / 16f, board.width / board.height, 1e-5f, "盤面の比は 9:16 のまま");
+        }
+
+        [TestCase(1536, 2048, true)]
+        [TestCase(720, 960, true)]
+        [TestCase(541, 960, true)]
+        [TestCase(1000, 1000, true)]
+        [TestCase(540, 960, false)]
+        [TestCase(1080, 1920, false)]
+        [TestCase(600, 2000, false)]
+        [TestCase(1001, 1000, false)]
+        [TestCase(1512, 982, false)]
+        [TestCase(1920, 1080, false)]
+        public void FillsHeight_OnlyOnPortraitScreensWiderThanTheBoard(int screenWidth, int screenHeight, bool expected)
+        {
+            Assert.AreEqual(expected, BoardViewport.FillsHeight(screenWidth, screenHeight, RefWidth, RefHeight));
+        }
+
         [Test] public void NonPositiveReference_Throws()
         {
+            Assert.Throws<ArgumentOutOfRangeException>(() => BoardViewport.FillsHeight(540, 960, 0, RefHeight));
+            Assert.Throws<ArgumentOutOfRangeException>(() => BoardViewport.FillsHeight(540, 960, RefWidth, -1));
             Assert.Throws<ArgumentOutOfRangeException>(() => BoardViewport.Calculate(540, 960, 0, RefHeight));
             Assert.Throws<ArgumentOutOfRangeException>(() => BoardViewport.Calculate(540, 960, RefWidth, -1));
         }
