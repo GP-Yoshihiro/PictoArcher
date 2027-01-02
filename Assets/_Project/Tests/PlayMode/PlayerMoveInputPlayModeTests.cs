@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using PictoArcher.Core;
 using PictoArcher.Game;
@@ -6,11 +7,12 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace PictoArcher.Tests.PlayMode
 {
     /// <summary>
-    /// 指（マウス）の動きについてくる移動（#159）。仮想のマウスを足して PlayerMoveInput を直接読む。
+    /// 指（マウス）の動きについてくる移動（#159）と、コントロールパッド（#177）。仮想のマウスを足して PlayerMoveInput を直接読む。
     /// 540×960 のウィンドウと同じ比（盤面 30 ユニットが 960 ピクセル＝1 ユニット 32 ピクセル）。
     /// </summary>
     public class PlayerMoveInputPlayModeTests
@@ -20,6 +22,8 @@ namespace PictoArcher.Tests.PlayMode
         const float Dt = 0.5f;   // 1フレームで最大 3 ユニット
 
         Mouse _mouse;
+        BoardScale _scale;
+        PlayerStats _stats;
         PlayerMoveInput _input;
         InputSettings.BackgroundBehavior _savedBackground;
         InputSettings.EditorInputBehaviorInPlayMode _savedEditorBehavior;
@@ -37,14 +41,16 @@ namespace PictoArcher.Tests.PlayMode
 
             _mouse = InputSystem.AddDevice<Mouse>();
             _mouse.MakeCurrent();
-            var scale = new BoardScale();
-            scale.Fit(960f, 30f);
-            _input = new PlayerMoveInput(scale);
+            _scale = new BoardScale();
+            _scale.Fit(960f, 30f);
+            _stats = ScriptableObject.CreateInstance<PlayerStats>();
+            _input = new PlayerMoveInput(_scale, _stats, ControlMode.FingerFollow);
         }
 
         [TearDown]
         public void TearDown()
         {
+            Object.DestroyImmediate(_stats);
             InputSystem.RemoveDevice(_mouse);
             var settings = InputSystem.settings;
             settings.backgroundBehavior = _savedBackground;
@@ -54,11 +60,60 @@ namespace PictoArcher.Tests.PlayMode
         void Queue(Vector2 position, bool pressed) =>
             InputSystem.QueueStateEvent(_mouse, new MouseState { position = position }.WithButton(MouseButton.Left, pressed));
 
-        Vector2 Frame(Vector2 position, bool pressed)
+        Vector2 Frame(Vector2 position, bool pressed, float sensitivity = Sensitivity)
         {
             Queue(position, pressed);
             InputSystem.Update();
-            return _input.ReadMove(Sensitivity, MaxSpeed, Dt);
+            return _input.ReadMove(sensitivity, MaxSpeed, Dt);
+        }
+
+        // 感度 2 なら、指の動きの2倍動く（32 ピクセル＝1 ユニット → 2 ユニット＝1フレームの上限 3 の 2/3）
+        [Test]
+        public void Sensitivity_MultipliesTheFingerMovement()
+        {
+            Frame(new Vector2(200f, 300f), true, 2f);
+            Assert.AreEqual(2f / 3f, Frame(new Vector2(232f, 300f), true, 2f).x, 1e-3f);
+            Assert.AreEqual(0f, Frame(new Vector2(232f, 300f), true, 2f).x, 1e-3f);
+        }
+
+        // 画面の高さが2倍なら、同じ盤面の距離は2倍のピクセル（64 ピクセル＝1 ユニット）
+        [Test]
+        public void TallerScreen_MovesTheSameBoardDistance()
+        {
+            _scale.Fit(1920f, 30f);
+            Frame(new Vector2(400f, 600f), true);
+            Assert.AreEqual(1f / 3f, Frame(new Vector2(464f, 600f), true).x, 1e-3f);
+        }
+
+        // 押したまま画面の大きさが変わっても、指が動いていなければ動かない
+        [Test]
+        public void ScreenResizedWhileHeld_DoesNotJump()
+        {
+            Frame(new Vector2(400f, 600f), true);
+            _scale.Fit(1920f, 30f);
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(400f, 600f), true));
+        }
+
+        /// <summary>ゲームごと終わるときは、シーンの片付けより先に絵が消えることがある。そのときも例外を出さない。</summary>
+        [Test]
+        public void PadSystem_Dispose_IsSafe_WhenViewIsAlreadyDestroyed()
+        {
+            var icons = ScriptableObject.CreateInstance<UiIconVisual>();
+            var root = new GameObject("MovePad", typeof(RectTransform));
+            root.SetActive(false);   // 絵をつなぐ前に動き出さないように
+            var view = root.AddComponent<MovePadView>();
+            foreach (var field in new[] { "_base", "_knob" })
+            {
+                var image = new GameObject(field, typeof(RectTransform)).AddComponent<Image>();
+                image.transform.SetParent(root.transform, false);
+                typeof(MovePadView).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(view, image);
+            }
+            var system = new MovePadSystem(view, icons, _input);
+
+            Object.DestroyImmediate(root);
+
+            Assert.DoesNotThrow(() => system.Dispose());
+            Object.DestroyImmediate(icons);
         }
 
         [Test]
@@ -75,11 +130,67 @@ namespace PictoArcher.Tests.PlayMode
         }
 
         [Test]
-        public void FastDrag_IsCapped_AndStopsWhenFingerStops()
+        public void FastDrag_IsCapped_AndCatchesUpWhileHeld()
         {
             Frame(new Vector2(100, 100), true);
-            Assert.AreEqual(1f, Frame(new Vector2(900, 100), true).magnitude, 1e-4f);   // 上限まで
-            Assert.AreEqual(Vector2.zero, Frame(new Vector2(900, 100), true));          // 指を止めたら遅れた分は捨てて止まる
+            // 指が 5 ユニット分動いた。1フレームで動けるのは 3 ユニット
+            Assert.AreEqual(1f, Frame(new Vector2(260, 100), true).x, 1e-4f);
+            Assert.AreEqual(2f, Frame(new Vector2(260, 100), true).x * MaxSpeed * Dt, 1e-3f, "止めた指に、残りの 2 ユニットで追いつく");
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(260, 100), true), "追いついたら止まる");
+        }
+
+        [Test]
+        public void FastDrag_ThenReverse_TurnsAtOnce()
+        {
+            Frame(new Vector2(100, 100), true);
+            Frame(new Vector2(420, 100), true);   // 10 ユニット分。7 ユニット遅れている
+            Assert.AreEqual(-1f, Frame(new Vector2(388, 100), true).x * MaxSpeed * Dt, 1e-3f, "遅れた分は捨てて、逆へ 1 ユニット");
+        }
+
+        [Test]
+        public void FastDrag_ThenRelease_StopsAtOnce()
+        {
+            Frame(new Vector2(100, 100), true);
+            Frame(new Vector2(420, 100), true);
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(420, 100), false));
+        }
+
+        [Test]
+        public void Restart_WhileHeld_DropsTheRest_AndFollowsAgain()
+        {
+            Frame(new Vector2(100, 100), true);
+            Frame(new Vector2(420, 100), true);
+            _input.Restart(ControlMode.FingerFollow);   // カード選びや ⏸ で止まったとき
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(800, 100), true), "止まっている間の指の動きは使わない");
+            Assert.AreEqual(1f, Frame(new Vector2(832, 100), true).x * MaxSpeed * Dt, 1e-3f);
+        }
+
+        [Test]
+        public void Pad_AppearsAtTheFinger_MovesAtFullSpeed_AndDisappears()
+        {
+            _input.Restart(ControlMode.Pad);
+            Assert.IsFalse(_input.IsPadHeld);
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(200, 300), true));
+            Assert.IsTrue(_input.IsPadHeld);
+            Assert.AreEqual(0f, Vector2.Distance(new Vector2(200, 300), _input.PadCenterPixels), 1e-2f, "触れた所に出る");
+            Assert.AreEqual(64f, _input.PadRadiusPixels, 1e-3f);
+
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(205, 300), true), "少しのずれでは動かない");
+            Assert.AreEqual(Vector2.right, Frame(new Vector2(232, 300), true), "浅く倒しても同じ速さ");
+            Assert.AreEqual(Vector2.right, Frame(new Vector2(232, 300), true), "倒している間は動き続ける");
+            Assert.AreEqual(32f, _input.PadKnobPixels.x, 1e-2f);
+            Assert.AreEqual(0f, Vector2.Distance(Vector2.up, Frame(new Vector2(200, 350), true)), 1e-3f, "向きを変えられる");
+
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(200, 350), false));
+            Assert.IsFalse(_input.IsPadHeld, "離すと消える");
+        }
+
+        [Test]
+        public void FingerFollow_NeverShowsThePad()
+        {
+            Frame(new Vector2(200, 300), true);
+            Frame(new Vector2(300, 300), true);
+            Assert.IsFalse(_input.IsPadHeld);
         }
 
         // カード選択や一時停止の間は ReadMove が呼ばれない。その間に指を離して別の所を押し直しても、跳ばない。

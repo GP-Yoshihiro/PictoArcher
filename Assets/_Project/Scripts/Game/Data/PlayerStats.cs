@@ -12,11 +12,17 @@ namespace PictoArcher.Game
         [SerializeField, FormerlySerializedAs("moveFireRateMultiplier")] float _moveFireRateMultiplier = 1f;
         [SerializeField, FormerlySerializedAs("invulnerabilitySeconds")] float _invulnerabilitySeconds = 0.6f;
         [SerializeField, Tooltip("指の移動に掛ける倍率。1 で指と自キャラが盤面の上で同じ距離だけ動く（速さの上限は moveSpeed）")] float _dragSensitivity = 1f;
+        [SerializeField, Tooltip("指の追従：指がこれより大きく逆へ戻ったら、遅れた分を捨てて向きを変える（ユニット）")] float _dragReverseSlack = 0.05f;
+        [SerializeField, Tooltip("コントロールパッドの円の半径（ユニット）")] float _padRadius = 2f;
+        [SerializeField, Tooltip("コントロールパッドの遊び。中心からこれより近いときは動かない（ユニット）")] float _padDeadZone = 0.4f;
 
         public int MaxHp => _maxHp;
         public float MoveSpeed => _moveSpeed;
         public float MoveFireRateMultiplier => _moveFireRateMultiplier;
         public float InvulnerabilitySeconds => _invulnerabilitySeconds;
         public float DragSensitivity => _dragSensitivity;
+        public float DragReverseSlack => _dragReverseSlack;
+        public float PadRadius => _padRadius;
+        public float PadDeadZone => _padDeadZone;
     }
 }

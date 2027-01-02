@@ -41,6 +41,7 @@ namespace PictoArcher.Game
         [SerializeField] CardSelectView _cardSelect;
         [SerializeField] UiIconVisual _icons;
         [SerializeField] ControlGuideView _controlGuideView;
+        [SerializeField, Tooltip("触れた所に出るコントロールパッド（設定で選んだときだけ）")] MovePadView _movePadView;
         [SerializeField] DamageNumberSettings _damageNumberSettings;
         [SerializeField, Tooltip("ヒットストップと画面の揺れの調整値")] HitFeelSettings _hitFeelSettings;
         [SerializeField, Tooltip("デバッグ用の始め方。空か無効なら使わない")] DebugRunSettings _debugSettings;
@@ -52,6 +53,7 @@ namespace PictoArcher.Game
         PauseKeyInput _pauseKey;
         EnemyRegistry _enemies;
         PlayerProjectileSystem _shots;
+        PlayerMoveInput _moveInput;
         PlayerSystem _player;
         ObstacleSystem _obstacles;
         FieldLightingSystem _lighting;
@@ -69,6 +71,7 @@ namespace PictoArcher.Game
         RunSystem _runSystem;
         HudSystem _hudSystem;
         ControlGuideSystem _controlGuide;
+        MovePadSystem _movePad;
         DamageNumberSystem _damageNumbers;
         HitFeelSystem _hitFeel;
         BattleSoundSystem _sounds;
@@ -87,7 +90,8 @@ namespace PictoArcher.Game
             // 武器はプレイの前に選んだもの（GameContext.Weapon）
             var weapon = _weapons.DefinitionOf(_context.Weapon);
             _shots = new PlayerProjectileSystem(_enemies, _shotPrefab, _shotEffectPrefab);
-            _player = new PlayerSystem(_playerPrefab, _run.PlayerStart, _playerStats, _playerVisual.For(weapon.Id), weapon.Create(), new PlayerMoveInput(context.BoardScale), _enemies, _shots);
+            _moveInput = new PlayerMoveInput(context.BoardScale, _playerStats, context.Control);
+            _player = new PlayerSystem(_playerPrefab, _run.PlayerStart, _playerStats, _playerVisual.For(weapon.Id), weapon.Create(), _moveInput, _enemies, _shots);
             _obstacles = new ObstacleSystem(_obstaclePrefab, _obstacleRoot, _obstacleSettings, _player);
             _lighting = new FieldLightingSystem(_fieldLight, _fieldVisual);
             _enemyShots = new EnemyProjectileSystem(_player);
@@ -117,6 +121,7 @@ namespace PictoArcher.Game
             _runSystem = new RunSystem(_run, _waves, _player, startWave, _tutorial);
             _hudSystem = new HudSystem(_hud, _hudStatus, _headHpPrefab, _player, _player, _runSystem, _enemySystem, _levelUp, _skills, _icons, _context.Weapon);
             _controlGuide = new ControlGuideSystem(_controlGuideView, _icons, _player, playTutorial);
+            _movePad = new MovePadSystem(_movePadView, _icons, _moveInput);
             _damageNumbers = new DamageNumberSystem(_enemySystem, _damageNumberSettings);
             _hitFeel = new HitFeelSystem(_enemySystem, _player, _context.Clock, _context.Shake, _hitFeelSettings);
             _sounds = new BattleSoundSystem(_enemySystem, _player, _pickups, _levelUp, _runSystem, _context.Weapon, _context.Audio);
@@ -143,7 +148,8 @@ namespace PictoArcher.Game
             // ボタンの記録はいつも取り出して捨てるので、|（両方を必ず読む）でつなぐ
             bool pausePressed = _pauseButton.ConsumeClicked() | _pauseKey.WasPressed();
             // Pause の間に揺れたまま止まって見えないよう、開くときは揺れを止める
-            if (pausePressed && !choosing && !_leaving && _context.OpenOverlay(OverlayId.Pause))
+            bool pausing = pausePressed && !choosing && !_leaving && _context.OpenOverlay(OverlayId.Pause);
+            if (pausing)
             {
                 _hitFeel.ClearShake();
                 _context.Audio.Play(SoundId.Button);
@@ -170,6 +176,9 @@ namespace PictoArcher.Game
             _cardSelect.Animate(_context.Clock.UnscaledDeltaTime);
             _hudSystem.Tick(deltaTime);
             _controlGuide.Tick(deltaTime);
+            // 入力を読まなくなる間（カード選び・Pause・倒れたあと）は指を離したことにして、パッドも消す
+            if (pausing || _levelUp.IsChoosing || !_player.IsAlive) _moveInput.Restart(_context.Control);
+            _movePad.Tick(deltaTime);
             _damageNumbers.Tick(deltaTime);
             _hitFeel.Tick(deltaTime);
             _sounds.Tick(deltaTime);
@@ -231,6 +240,8 @@ namespace PictoArcher.Game
         {
             // 止まっている間（Pause の読み込み中）に ⏸ をもう一度押していても、閉じた直後に開き直さないよう捨てる。
             _pauseButton.ConsumeClicked();
+            // ⏸ の ⚙ で操作方法を変えていたら、ここから新しいほうで動かす
+            _moveInput.Restart(_context.Control);
             // 🏠・↻ は次の Tick の頭で受ける（閉じたのと同じフレームでは、ほかの依頼が受け付けられないことがあるため）
             if (id == OverlayId.Pause && (result == PauseScene.HomeResult || result == PauseScene.RestartResult)) _quitRequest = result;
         }
@@ -241,6 +252,7 @@ namespace PictoArcher.Game
             _sounds.Dispose();
             _hitFeel.Dispose();
             _damageNumbers.Dispose();
+            _movePad.Dispose();
             _hudSystem.Dispose();
             _runSystem.FinalCleared -= HandleFinalCleared;
             _runSystem.RestStarted -= HandleRestStarted;

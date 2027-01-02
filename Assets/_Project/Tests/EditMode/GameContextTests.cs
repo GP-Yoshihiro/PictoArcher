@@ -275,18 +275,39 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(6, context.Volume.EffectsStep);
         }
 
-        [Test] public void ChangeVolume_DoesNotSave_UntilSaveVolume()
+        [Test] public void ChangeVolume_DoesNotSave_UntilSaveSettings()
         {
             var store = new MemoryStore();
             var (_, context) = Running(store: store);
             context.ChangeVolume(new VolumeSettings(3, 5));
             Assert.AreEqual(3, context.Volume.MusicStep);
             Assert.AreEqual(0, store.SaveCount, "動かしている間は保存しない");
-            context.SaveVolume();
+            context.SaveSettings();
             Assert.AreEqual(1, store.SaveCount);
             Assert.AreEqual(3, store.Saved.Volume.MusicStep);
-            context.SaveVolume();
+            context.SaveSettings();
             Assert.AreEqual(1, store.SaveCount, "変わっていなければ保存しない");
+        }
+
+        [Test] public void Control_StartsWithFingerFollow_AndIsReadFromTheSave()
+        {
+            Assert.AreEqual(ControlMode.FingerFollow, Running().Item2.Control);
+            var (_, context) = Running(new SaveData(0, false, 0f, 0, "Gun", control: ControlMode.Pad));
+            Assert.AreEqual(ControlMode.Pad, context.Control);
+        }
+
+        [Test] public void ChangeControl_IsSavedOnce_AndOtherSavesKeepIt()
+        {
+            var store = new MemoryStore();
+            var (_, context) = Running(store: store);
+            context.ChangeControl(ControlMode.Pad);
+            Assert.AreEqual(0, store.SaveCount, "設定を閉じるまで保存しない");
+            context.SaveSettings();
+            context.SaveSettings();
+            Assert.AreEqual(1, store.SaveCount, "変わっていなければ保存しない");
+            Assert.AreEqual(ControlMode.Pad, store.Saved.Control);
+            context.SelectWeapon(WeaponId.Laser);
+            Assert.AreEqual(ControlMode.Pad, store.Saved.Control, "ほかの保存で消えない");
         }
 
         [Test] public void OtherSaves_KeepTheRankingStatsAndVolume()

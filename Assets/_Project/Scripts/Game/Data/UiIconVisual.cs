@@ -66,6 +66,12 @@ namespace PictoArcher.Game
         [SerializeField, Tooltip("− 下げる")] Sprite _minus;
         [SerializeField, Tooltip("＋ 上げる")] Sprite _plus;
         [SerializeField, Tooltip("← 閉じて戻る")] Sprite _back;
+        [SerializeField, Tooltip("操作方法：指の追従（手と左右の矢印）")] Sprite _controlFollow;
+        [SerializeField, Tooltip("操作方法：コントロールパッド（円とつまみ）")] Sprite _controlPad;
+
+        [Header("コントロールパッド")]
+        [SerializeField, Tooltip("土台の円")] Sprite _padBase;
+        [SerializeField, Tooltip("つまみ")] Sprite _padKnob;
 
         [Header("操作案内")]
         [SerializeField, Tooltip("矢印キー（上向き。回して4方向に使う。キーに英字を描かない）")] Sprite _guideArrowKey;
@@ -151,6 +157,10 @@ namespace PictoArcher.Game
         public Sprite Minus => _minus;
         public Sprite Plus => _plus;
         public Sprite Back => _back;
+        public Sprite ControlFollow => _controlFollow;
+        public Sprite ControlPad => _controlPad;
+        public Sprite PadBase => _padBase;
+        public Sprite PadKnob => _padKnob;
 
         public Sprite GuideArrowKey => _guideArrowKey;
         public Sprite GuideMouse => _guideMouse;

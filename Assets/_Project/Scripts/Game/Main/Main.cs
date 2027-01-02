@@ -11,6 +11,9 @@ namespace PictoArcher.Game
     [DefaultExecutionOrder(-10000)]
     public sealed class Main : MonoBehaviour
     {
+        // iPhone・iPad は指定しないと毎秒30コマになり、指の動きに遅れて見える。PC は画面の書き換えに合わせる（vSync）
+        const int MobileFrameRate = 60;
+
         GameClock _clock;
         SceneTransform _transform;
 
@@ -24,6 +27,7 @@ namespace PictoArcher.Game
 
         void Awake()
         {
+            if (Application.isMobilePlatform) Application.targetFrameRate = MobileFrameRate;
             _clock = new GameClock();
             var flow = new SceneFlow<SceneId, OverlayId>();
             // 保存を読み込んで、前回の記録と武器から始める

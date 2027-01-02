@@ -162,6 +162,31 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(VolumeSettings.Steps, data.Volume.EffectsStep);
         }
 
+        [Test] public void Control_RoundTrips()
+        {
+            new JsonFileSaveStore(_path).Save(new SaveData(0, false, 0f, 0, "Gun", control: ControlMode.Pad));
+            Assert.AreEqual(ControlMode.Pad, new JsonFileSaveStore(_path).Load().Control);
+        }
+
+        [Test] public void Load_Version3_KeepsRankingAndVolume_AndStartsWithFingerFollow()
+        {
+            var ranking = new[] { new RankingEntry(30, false, 500f, "Gun") };
+            new JsonFileSaveStore(_path).Save(new SaveData(30, false, 0f, 7, "Laser", true, ranking, new PlayStats(6, 0, 900, 4000f), new VolumeSettings(2, 9), ControlMode.Pad));
+            // 版3 のファイルには _control がない
+            string json = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(_path), "\"_control\":\\s*1", "\"_old\":1")
+                .Replace("\"_version\": " + SaveFile.CurrentVersion, "\"_version\": 3").Replace("\"_version\":" + SaveFile.CurrentVersion, "\"_version\":3");
+            StringAssert.DoesNotContain("_control", json);
+            Assert.AreEqual(3, JsonUtility.FromJson<SaveFile>(json).Version);
+            File.WriteAllText(_path, json);
+            var data = new JsonFileSaveStore(_path).Load();
+            Assert.AreEqual(ControlMode.FingerFollow, data.Control);
+            Assert.AreEqual(30, data.Ranking[0].ReachedWave);
+            Assert.AreEqual(6, data.Stats.Plays);
+            Assert.AreEqual(2, data.Volume.MusicStep);
+            Assert.AreEqual(7, data.Coins);
+            Assert.AreEqual("Laser", data.Weapon);
+        }
+
         [Test] public void DefaultPath_WithoutEditorFolder_IsThePersistentPath()
             => WithEditorFolder(null, () => Assert.AreEqual(Path.Combine(Application.persistentDataPath, "save.json"), JsonFileSaveStore.DefaultPath()));
 

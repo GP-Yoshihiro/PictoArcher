@@ -54,6 +54,10 @@ MonoBehaviour:
   _minus: {fileID: 21300000, guid: 7b83d8938efa040c4b010226309e1280, type: 3}
   _plus: {fileID: 21300000, guid: d8af136fe9d274410a0dc18092245d8d, type: 3}
   _back: {fileID: 21300000, guid: 57ea10a443b0849709d649d2f6f16d58, type: 3}
+  _controlFollow: {fileID: 21300000, guid: 157007bf23c340b7b57f090c4966d003, type: 3}
+  _controlPad: {fileID: 21300000, guid: 3597e39d9ea04c0bb8137f8869976835, type: 3}
+  _padBase: {fileID: 21300000, guid: dc1fa069d3bc430eb447c17c3969afef, type: 3}
+  _padKnob: {fileID: 21300000, guid: 2eece2ae9d5e4a4295df5c54602fe3e9, type: 3}
   _guideArrowKey: {fileID: 21300000, guid: d648fbe7147c47d1b9fdfc8c92971316, type: 3}
   _guideMouse: {fileID: 21300000, guid: 2be3dcb5596d4de1a8bf7fc6d0806a87, type: 3}
   _guideHand: {fileID: 21300000, guid: c855676cecde43d48cd1a3a9400ad5b3, type: 3}

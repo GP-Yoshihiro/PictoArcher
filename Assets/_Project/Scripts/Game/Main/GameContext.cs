@@ -11,6 +11,7 @@ namespace PictoArcher.Game
         readonly ISaveStore _saves;
         readonly RankingTable _ranking;
         VolumeSettings _savedVolume;
+        ControlMode _savedControl;
 
         /// <summary>saved は起動のときに読み込んだ保存。saves が null なら保存しない（テスト用）。</summary>
         public GameContext(SceneFlow<SceneId, OverlayId> flow, GameClock clock, SaveData saved, ISaveStore saves = null)
@@ -27,6 +28,8 @@ namespace PictoArcher.Game
             Stats = saved.Stats;
             Volume = saved.Volume;
             _savedVolume = saved.Volume;
+            Control = saved.Control;
+            _savedControl = saved.Control;
         }
 
         public GameClock Clock { get; }
@@ -83,13 +86,19 @@ namespace PictoArcher.Game
         /// <summary>音量の設定。RootScene が毎フレーム AudioSystem に渡す。</summary>
         public VolumeSettings Volume { get; private set; }
 
-        /// <summary>音量を変える（すぐ音に効く）。保存はしない。動かし終えたら SaveVolume を呼ぶ。</summary>
+        /// <summary>音量を変える（すぐ音に効く）。保存はしない。動かし終えたら SaveSettings を呼ぶ。</summary>
         public void ChangeVolume(VolumeSettings volume) => Volume = volume ?? throw new ArgumentNullException(nameof(volume));
 
-        /// <summary>音量が最後に保存したときから変わっていれば保存する。</summary>
-        public void SaveVolume()
+        /// <summary>指（マウス）での動かし方。戦いの始めと、重ねシーンを閉じたあとに BattleScene が読む。</summary>
+        public ControlMode Control { get; private set; }
+
+        /// <summary>操作方法を変える。保存はしない。設定画面を閉じるときに SaveSettings を呼ぶ。</summary>
+        public void ChangeControl(ControlMode control) => Control = control;
+
+        /// <summary>音量か操作方法が最後に保存したときから変わっていれば保存する。</summary>
+        public void SaveSettings()
         {
-            if (Volume.Equals(_savedVolume)) return;
+            if (Volume.Equals(_savedVolume) && Control == _savedControl) return;
             Save();
         }
 
@@ -136,7 +145,8 @@ namespace PictoArcher.Game
         void Save()
         {
             _savedVolume = Volume;
-            _saves?.Save(SaveData.From(Records, Coins, Weapon.ToString(), TutorialDone, _ranking, Stats, Volume));
+            _savedControl = Control;
+            _saves?.Save(SaveData.From(Records, Coins, Weapon.ToString(), TutorialDone, _ranking, Stats, Volume, Control));
         }
 
         // 名前が武器の種類にない（空、古い名前、壊れている）なら銃
