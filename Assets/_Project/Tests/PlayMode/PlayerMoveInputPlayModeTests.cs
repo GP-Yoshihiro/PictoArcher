@@ -217,8 +217,12 @@ namespace PictoArcher.Tests.PlayMode
         [Test]
         public void WithoutAPadArea_FollowsTheFinger()
         {
-            var input = new PlayerMoveInput(_scale, _stats, ControlMode.Pad, null);
-            Assert.IsFalse(input.IsPadShown);
+            _input = new PlayerMoveInput(_scale, _stats, ControlMode.Pad, null);
+            Assert.IsFalse(_input.IsPadShown);
+            Frame(new Vector2(600, 800), true);
+            Vector2 move = Frame(new Vector2(632, 800), true);
+            Assert.Greater(move.x, 0f, "パッドの場所がなければ、どこを押しても指の動きについていく");
+            Assert.AreEqual(0f, move.y, 0.001f);
         }
 
         [Test]

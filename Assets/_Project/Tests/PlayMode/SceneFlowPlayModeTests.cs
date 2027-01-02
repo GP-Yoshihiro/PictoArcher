@@ -380,6 +380,39 @@ namespace PictoArcher.Tests.PlayMode
             }
         }
 
+        // 初めて遊ぶときの操作案内が出ている間に、⏸ の ⚙ でパッドに変えると、案内も手だけに変わる
+        [UnityTest]
+        public IEnumerator Pause_Gear_ChangesControlToPad_AndTheGuideFollows()
+        {
+            new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Save(new PictoArcher.Core.SaveData(0, false, 0f, 0, "Gun", false));
+            yield return LoadRoot();
+            yield return StartWith("_gunButton");
+            yield return WaitForActiveScene("Battle");
+            yield return null;
+            var guide = Field<ControlGuideView>(View<BattleScene>(), "_controlGuideView");
+            var mouseImage = Field<UnityEngine.UI.Image>(guide, "_mouse");
+            Assert.IsTrue(guide.gameObject.activeInHierarchy, "案内が出ている");
+            Assert.IsTrue(mouseImage.enabled, "指の追従では、キーとマウスの絵を出す");
+
+            Click<BattleScene>("_pauseButton");
+            yield return WaitForSceneLoaded("Pause");
+            yield return null;
+            Click<PauseScene>("_settingsButton");
+            yield return WaitForSceneLoaded("Settings");
+            yield return null;
+            Click<SettingsScene>("_padButton");
+            yield return null;
+            Click<SettingsScene>("_closeButton");
+            for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Settings").isLoaded; i++) yield return null;
+            yield return null;
+            Click<PauseScene>("_resumeButton");
+            yield return WaitForSceneCount(2);
+            yield return null;
+
+            Assert.IsTrue(guide.gameObject.activeInHierarchy, "案内は出たまま");
+            Assert.IsFalse(mouseImage.enabled, "パッドでは、キーとマウスの絵を隠す");
+        }
+
         // 保存したコントロールパッドで始まる。カード選びと倒れたあともパッドは出したままで、つまみは真ん中へ戻る
         [UnityTest]
         public IEnumerator Battle_StartsWithSavedPad_AndKeepsShowingIt_WhenNotPlaying([Values] bool dies)
