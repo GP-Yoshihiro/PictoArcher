@@ -3,7 +3,7 @@ using PictoArcher.Core;
 
 namespace PictoArcher.Game
 {
-    /// <summary>コントロールパッドを、触れている間だけ画面に出す。動かす計算は PlayerMoveInput が行い、ここは出すだけ。</summary>
+    /// <summary>パッドの操作方法を選んでいる間、コントロールパッドを画面に出す。動かす計算は PlayerMoveInput が行い、ここは出すだけ。</summary>
     public sealed class MovePadSystem : ITickable, IDisposable
     {
         readonly MovePadView _view;
@@ -14,11 +14,14 @@ namespace PictoArcher.Game
             _view = view;
             _pad = pad;
             _view.Init(icons);
+            Refresh();   // 始まった最初のコマから出す
         }
 
-        public void Tick(float deltaTime)
+        public void Tick(float deltaTime) => Refresh();
+
+        void Refresh()
         {
-            if (_pad.IsPadHeld) _view.Show(_pad.PadCenterPixels, _pad.PadKnobPixels, _pad.PadRadiusPixels);
+            if (_pad.IsPadShown) _view.Show(_pad.PadKnobPixels, _pad.PadRadiusPixels);
             else _view.Hide();
         }
 

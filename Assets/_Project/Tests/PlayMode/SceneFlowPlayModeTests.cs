@@ -354,15 +354,23 @@ namespace PictoArcher.Tests.PlayMode
                 yield return WaitForSceneCount(2);
                 yield return null;
 
-                yield return Press(mouse, at, true);
-                Assert.IsTrue(pad.IsShown, "触れた所にパッドが出る");
-                Assert.AreEqual(0f, Vector2.Distance(at, pad.Center), 1f);
-                yield return Press(mouse, at + Vector2.right * 5000f, true);
-                Assert.Greater(pad.KnobCenter.x, pad.Center.x, "つまみが倒した向きへ動く");
+                Assert.IsTrue(pad.IsShown, "触れていなくても、パッドが出ている");
+                var center = pad.CenterPixels;
+                Assert.AreEqual(Screen.width * 0.5f, center.x, 1f, "左右の真ん中");
+                Assert.Less(center.y, Screen.height * 0.3f, "画面の下");
+                var player = Field<PlayerSystem>(View<BattleScene>(), "_player");
+                float startX = player.Position.x;
+                yield return Press(mouse, center + Vector2.right * 5f, true);
+                yield return Press(mouse, center + Vector2.right * 5000f, true);
+                Assert.Greater(pad.KnobCenter.x, center.x, "つまみが倒した向きへ動く");
+                for (int i = 0; i < MaxFrames && player.Position.x <= startX; i++) yield return null;
+                Assert.Greater(player.Position.x, startX, "自キャラが倒した向きへ動く");
+                Assert.AreEqual(center, pad.CenterPixels, "パッドの場所は変わらない");
 
                 Click<BattleScene>("_pauseButton");
                 yield return WaitForSceneLoaded("Pause");
-                Assert.IsFalse(pad.IsShown, "⏸ の間は消す");
+                Assert.IsTrue(pad.IsShown, "⏸ の間も出したまま");
+                Assert.AreEqual(center, pad.KnobCenter, "つまみは真ん中へ戻る");
             }
             finally
             {
@@ -372,9 +380,9 @@ namespace PictoArcher.Tests.PlayMode
             }
         }
 
-        // 保存したコントロールパッドで始まる。押したままでも、カード選びと倒れたあとはパッドを消す
+        // 保存したコントロールパッドで始まる。カード選びと倒れたあともパッドは出したままで、つまみは真ん中へ戻る
         [UnityTest]
-        public IEnumerator Battle_StartsWithSavedPad_AndHidesIt_WhenNotPlaying([Values] bool dies)
+        public IEnumerator Battle_StartsWithSavedPad_AndKeepsShowingIt_WhenNotPlaying([Values] bool dies)
         {
             new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Save(
                 new PictoArcher.Core.SaveData(0, false, 0f, 0, "Gun", true, control: ControlMode.Pad));
@@ -392,9 +400,12 @@ namespace PictoArcher.Tests.PlayMode
                 mouse.MakeCurrent();
                 var battle = View<BattleScene>();
                 var pad = Field<MovePadView>(battle, "_movePadView");
-                var at = new Vector2(Screen.width * 0.5f, Screen.height * 0.3f);
-                yield return Press(mouse, at, true);
-                Assert.IsTrue(pad.IsShown, "保存した操作方法で始まる");
+                Assert.IsTrue(pad.IsShown, "保存した操作方法で、はじめから出ている");
+                yield return null;
+                var center = pad.CenterPixels;
+                var side = Vector2.right * (Screen.height / 30f);   // 1 ユニット
+                yield return Press(mouse, center + side, true);
+                Assert.Greater(pad.KnobCenter.x, center.x);
 
                 var player = Field<PlayerSystem>(battle, "_player");
                 var levelUp = Field<LevelUpSystem>(battle, "_levelUp");
@@ -404,7 +415,8 @@ namespace PictoArcher.Tests.PlayMode
                 yield return null;
                 Assert.AreEqual(dies, player.IsDead);
                 Assert.AreEqual(!dies, levelUp.IsChoosing);
-                Assert.IsFalse(pad.IsShown, "押したままでも消す");
+                Assert.IsTrue(pad.IsShown, "出したまま");
+                Assert.AreEqual(center, pad.KnobCenter, "押したままでも、つまみは真ん中へ戻る");
             }
             finally
             {

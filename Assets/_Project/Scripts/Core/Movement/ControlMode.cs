@@ -5,7 +5,7 @@ namespace PictoArcher.Core
     {
         /// <summary>指の追従：指を動かした分だけ自キャラも動く（はじめの設定）。</summary>
         FingerFollow = 0,
-        /// <summary>コントロールパッド：触れた所に出るパッドを倒した向きへ、一定の速さで動く。</summary>
+        /// <summary>コントロールパッド：画面の下の真ん中に固定したパッドを倒した向きへ、一定の速さで動く。</summary>
         Pad = 1,
     }
 }

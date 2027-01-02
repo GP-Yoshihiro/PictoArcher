@@ -1,5 +1,7 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
+using PictoArcher.Core;
 using PictoArcher.Game;
 using UnityEditor;
 using UnityEngine;
@@ -31,7 +33,7 @@ namespace PictoArcher.Tests.PlayMode
             _view = Object.Instantiate(prefab, _canvas.transform).GetComponent<ControlGuideView>();
             _icons = AssetDatabase.LoadAssetAtPath<UiIconVisual>("Assets/_Project/Data/Visuals/UiIconVisual.asset");
             _player = new FakeTarget();
-            _system = new ControlGuideSystem(_view, _icons, _player, true);
+            _system = new ControlGuideSystem(_view, _icons, _player, true, ControlMode.FingerFollow, null);
         }
 
         [TearDown]
@@ -51,6 +53,25 @@ namespace PictoArcher.Tests.PlayMode
             }
         }
 
+        sealed class FakePadArea : IMovePadArea
+        {
+            public Vector2 CenterPixels => new Vector2(200f, 300f);
+        }
+
+        // パッドのときは、手だけをパッドの上で動かす。元に戻せば、キーとマウスも戻る
+        [UnityTest]
+        public IEnumerator WithPad_OnlyTheHandIsShown_OverThePad()
+        {
+            var system = new ControlGuideSystem(_view, _icons, _player, true, ControlMode.Pad, new FakePadArea());
+            system.Tick(0f);
+            yield return null;
+            var shown = _view.GetComponentsInChildren<Image>().Where(image => image.enabled).ToArray();
+            Assert.AreEqual(new[] { "Hand" }, shown.Select(image => image.name).ToArray());
+            Assert.Less(Vector2.Distance(new Vector2(200f, 300f), shown[0].rectTransform.position), 100f, "手がパッドの上にある");
+            system.Use(ControlMode.FingerFollow);
+            Assert.IsTrue(_view.GetComponentsInChildren<Image>().All(image => image.enabled));
+        }
+
         [UnityTest]
         public IEnumerator PlayerMoves_GuideDisappears()
         {
@@ -68,7 +89,7 @@ namespace PictoArcher.Tests.PlayMode
         [UnityTest]
         public IEnumerator NotShown_GuideStaysHiddenWithoutMoving()
         {
-            var hidden = new ControlGuideSystem(_view, _icons, _player, false);
+            var hidden = new ControlGuideSystem(_view, _icons, _player, false, ControlMode.FingerFollow, null);
             Assert.IsFalse(_view.gameObject.activeSelf, "2回目以降のプレイでは最初から出さない");
             hidden.Tick(0.1f);
             yield return null;

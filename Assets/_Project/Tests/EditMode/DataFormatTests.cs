@@ -60,8 +60,8 @@ namespace PictoArcher.Tests.EditMode
         {
             var fields = typeof(PlayerStats).GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
             // 名前を変えた後に足した値（#159・#177）。古い名前はない
-            var added = new[] { "_dragSensitivity", "_dragReverseSlack", "_padRadius", "_padDeadZone" };
-            Assert.AreEqual(8, fields.Length);
+            var added = new[] { "_dragSensitivity", "_dragReverseSlack", "_padRadius", "_padGrabRadius", "_padDeadZone" };
+            Assert.AreEqual(9, fields.Length);
             foreach (var field in fields)
             {
                 if (System.Array.IndexOf(added, field.Name) >= 0) continue;

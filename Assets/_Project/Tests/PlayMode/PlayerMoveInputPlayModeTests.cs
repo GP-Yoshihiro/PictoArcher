@@ -21,6 +21,11 @@ namespace PictoArcher.Tests.PlayMode
         const float MaxSpeed = 6f;
         const float Dt = 0.5f;   // 1フレームで最大 3 ユニット
 
+        sealed class FakePadArea : IMovePadArea
+        {
+            public Vector2 CenterPixels => new Vector2(200f, 300f);
+        }
+
         Mouse _mouse;
         BoardScale _scale;
         PlayerStats _stats;
@@ -44,7 +49,7 @@ namespace PictoArcher.Tests.PlayMode
             _scale = new BoardScale();
             _scale.Fit(960f, 30f);
             _stats = ScriptableObject.CreateInstance<PlayerStats>();
-            _input = new PlayerMoveInput(_scale, _stats, ControlMode.FingerFollow);
+            _input = new PlayerMoveInput(_scale, _stats, ControlMode.FingerFollow, new FakePadArea());
         }
 
         [TearDown]
@@ -165,24 +170,55 @@ namespace PictoArcher.Tests.PlayMode
             Assert.AreEqual(1f, Frame(new Vector2(832, 100), true).x * MaxSpeed * Dt, 1e-3f);
         }
 
+        // パッドの中心は (200, 300)、半径 2 ユニット＝64 ピクセル、つかめる範囲 3 ユニット＝96 ピクセル
         [Test]
-        public void Pad_AppearsAtTheFinger_MovesAtFullSpeed_AndDisappears()
+        public void Pad_IsAlwaysShown_AndMovesTowardTheTouchedSide_AtFullSpeed()
         {
+            Assert.IsFalse(_input.IsPadShown);
             _input.Restart(ControlMode.Pad);
-            Assert.IsFalse(_input.IsPadHeld);
-            Assert.AreEqual(Vector2.zero, Frame(new Vector2(200, 300), true));
-            Assert.IsTrue(_input.IsPadHeld);
-            Assert.AreEqual(0f, Vector2.Distance(new Vector2(200, 300), _input.PadCenterPixels), 1e-2f, "触れた所に出る");
+            Assert.IsTrue(_input.IsPadShown, "触れていなくても出す");
             Assert.AreEqual(64f, _input.PadRadiusPixels, 1e-3f);
 
-            Assert.AreEqual(Vector2.zero, Frame(new Vector2(205, 300), true), "少しのずれでは動かない");
-            Assert.AreEqual(Vector2.right, Frame(new Vector2(232, 300), true), "浅く倒しても同じ速さ");
-            Assert.AreEqual(Vector2.right, Frame(new Vector2(232, 300), true), "倒している間は動き続ける");
+            Assert.AreEqual(Vector2.right, Frame(new Vector2(232, 300), true), "触れた所の向きへすぐ動く");
             Assert.AreEqual(32f, _input.PadKnobPixels.x, 1e-2f);
-            Assert.AreEqual(0f, Vector2.Distance(Vector2.up, Frame(new Vector2(200, 350), true)), 1e-3f, "向きを変えられる");
+            Assert.AreEqual(Vector2.right, Frame(new Vector2(232, 300), true), "倒している間は動き続ける");
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(205, 300), true), "真ん中の近くでは動かない");
+            Assert.AreEqual(0f, Vector2.Distance(Vector2.up, Frame(new Vector2(200, 900), true)), 1e-3f, "円の外へ出ても動く");
+            Assert.AreEqual(64f, _input.PadKnobPixels.y, 1e-2f);
 
-            Assert.AreEqual(Vector2.zero, Frame(new Vector2(200, 350), false));
-            Assert.IsFalse(_input.IsPadHeld, "離すと消える");
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(200, 900), false));
+            Assert.IsTrue(_input.IsPadShown, "離しても出したまま");
+            Assert.AreEqual(Vector2.zero, _input.PadKnobPixels, "つまみは真ん中へ戻る");
+        }
+
+        [Test]
+        public void Pad_IgnoresTouchesFarAway()
+        {
+            _input.Restart(ControlMode.Pad);
+            Assert.AreEqual(Vector2.zero, Frame(new Vector2(200, 400), true));
+            Assert.AreEqual(Vector2.zero, _input.PadKnobPixels);
+        }
+
+        // 読まれない間に離して遠くを押し直したら、前につかんでいたことは忘れる
+        [UnityTest]
+        public IEnumerator Pad_PressedElsewhereWhileNotRead_IsLetGo()
+        {
+            _input.Restart(ControlMode.Pad);
+            Queue(new Vector2(232, 300), true);
+            yield return null;
+            Assert.AreEqual(Vector2.right, _input.ReadMove(Sensitivity, MaxSpeed, Dt));
+            Queue(new Vector2(232, 300), false);
+            yield return null;
+            Queue(new Vector2(200, 900), true);
+            yield return null;
+            Assert.AreEqual(Vector2.zero, _input.ReadMove(Sensitivity, MaxSpeed, Dt));
+        }
+
+        [Test]
+        public void WithoutAPadArea_FollowsTheFinger()
+        {
+            var input = new PlayerMoveInput(_scale, _stats, ControlMode.Pad, null);
+            Assert.IsFalse(input.IsPadShown);
         }
 
         [Test]
@@ -190,7 +226,7 @@ namespace PictoArcher.Tests.PlayMode
         {
             Frame(new Vector2(200, 300), true);
             Frame(new Vector2(300, 300), true);
-            Assert.IsFalse(_input.IsPadHeld);
+            Assert.IsFalse(_input.IsPadShown);
         }
 
         // カード選択や一時停止の間は ReadMove が呼ばれない。その間に指を離して別の所を押し直しても、跳ばない。

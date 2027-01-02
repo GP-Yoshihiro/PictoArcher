@@ -3,39 +3,30 @@ using UnityEngine;
 namespace PictoArcher.Core
 {
     /// <summary>
-    /// 触れた所に出るコントロールパッド。倒した向きだけを返し、倒した大きさでは速さを変えない。
-    /// 指が円の外へ出たら円がついてくるので、どこまで動かしても、少し戻すだけで逆を向ける。長さは盤面のユニット。
+    /// 場所の決まったコントロールパッド。倒した向きだけを返し、倒した大きさでは速さを変えない。
+    /// パッドに触れてから離すまでは、指が円の外へ出ても動き続ける。位置は円の中心からで、長さは盤面のユニット。
     /// </summary>
     public sealed class MovePad
     {
-        /// <summary>触れている間だけ true（画面に出す間）。</summary>
+        /// <summary>指がパッドをつかんでいるか。</summary>
         public bool IsHeld { get; private set; }
 
-        /// <summary>円の中心。</summary>
-        public Vector2 Center { get; private set; }
-
-        /// <summary>つまみの位置（中心から。円の半径まで）。</summary>
+        /// <summary>つまみの位置（円の半径まで）。</summary>
         public Vector2 Knob { get; private set; }
 
-        /// <summary>動く向き（長さ 1）。遊びの中か、触れていなければ 0。</summary>
+        /// <summary>動く向き（長さ 1）。遊びの中か、つかんでいなければ 0。</summary>
         public Vector2 Direction { get; private set; }
 
-        public void Press(Vector2 position)
-        {
-            IsHeld = true;
-            Center = position;
-            Knob = Vector2.zero;
-            Direction = Vector2.zero;
-        }
-
-        /// <param name="position">指の今の位置。</param>
+        /// <summary>触れている間、毎フレーム呼ぶ。</summary>
+        /// <param name="finger">指の今の位置。</param>
         /// <param name="radius">円の半径。</param>
-        /// <param name="deadZone">中心からこれより近いときは動かない（触れただけで動き出さないための遊び）。</param>
-        public void Drag(Vector2 position, float radius, float deadZone)
+        /// <param name="grabRadius">ここまで近づいたらつかむ（円より少し広くして、外しにくくする）。</param>
+        /// <param name="deadZone">これより近いときは動かない（真ん中に触れただけで動き出さないための遊び）。</param>
+        public void Touch(Vector2 finger, float radius, float grabRadius, float deadZone)
         {
-            if (!IsHeld) return;
-            Knob = Vector2.ClampMagnitude(position - Center, radius);
-            Center = position - Knob;
+            if (!IsHeld && finger.magnitude > grabRadius) return;
+            IsHeld = true;
+            Knob = Vector2.ClampMagnitude(finger, radius);
             Direction = Knob.magnitude > deadZone ? Knob.normalized : Vector2.zero;
         }
 
