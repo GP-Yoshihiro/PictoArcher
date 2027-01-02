@@ -19,12 +19,12 @@ namespace PictoArcher.Game
         readonly SkillCatalog _skills;
         readonly List<int> _shownCounts = new List<int>();
         readonly IPlayerStatus _player;
-        readonly ITarget _playerBody;
+        readonly IDrawnBody _playerBody;
         readonly IWaveStatus _waves;
         readonly IBossStatus _boss;
         bool _wasFighting;   // 前のフレームで戦っていたか（ウェーブの始まりに大きな n/50 を出す）
 
-        public HudSystem(HudView hud, HudStatusView status, HeadHpView headHpPrefab, IPlayerStatus player, ITarget playerBody, IWaveStatus waves, IBossStatus boss,
+        public HudSystem(HudView hud, HudStatusView status, HeadHpView headHpPrefab, IPlayerStatus player, IDrawnBody playerBody, IWaveStatus waves, IBossStatus boss,
             IRunStatus run, SkillCatalog skills, UiIconVisual icons, WeaponId weapon)
         {
             _hud = hud;
@@ -53,7 +53,8 @@ namespace PictoArcher.Game
             _status.SetCoins(_run.Coins);
             _status.SetExperience(_run.Experience, _run.ExperienceToNextLevel);
             ShowSkills();
-            _headHp.Show(_playerBody.Position, _player.Hp, _player.MaxHp, deltaTime);
+            // 物理の位置に置くと、切り返すたびに体の絵から左右へずれて見える（#176）
+            _headHp.Show(_playerBody.DrawnPosition, _player.Hp, _player.MaxHp, deltaTime);
         }
 
         // 取った強化の絵。数が変わったマスだけ渡す（新しく取った強化は新しいマス、重ね取りは ×n）。
