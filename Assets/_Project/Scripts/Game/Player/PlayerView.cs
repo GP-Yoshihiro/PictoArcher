@@ -18,7 +18,10 @@ namespace PictoArcher.Game
         /// <summary>足元の影と縁取り。つないでいないときは null（出さない）。</summary>
         public CharacterAuraView Aura => _aura;
         public float BlinkSeconds => _blinkSeconds;
+        /// <summary>物理の位置（狙う・撃つ・当てるときに使う）。</summary>
         public Vector2 Position => _rigidbody.position;
+        /// <summary>絵が描かれている位置。Rigidbody2D の補間で、動いている間は Position より少し遅れる。</summary>
+        public Vector2 DrawnPosition => transform.position;
 
         public void Init(Vector2 position)
         {

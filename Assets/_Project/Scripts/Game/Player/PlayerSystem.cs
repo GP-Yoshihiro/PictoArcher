@@ -7,9 +7,9 @@ namespace PictoArcher.Game
 {
     /// <summary>
     /// プレイヤーの体（移動、選んだ武器での自動射撃、被弾と無敵時間の点滅、アニメ）。シーンが Init で作り、Tick で1行呼び、Dispose で片付ける。
-    /// 敵からは ITarget（追う先）と IHittable（当たり）、HUD からは IPlayerStatus として見える。
+    /// 敵からは ITarget（追う先）と IHittable（当たり）、HUD からは IPlayerStatus と IDrawnBody（頭上の HP バーを重ねる先）として見える。
     /// </summary>
-    public sealed class PlayerSystem : ITickable, IDisposable, ITarget, IHittable, IPlayerStatus, IPlayerEvents
+    public sealed class PlayerSystem : ITickable, IDisposable, ITarget, IHittable, IPlayerStatus, IPlayerEvents, IDrawnBody
     {
         readonly PlayerView _view;
         readonly PlayerStats _stats;
@@ -55,6 +55,7 @@ namespace PictoArcher.Game
         public ShotLoadout Loadout { get; } = new ShotLoadout();
 
         public Vector2 Position => _view.Position;
+        public Vector2 DrawnPosition => _view.DrawnPosition;
         public bool IsAlive => !_health.IsDead;
         public int Hp => _health.Current;
         public int MaxHp => _health.Max;
