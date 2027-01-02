@@ -9,8 +9,8 @@ namespace PictoArcher.Game
     [Serializable]
     public sealed class SaveFile
     {
-        /// <summary>ファイルの形の版。形を変えたら上げ、読み込みで古い版を読み替える。2 でチュートリアルを終えたか、3 でランキング・統計・音量を足した。</summary>
-        public const int CurrentVersion = 3;
+        /// <summary>ファイルの形の版。形を変えたら上げ、読み込みで古い版を読み替える。2 でチュートリアルを終えたか、3 でランキング・統計・音量、4 で操作方法を足した。</summary>
+        public const int CurrentVersion = 4;
 
         [SerializeField] int _version = CurrentVersion;
         [SerializeField] int _bestWave;
@@ -26,6 +26,7 @@ namespace PictoArcher.Game
         [SerializeField] float _playSeconds;
         [SerializeField] int _musicStep = VolumeSettings.Steps;
         [SerializeField] int _effectsStep = VolumeSettings.Steps;
+        [SerializeField] int _control;   // ControlMode の番号。版3まではファイルになく、0（指の追従）のまま
 
         public int Version => _version;
 
@@ -45,13 +46,14 @@ namespace PictoArcher.Game
                 _playSeconds = data.Stats.PlaySeconds,
                 _musicStep = data.Volume.MusicStep,
                 _effectsStep = data.Volume.EffectsStep,
+                _control = (int)data.Control,
             };
             for (int i = 0; i < data.Ranking.Count; i++) file._ranking.Add(RankingRow.From(data.Ranking[i]));
             return file;
         }
 
         public SaveData ToData() => _version >= 3
-            ? new SaveData(_bestWave, _hasCleared, _bestClearSeconds, _coins, _weapon, _tutorialDone, Ranking(), new PlayStats(_plays, _clears, _kills, _playSeconds), new VolumeSettings(_musicStep, _effectsStep))
+            ? new SaveData(_bestWave, _hasCleared, _bestClearSeconds, _coins, _weapon, _tutorialDone, Ranking(), new PlayStats(_plays, _clears, _kills, _playSeconds), new VolumeSettings(_musicStep, _effectsStep), (ControlMode)_control)
             : new SaveData(_bestWave, _hasCleared, _bestClearSeconds, _coins, _weapon, TutorialDone(), RankingFromBest());
 
         RankingEntry[] Ranking()

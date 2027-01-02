@@ -101,6 +101,7 @@ MonoBehaviour:
   - {fileID: 5088302632060418865}
   _mouse: {fileID: 390753521977525966}
   _hand: {fileID: 4892111353308807155}
+  _plate: {fileID: 7222906495882884312}
   _handTravel: 60
   _stepSeconds: 0.6
   _dismissDistance: 0.5

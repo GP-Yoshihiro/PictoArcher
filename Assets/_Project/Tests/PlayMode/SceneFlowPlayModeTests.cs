@@ -9,6 +9,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using PictoArcher.Game;
+using ControlMode = PictoArcher.Core.ControlMode;
 
 namespace PictoArcher.Tests.PlayMode
 {
@@ -310,6 +311,159 @@ namespace PictoArcher.Tests.PlayMode
             Click<HomeScene>("_laserButton");
             yield return null;
             Assert.IsTrue(Field<GameObject>(View<WeaponSelectView>(), "_laserMark").activeSelf);
+        }
+
+        // ⏸ の ⚙ でコントロールパッドに変えると、戻ってすぐ戦いの画面に出て、ファイルにも残る
+        [UnityTest]
+        public IEnumerator Pause_Gear_ChangesControlToPad_AndItWorksAfterResume()
+        {
+            var settings = InputSystem.settings;
+            var oldBackground = settings.backgroundBehavior;
+            var oldEditor = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return LoadRoot();
+                yield return StartWith("_gunButton");
+                yield return WaitForActiveScene("Battle");
+                mouse.MakeCurrent();
+                var pad = Field<MovePadView>(View<BattleScene>(), "_movePadView");
+                var at = new Vector2(Screen.width * 0.5f, Screen.height * 0.3f);
+                yield return Press(mouse, at, true);
+                Assert.IsFalse(pad.IsShown, "はじめは指の追従なので、パッドは出ない");
+                yield return Press(mouse, at, false);
+
+                Click<BattleScene>("_pauseButton");
+                yield return WaitForSceneLoaded("Pause");
+                yield return null;
+                Click<PauseScene>("_settingsButton");
+                yield return WaitForSceneLoaded("Settings");
+                yield return null;
+                var view = View<SettingsView>();
+                Assert.AreEqual(ControlMode.FingerFollow, view.ControlRow.Selected);
+                Click<SettingsScene>("_padButton");
+                yield return null;
+                Assert.AreEqual(ControlMode.Pad, view.ControlRow.Selected, "選んだほうが明るくなる");
+                Click<SettingsScene>("_closeButton");
+                for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Settings").isLoaded; i++) yield return null;
+                Assert.AreEqual(ControlMode.Pad, new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Load().Control, "閉じたときに保存する");
+                yield return null;
+                Click<PauseScene>("_resumeButton");
+                yield return WaitForSceneCount(2);
+                yield return null;
+
+                Assert.IsTrue(pad.IsShown, "触れていなくても、パッドが出ている");
+                var center = pad.CenterPixels;
+                Assert.AreEqual(Screen.width * 0.5f, center.x, 1f, "左右の真ん中");
+                Assert.Less(center.y, Screen.height * 0.3f, "画面の下");
+                var player = Field<PlayerSystem>(View<BattleScene>(), "_player");
+                float startX = player.Position.x;
+                yield return Press(mouse, center + Vector2.right * 5f, true);
+                yield return Press(mouse, center + Vector2.right * 5000f, true);
+                Assert.Greater(pad.KnobCenter.x, center.x, "つまみが倒した向きへ動く");
+                for (int i = 0; i < MaxFrames && player.Position.x <= startX; i++) yield return null;
+                Assert.Greater(player.Position.x, startX, "自キャラが倒した向きへ動く");
+                Assert.AreEqual(center, pad.CenterPixels, "パッドの場所は変わらない");
+
+                Click<BattleScene>("_pauseButton");
+                yield return WaitForSceneLoaded("Pause");
+                Assert.IsTrue(pad.IsShown, "⏸ の間も出したまま");
+                Assert.AreEqual(center, pad.KnobCenter, "つまみは真ん中へ戻る");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                settings.backgroundBehavior = oldBackground;
+                settings.editorInputBehaviorInPlayMode = oldEditor;
+            }
+        }
+
+        // 初めて遊ぶときの操作案内が出ている間に、⏸ の ⚙ でパッドに変えると、案内も手だけに変わる
+        [UnityTest]
+        public IEnumerator Pause_Gear_ChangesControlToPad_AndTheGuideFollows()
+        {
+            new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Save(new PictoArcher.Core.SaveData(0, false, 0f, 0, "Gun", false));
+            yield return LoadRoot();
+            yield return StartWith("_gunButton");
+            yield return WaitForActiveScene("Battle");
+            yield return null;
+            var guide = Field<ControlGuideView>(View<BattleScene>(), "_controlGuideView");
+            var mouseImage = Field<UnityEngine.UI.Image>(guide, "_mouse");
+            Assert.IsTrue(guide.gameObject.activeInHierarchy, "案内が出ている");
+            Assert.IsTrue(mouseImage.enabled, "指の追従では、キーとマウスの絵を出す");
+
+            Click<BattleScene>("_pauseButton");
+            yield return WaitForSceneLoaded("Pause");
+            yield return null;
+            Click<PauseScene>("_settingsButton");
+            yield return WaitForSceneLoaded("Settings");
+            yield return null;
+            Click<SettingsScene>("_padButton");
+            yield return null;
+            Click<SettingsScene>("_closeButton");
+            for (int i = 0; i < MaxFrames && SceneManager.GetSceneByName("Settings").isLoaded; i++) yield return null;
+            yield return null;
+            Click<PauseScene>("_resumeButton");
+            yield return WaitForSceneCount(2);
+            yield return null;
+
+            Assert.IsTrue(guide.gameObject.activeInHierarchy, "案内は出たまま");
+            Assert.IsFalse(mouseImage.enabled, "パッドでは、キーとマウスの絵を隠す");
+        }
+
+        // 保存したコントロールパッドで始まる。カード選びと倒れたあともパッドは出したままで、つまみは真ん中へ戻る
+        [UnityTest]
+        public IEnumerator Battle_StartsWithSavedPad_AndKeepsShowingIt_WhenNotPlaying([Values] bool dies)
+        {
+            new JsonFileSaveStore(JsonFileSaveStore.DefaultPath()).Save(
+                new PictoArcher.Core.SaveData(0, false, 0f, 0, "Gun", true, control: ControlMode.Pad));
+            var settings = InputSystem.settings;
+            var oldBackground = settings.backgroundBehavior;
+            var oldEditor = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return LoadRoot();
+                yield return StartWith("_gunButton");
+                yield return WaitForActiveScene("Battle");
+                mouse.MakeCurrent();
+                var battle = View<BattleScene>();
+                var pad = Field<MovePadView>(battle, "_movePadView");
+                Assert.IsTrue(pad.IsShown, "保存した操作方法で、はじめから出ている");
+                yield return null;
+                var center = pad.CenterPixels;
+                var side = Vector2.right * (Screen.height / 30f);   // 1 ユニット
+                yield return Press(mouse, center + side, true);
+                Assert.Greater(pad.KnobCenter.x, center.x);
+
+                var player = Field<PlayerSystem>(battle, "_player");
+                var levelUp = Field<LevelUpSystem>(battle, "_levelUp");
+                if (dies) player.TakeHit(new PictoArcher.Core.Damage(99999));
+                else levelUp.GrantLevelUp();
+                yield return null;
+                yield return null;
+                Assert.AreEqual(dies, player.IsDead);
+                Assert.AreEqual(!dies, levelUp.IsChoosing);
+                Assert.IsTrue(pad.IsShown, "出したまま");
+                Assert.AreEqual(center, pad.KnobCenter, "押したままでも、つまみは真ん中へ戻る");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                settings.backgroundBehavior = oldBackground;
+                settings.editorInputBehaviorInPlayMode = oldEditor;
+            }
+        }
+
+        static IEnumerator Press(Mouse mouse, Vector2 position, bool pressed)
+        {
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(MouseButton.Left, pressed));
+            yield return null;
+            yield return null;
         }
 
         [UnityTest]

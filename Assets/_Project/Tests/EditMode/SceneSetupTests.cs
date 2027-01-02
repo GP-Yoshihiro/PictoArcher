@@ -94,6 +94,8 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Settings", typeof(SettingsScene), "_musicUpButton")]
         [TestCase("Settings", typeof(SettingsScene), "_effectsDownButton")]
         [TestCase("Settings", typeof(SettingsScene), "_effectsUpButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_followButton")]
+        [TestCase("Settings", typeof(SettingsScene), "_padButton")]
         [TestCase("Settings", typeof(SettingsScene), "_closeButton")]
         public void Button_IsWiredAndHasNoText(string sceneName, Type sceneType, string field) => WithScene(sceneName, scene =>
         {
@@ -125,6 +127,7 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Root", typeof(RootScene), "_sideBackdrop")]
         [TestCase("Battle", typeof(BattleScene), "_hitFeelSettings")]
         [TestCase("Battle", typeof(BattleScene), "_pauseIcon")]
+        [TestCase("Battle", typeof(BattleScene), "_movePadView")]
         [TestCase("Ranking", typeof(RankingScene), "_view")]
         [TestCase("Ranking", typeof(RankingScene), "_icons")]
         [TestCase("Settings", typeof(SettingsScene), "_view")]
@@ -159,6 +162,8 @@ namespace PictoArcher.Tests.EditMode
         [TestCase("Ranking", typeof(RankingRowView))]
         [TestCase("Settings", typeof(SettingsView))]
         [TestCase("Settings", typeof(VolumeRowView))]
+        [TestCase("Settings", typeof(ControlRowView))]
+        [TestCase("Battle", typeof(MovePadView))]
         public void ViewFields_AreWired(string sceneName, Type viewType) => WithScene(sceneName, scene =>
         {
             // 同じ View が何個もあるもの（ランキングの行）は、すべてを確かめる
@@ -190,6 +195,33 @@ namespace PictoArcher.Tests.EditMode
             var rows = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<VolumeRowView>(true)).ToArray();
             Assert.AreEqual(2, rows.Length);
             foreach (var row in rows) Assert.AreEqual(VolumeSettings.Steps, row.StepCount, row.name + " の目盛りの数");
+        });
+
+        // パッドの絵が、後ろのものへの操作を塞がないようにする
+        [Test]
+        public void MovePad_DoesNotBlockButtons() => WithScene("Battle", scene =>
+        {
+            var pad = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<MovePadView>(true)).Single();
+            foreach (var graphic in pad.GetComponentsInChildren<Graphic>(true)) Assert.IsFalse(graphic.raycastTarget, graphic.name);
+        });
+
+        // パッドは画面の下の真ん中に固定する。下のボスの HP バーとは重ねない（長さは Canvas の基準 1080×1920）
+        [Test]
+        public void MovePad_IsFixedAtTheBottomCenter_AboveTheBossBar() => WithScene("Battle", scene =>
+        {
+            var pad = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<MovePadView>(true)).Single();
+            var board = (RectTransform)pad.transform.parent;
+            var bossBar = (RectTransform)board.Find("Hud/BossBar");
+            Assert.IsNotNull(bossBar);
+            Vector2 center = (Vector2)board.InverseTransformPoint(pad.CenterPixels) - board.rect.min;
+            Assert.AreEqual(board.rect.width / 2f, center.x, 0.5f, "左右の真ん中");
+            Assert.Less(center.y, board.rect.height * 0.25f, "画面の下");
+            var stats = AssetDatabase.LoadAssetAtPath<PlayerStats>("Assets/_Project/Data/Player/PlayerStats.asset");
+            const float BoardUnits = 30f;
+            float radius = stats.PadRadius * board.rect.height / BoardUnits;
+            float bossTop = board.InverseTransformPoint(bossBar.TransformPoint(bossBar.rect.max)).y - board.rect.yMin;
+            Assert.Greater(center.y - radius, bossTop, "ボスの HP バーと重ならない");
+            Assert.GreaterOrEqual(stats.PadGrabRadius, stats.PadRadius, "円の中ならどこに触れてもつかめる");
         });
 
         // 設定は ⏸ の上にも開くので、⏸ より前に描く

@@ -48,6 +48,9 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual(1f, stats.MoveFireRateMultiplier);
             Assert.AreEqual(0.6f, stats.InvulnerabilitySeconds);
             Assert.AreEqual(1f, stats.DragSensitivity);
+            Assert.AreEqual(0.05f, stats.DragReverseSlack);
+            Assert.AreEqual(2f, stats.PadRadius);
+            Assert.AreEqual(0.4f, stats.PadDeadZone);
         }
 
         // 保存された値は既定値と同じなので、上のテストだけでは名前を変えて値が消えても気づけない。
@@ -56,10 +59,12 @@ namespace PictoArcher.Tests.EditMode
         public void PlayerStats_PrivateFieldsKeepOldNames()
         {
             var fields = typeof(PlayerStats).GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-            Assert.AreEqual(5, fields.Length);
+            // 名前を変えた後に足した値（#159・#177）。古い名前はない
+            var added = new[] { "_dragSensitivity", "_dragReverseSlack", "_padRadius", "_padGrabRadius", "_padDeadZone" };
+            Assert.AreEqual(9, fields.Length);
             foreach (var field in fields)
             {
-                if (field.Name == "_dragSensitivity") continue;   // 名前を変えた後に足した値（#159）。古い名前はない
+                if (System.Array.IndexOf(added, field.Name) >= 0) continue;
                 var old = field.GetCustomAttribute<FormerlySerializedAsAttribute>();
                 Assert.IsNotNull(old, field.Name);
                 Assert.AreEqual("_" + old.oldName, field.Name);

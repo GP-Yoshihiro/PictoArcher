@@ -25,6 +25,13 @@ namespace PictoArcher.Tests.EditMode
             Assert.AreEqual("Laser", data.Weapon);
         }
 
+        [Test] public void Control_DefaultsToFingerFollow_AndUnknownNumberFallsBack()
+        {
+            Assert.AreEqual(ControlMode.FingerFollow, SaveData.Empty().Control);
+            Assert.AreEqual(ControlMode.Pad, new SaveData(0, false, 0f, 0, "Gun", control: ControlMode.Pad).Control);
+            Assert.AreEqual(ControlMode.FingerFollow, new SaveData(0, false, 0f, 0, "Gun", control: (ControlMode)7).Control);
+        }
+
         [TestCase(-3, 0)]
         [TestCase(51, 50)]
         [TestCase(9999, 50)]

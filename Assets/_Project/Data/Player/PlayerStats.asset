@@ -17,3 +17,7 @@ MonoBehaviour:
   moveFireRateMultiplier: 1
   invulnerabilitySeconds: 0.6
   _dragSensitivity: 1
+  _dragReverseSlack: 0.05
+  _padRadius: 2
+  _padGrabRadius: 3
+  _padDeadZone: 0.4

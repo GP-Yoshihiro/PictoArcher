@@ -11,6 +11,7 @@ namespace PictoArcher.Game
     {
         [SerializeField, Tooltip("矢印キーの絵。上・右・下・左の順")] Image[] _keys;
         [SerializeField] Image _mouse;
+        [SerializeField, Tooltip("キーとマウスの後ろの下地")] Image _plate;
         [SerializeField] Image _hand;
         [SerializeField, Tooltip("手が真ん中から動く距離（Canvas の基準 1080×1920 での長さ）")] float _handTravel = 60f;
         [SerializeField, Tooltip("矢印キー1つを光らせる長さ（秒）")] float _stepSeconds = 0.6f;
@@ -20,6 +21,8 @@ namespace PictoArcher.Game
 
         RectTransform _handTransform;
         Vector2 _handHome;
+        Vector2 _fingertipOffset;
+        IMovePadArea _pad;
         int _shownKey = -1;
 
         public float StepSeconds => _stepSeconds;
@@ -32,8 +35,21 @@ namespace PictoArcher.Game
             _hand.sprite = icons.GuideHand;
             _handTransform = _hand.rectTransform;
             _handHome = _handTransform.anchoredPosition;
+            _fingertipOffset = _handHome - _mouse.rectTransform.anchoredPosition;   // 指先がマウスの真ん中に来る置き方
             _shownKey = -1;
             gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// pad を渡すと、キーとマウスを隠して、手をコントロールパッドの上で動かす。null なら元の見せ方（キーとマウス）。
+        /// </summary>
+        public void PointAt(IMovePadArea pad)
+        {
+            _pad = pad;
+            bool keysAndMouse = pad == null;
+            for (int i = 0; i < _keys.Length; i++) _keys[i].enabled = keysAndMouse;
+            _mouse.enabled = keysAndMouse;
+            _plate.enabled = keysAndMouse;
         }
 
         public void Show(int highlightedKey, Vector2 dragOffset, bool handPressed)
@@ -48,7 +64,7 @@ namespace PictoArcher.Game
                     _keys[i].color = color;
                 }
             }
-            _handTransform.anchoredPosition = _handHome + dragOffset * _handTravel;
+            _handTransform.anchoredPosition = HandHome() + dragOffset * _handTravel;
             var handColor = _hand.color;
             float handAlpha = handPressed ? 1f : _liftedHandAlpha;
             if (handColor.a != handAlpha)
@@ -56,6 +72,14 @@ namespace PictoArcher.Game
                 handColor.a = handAlpha;
                 _hand.color = handColor;
             }
+        }
+
+        // パッドの真ん中を、手の親（案内の枠）の真ん中からの位置に直す
+        Vector2 HandHome()
+        {
+            if (_pad == null) return _handHome;
+            var frame = (RectTransform)transform;
+            return (Vector2)frame.InverseTransformPoint(_pad.CenterPixels) - frame.rect.center + _fingertipOffset;
         }
 
         public void Hide() => gameObject.SetActive(false);
